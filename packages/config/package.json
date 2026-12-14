@@ -1,0 +1,11 @@
+{
+  "name": "@oda/config",
+  "version": "0.0.0",
+  "private": true,
+  "exports": {
+    "./eslint/base": "./eslint/base.mjs",
+    "./typescript/base.json": "./typescript/base.json",
+    "./typescript/nextjs.json": "./typescript/nextjs.json",
+    "./prettier": "./prettier/prettier.json"
+  }
+}

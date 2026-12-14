@@ -1,0 +1,4021 @@
+ODA App Map/Flow & System Design
+01
+
+0
+
+0. Role Model
+
+1. Authentication Flow
+
+Read this first -- it governs ever flo belo
+y
+
+w
+
+w
+
+niversal -- same for rimar
+
+U
+
+T o top-level modes, chosen at login/first-launch:
+
+P
+
+Primary User (patient) -- the consumer of all services
+
+Service Provider -- umbrella role ith sub-types:
+
+Doctor & Allied Health (unified role, see belo )
+
+Nurse
+
+Nurse Aid
+
+Hospital
+
+Clinic
+
+harmac
+
+y
+
+P
+
+y
+
+w
+
+b
+
+17
+
+17. Payments & In-App Wallet
+Cross-cutting component, referenced ever
+
+here above
+
+atient -- non- ithdra able)
+
+yw
+
+P
+
+Payment Sheet -- reused across Dr booking, nurse booking,
+prescriptions, lab bookings, marketplace checkout
+
+COMPONENT: Payment method selector -- In-App
+allet balance (shown first if
+funded), ard (Visa/ astercard), obile oney (Eco ash and similar)
+
+INPUT: New card details / mobile money number (if adding)
+
+ACTION: "Pay Now"
+
+DATA: Payment gateway call (card/mobile money) or wallet ledger deduction (if
+paying via wallet) → success/failure → update relevant order/booking status
+
+DATA: Gateway: ZB Bank's Smile & Pay -- handles Visa/
+astercard/ZimSwitch/
+mobile wallet processing; all payments settle into ODA's central merchant account
+first (see 17c)
+
+DECISION: Payment fails?
+
+Yes → retry / alternate method prompt
+
+Yes, repeatedly → hold booking for a grace window before releasing the slot/
+queue position
+
+Regards Ovain
+’
+
+y
+
+Design note: Onboarding Scenario: "Service Provider" as the mode name, with sub-text/icons for Dr / Hospital / Clinic /
+Pharmacy / Nurse / Nurse Aid/ etc. 
+
+
+A single account can plausibly hold both modes (e.g. a nurse who is also a patient) - mode switch should live in a persistent
+top-level toggle, not require logout.
+
+Allied Health User Role/Model: In the data model, this isn't a separate role built from scratch -- it's the Doctor role with a
+“can_prescribe” (and possibly “can_request_labs”) permission flag, and the discovery screen/dashboard just swaps the label
+from "Dr." to whatever the specialist's title is (Physiotherapist, Nutritionist, etc.) and the specialty tag.
+
+C
+
+M
+
+M
+
+M
+
+C
+
+M
+
+can_request_labs
+
+(boolean) --
+
+❓
+
+(Doctor Booking, Nurse in-app consult, and an queue/schedule-based virtual service)
+
+This is the platform's revenue mechanism. nlike inDrive's driver-deposit model (a
+orkaround for cash economies here the platform never touches the fare), ODA
+alread has full custod of ever pa ment via the gate a — so the commission is
+taken directl at the source, automaticall , ith no separate "pa to access clients"
+step required from providers.
+
+1
+
+(ZB Bank Smile & Pay)
+
+w
+
+y
+
+y
+
+w
+
+y
+
+y
+
+y
+
+w
+
+y
+
+y
+
+y
+
+y
+
+ommission rate -- same admin-configurable field for every provider type,
+including Doctor & Allied Health; current policy sets Doctor & Allied Health at a fixed
+10% (technically adjustable in the backend like any other rate, but not intended to
+change without a deliberate business decision -- treat as policy-locked, not codelocked)
+
+
+DATA: C
+
+DECISION: What caused the interruption?
+D octor doesn't sho / goes offline mid-queue
+
+atient misses their countdo n indo (after retr , per .4/.12 queue logic)
+w
+
+P
+
+w
+
+w
+
+w
+
+(Service Provider sub-role)
+
+(Service Provider sub-role)
+
+Same dashboard for Doctor, Physiotherapist, Nutritionist, Psychologist, OT, Speech
+Therapist, etc. -- screen is identical across all of them, with the specialty label
+swapped and prescription/lab actions shown or hidden per the can_prescribe /
+can_request_labs flags (see .0).
+
+C
+
+n payment capture, system splits the fee: provider's share → pending entry in
+their Provider Earnings allet (separate from the Patient allet -- this one is real,
+withdrawable money); platform's commission → Platform Revenue ledger
+
+
+
+ACT ON: "Reschedule with same Dr" → rejoins the queue (or books a follow-up slot)
+I
+
+C
+
+SECTION: Status toggle -- Online/Offline, Pause, Break ode
+
+
+M
+
+SECTION: Live Queue (see doctor-journey.mermaid for full detail)
+
+
+
+M
+
+W
+
+at no additional charge -- already-paid fee carries over
+
+ACTION: "Choose another Dr -- same fee" → routes to Doctor Discovery pre-filtered
+to the same consultation fee tier; already-paid amount carries over to the new
+booking, no repayment needed
+
+ACTION: "Refund to Wallet" → DATA: credit the full consultation fee to the patient's
+in-app wallet balance
+
+C
+
+M
+
+Utility endpoints available: C
+
+C
+
+C
+
+pull exact request/response schemas from the live Theneo
+reference -- the above is the integration shape, not the field-level contract. The twoleg methods (Omari, Smile ash, cards) need a second confirmation step built into the
+Payment Sheet UI; Innbucks/Eco ash complete in one call.
+
+Queue system (.5a/.12) replaces fixed time slots as the primary Dr booking method
+for virtual consults, while in-person visits (.5b) stay slot-based since physical
+capacity has to be actively confirmed — these are two coexisting booking types, not a
+full replacement
+
+Dev team action:
+
+.
+
+
+
+C
+
+arnings (in every Provider Dashboard -- .12, .14, .15, and nurse equivalent)
+
+
+
+SCREEN: E
+
+C
+
+Available balance (settled, ready for payout) vs. Pending balance (still tied
+
+SECTION:
+
+to active/incomplete bookings)
+
+
+
+net earned
+
+
+
+Shared capabilities across all Service Provider sub-types:  
+
+Create a Channel (public or private)
+
+List Products/Services for sale/booking
+
+Receive bookings/orders + in-app payment
+
+Provider profile + verification badge
+
+SECTION: Upcoming scheduled items (in-person bookings accepted via .5b, plus any
+follow-ups)
+
+
+
+SECTION: Prescription Inbox (see §8)
+
+
+
+ACTION: " arketplace" (from Home)
+
+
+
+SECTION: Services/Departments list
+
+
+
+SECTION: Product atalog (OT items, sellable directly, not just prescription-linked)
+
+
+
+SCREEN: arketplace
+
+
+
+ACTION: "Add Service" → INPUT: service name, description, price, duration/
+capacity, department
+
+
+
+ACTION: "Add Product" → INPUT: name, price, stock, category, image
+
+
+
+SECTION: ategories -- Doctor Services, Hospital/ linic Services, Pharmacy
+Products, Nurse Services
+
+
+
+M
+
+C
+
+C
+
+SECTION: Orders (prescription-fulfillment + direct product orders)
+
+
+
+SECTION: Bookings calendar (surgeries, clinic appointments, lab slots, bed
+availability if hospital)
+
+
+
+M
+
+C
+
+C
+
+ACTION: "Update Order Status" → preparing / ready / dispatched / delivered
+
+
+
+COMPONENT: Product/Service ard -- provider, price, rating, "book" or "buy" TA
+depending on type
+
+
+
+ACTION: " anage hannel"
+
+
+
+ACTION: Tap card → Product/Service Detail
+
+
+
+DATA: Inventory decremented on order confirmation
+
+ACTION: "Manage Channel"
+
+
+
+DECISION: Type?
+
+Bookable service (consult, surgery slot, lab test, home visit) → standard booking
+flow, payment on confirm
+
+Physical/purchasable product (pharmacy OT item) → O PONENT: art →
+ACTION: " heckout" → payment → delivery/pickup choice
+
+
+
+SECTION: Incoming bookings queue → ACTION: "Confirm" / "Reschedule" /
+"Decline"
+
+
+
+DATA: All transactions logged centrally regardless of provider type, for unified order
+history
+
+C
+
+ACTION: "Manage Staff" → link/invite doctors, nurses to this facility's roster
+(see .13a for the invite mechanic)
+
+
+
+M
+
+ACTION: "Manage Affiliations" → invite/manage Entity-to-Entity associations
+(see .13d)
+
+
+
+C
+
+C
+
+C
+
+M
+
+C
+
+C
+
+DATA: On booking confirmation, payment captured, confirmation sent to
+patient
+
+C
+
+ACTION: " anage hannel"
+
+
+M
+
+C
+
+W
+
+ACTION: "View Patients" (EHR access log)
+
+
+
+C
+
+Role-specific capabilities:
+
+DECISION: can_prescribe flag on? → show "Issue Prescription" action in consultation/
+EHR view; if off, hidden entirely
+
+
+
+Unique features
+
+Role
+
+SCREEN: Facility Dashboard (Home)
+
+
+
+land in the pending invite)
+
+COMPONENT: Permission level selector -- "Staff" (listed as affiliated, no control over
+Entity account) or "Admin" (can switch into and manage the Entity's dashboard)
+
+ACTION: "Send Invitation"
+
+DATA: reate association record, status = pending, notify practitioner
+
+SECTION: Incoming in-person booking requests → ACTION: "Accept" / "Decline" (see
+.5b)
+
+
+
+" ithdraw" (manual, on-demand, in addition to the scheduled batch below)
+-- INPUT: amount, payout method (bank account or Smile
+ash/mobile money)
+ACTION:
+
+overs how individual practitioners (Doctor & Allied Health, Nurse, Nurse Aid) link to
+organizational Entities (Hospital, linic, Surgery, Pharmacy), how dual-hat account
+switching works, and how Entities link to each other. All association invites are Entityinitiated only — a practitioner or another Entity can never request to join; they can only
+accept or decline.
+
+(cross-provider, Primary User side)
+
+SCREEN: Pharmacy Dashboard (Home)
+
+
+
+SCREEN: Team/Staff (inside Facility Dashboard §14)
+
+ACTION: "Invite Practitioner"
+
+INPUT: Search by name, email, phone, or platform ID
+
+DECISION: Practitioner found on platform?
+
+Yes → continue below
+
+No → INPUT: email/phone to send an off-platform invite link (they register, then
+
+SECTION: Today's earnings summary
+
+
+
+W
+
+Transaction history -- per booking: gross fee → commission deducted →
+
+SECTION:
+
+C
+
+C
+
+VoIP-style call ringing (.5a) is real native engineering, not a quick push-notification
+tweak -- CallKit + PushKit on iOS and ConnectionService + high-priority FCM on
+Android. It's a well-documented, solved problem (same approach hatsApp/Signal
+use), but it's a dedicated build item, not a byproduct of your regular notification
+system.
+
+16. Marketplace
+
+C
+
+.
+
+
+
+\
+
+
+
+Policy: full wallet refund regardless of which side caused the miss -- no partial/forfeit
+logic. Since wallet credit isn't cash leaving the business, being generous here costs
+nothing and avoids messy fault-attribution disputes.
+
+C
+
+15. Pharmacy Dashboard
+
+(cross-provider, Primary User side)
+
+13a. Entity Invites a Practitioner
+
+ACTION: " all Next Patient" / "Start hat" -- prominent, appears whenever a patient is
+ready; label and behavior depend on the patient's chosen format -- Video/Audio
+triggers a VoIP-style ring, hat opens the thread with a system-level push (.5a)
+
+
+
+.
+
+
+
+14. Hospital / Clinic Dashboard
+
+3a
+
+W
+
+Emergency Directory must degrade gracefully offline -- one-tap call functions should
+work even with a poor/no data connection (native dialer intent, not in-app VoIP-only)
+
+C
+
+13. Entity Associations
+
+("Affiliations")
+
+1
+
+DATA: Doctor ake-Up Alert -- fires when online + idle (not in consultation) + at least
+one patient is ready (position #1) -- delivered as a system-level push so it reaches the
+doctor even with the app closed, not just while it's open
+
+
+
+.
+
+
+
+ancel Payment (by order reference), heck Payment
+Status, and a Test Accounts sandbox for pre-launch testing
+
+
+
+Split only finalizes at service completion -- " omplete onsultation" (Doctor/
+Allied Health, §12), "Visit omplete" (Nurse home visit, §6a), or equivalent completion
+action for other provider types. If a booking is interrupted and refunded to the
+patient's wallet instead (§17b), the pending split is cancelled -- no provider payout
+and no platform commission are ever created for a service that wasn't delivered
+DATA:
+
+Prescription → Pharmacy quoting loop is effectively its own mini-marketplace
+transaction -- reuse the Payment Sheet component rather than building a parallel
+payment path
+
+16
+
+C
+
+.
+
+
+
+C
+
+15
+
+C
+
+S CREEN: Schedule -- legacy view retained for any pre-booked/follow-up
+appointments that fall outside live queue (e.g. scheduled follow-ups, planned
+consults)
+
+COMPONENT:
+alendar view -- booked follow-ups only, not general availability
+slots
+
+DECISION: Booking type?
+
+Live queue (default/primary) → Doctor Journey flow
+
+Scheduled follow-up (secondary, exists alongside queue for continuity of care)
+→ traditional calendar slot
+
+SCREEN: Provider Dashboard (Home)
+
+
+
+EHR write access is doctor-only, but nurses/nurse aids may need limited read/append
+rights (e.g. vitals from a home visit) -- flag this as a permissions design decision, not
+an oversight
+
+14
+
+C
+
+Schedule/Bookings (transitioning to queue model):
+
+.
+
+
+
+.
+
+
+
+-- each method embeds directly in the Payment Sheet (.17), no
+redirect out of the app:
+
+Innbucks -- single-leg (Initiate only)
+
+Eco ash -- single-leg (Initiate only)
+
+Omari -- two-leg (Initiate → onfirm, likely OTP/PIN)
+
+Smile ash (ZB's own wallet) -- two-leg (Initiate → onfirm)
+
+Visa/ astercard -- two-leg via PGS, includes a 3DS challenge step (standard
+bank authentication redirect/popup)
+
+
+
+DATA: O
+
+Plain-language explanation of what happened (not blaming either party)
+
+Lets decide as its own flag once the team's aligned on which allied roles should have it and whether that varies by region/
+regulation. TEAM QUESTION???
+
+Single account, multi-role: a user can hold Primary User + one or more Service
+Provider sub-roles simultaneously. ode switch is a persistent control, not a re-login
+
+C
+
+W
+
+W
+
+12. Doctor & Allied Health
+
+Dashboard
+
+Express Checkout
+
+y
+
+SCREEN: Booking Interrupted
+
+W
+
+12. Doctor & Allied Health
+
+Dashboard
+
+Channels are the monetization surface to design for now, build later: structure the
+schema so "boosted visibility," "paid channel subscriptions," and "sponsored posts"
+can be added without a schema migration (e.g. a channel_tier field from day one, even
+if unused)
+
+-- single Initiate Payment call, gateway hosts the payment page.
+Simplest to integrate, less control over in-app UI/branding.
+
+
+
+1
+
+18. Cross-Cutting Notes
+
+for the Dev Team
+M
+
+Standard Checkout
+
+9+
+
+1
+
+overview. Structure per their docs:
+
+y
+
+w
+
+- ODA is integrating directly against ZB Bank's Smile & Pay API
+
+(already in agreement) -- reference: app.theneo.io/payment-gateway/smile-pay/
+
+w
+
+9+
+
+1
+
+17e. Payment Gateway
+
+Integration Notes
+
+U
+
+a ment is captured in full at the moment of booking (e.g. "Join Queue"), not just
+authorized -- so both no-sho directions need a clear resolution path rather than a
+silent forfeit. Note: home-visit nurse bookings use a different model (authorize-thencapture, see §6a) since ph sical travel time changes the risk profile -- this section
+covers virtual/instant services only.
+
+get it too (e.g. a Nutritionist ordering bloodwork, a Physiotherapist referring for an X-ray/MRI)? This is realistic in actual clinical
+
+can_prescribe.
+
+17c. Commission &
+
+Provider Earnings Wallet
+
+P
+
+OPEN QUESTION FOR THE TEAM: should this be doctor-only, or should some allied roles
+
+practice, so we can’t don't hard-bundle it with
+
+17
+
+17b. Booking Interruption
+
+& Resolution
+
+9
+
+8
+
+d
+
+17
+
+y
+
+C
+
+(boolean)-- on for Doctor, Psychiatrist; off by default for Physiotherapist, Nutritionist, Speech Therapist, OT,
+
+Counsellor, etc.
+
+
+w
+
+SECTION: Balance display (large, prominent)
+
+ACTION: "Top Up"
+
+INPUT: Amount
+
+COMPONENT: Funding method -- card or mobile money, via ZB Bank Smile & Pay
+
+ACTION: " onfirm Top-Up"
+
+DATA: Payment gateway charges the funding method → on success, credit wallet
+ledger
+
+SECTION: Transaction history -- top-ups, spends (consultation, prescription, lab,
+marketplace), refunds-in, each with date/amount/reference
+
+Rules: wallet funds are spend-only within the app (consultations, prescriptions,
+in-app pharmacy purchases, lab bookings, marketplace) -- not withdrawable to a
+bank account or card. All refunds (see 17b) land here as wallet credit rather than
+reversing the original payment method.
+
+Compliance note (resolved): ZB Bank is the banking partner backing both this
+wallet and the Provider Earnings allet (17c) -- a licensed bank partnership is
+exactly what regulators expect for stored-value products, addressing the earlier
+e-money licensing flag. Note: e still confirm whether a genuine cash-refund
+exception path is legally required (e.g. on account closure or formal dispute)
+alongside the default wallet-credit refund.
+
+Doctor & Allied Health — one role, permission flags, not separate builds: Physiotherapist, Nutritionist, Psychologist/
+Counselor, Occupational Therapist, Speech Therapist, and similar practitioners are not separate roles built from scratch -they run on the exact same Doctor flow (discovery card, live queue, booking, consultation room, EHR write access, channel
+management, dashboard, earnings, follow-up scheduling). Only the title/specialty label displayed changes (e.g.
+"Physiotherapist" instead of "Dr."), and a permission flag controls prescribing:
+
+
+
+can_prescribe
+
+w
+
+SCREEN: Wallet (accessible from Home and Profile)
+
+
+
+W
+
+w
+
+c
+
+17
+
+17a. In-App Wallet
+
+COMPONENT:
+
+See S stem Design Flo /Map -- 
+
+
+
+w
+
+P
+
+ser & Service rovider entr
+
+y U
+
+Register
+
+w
+
+a
+
+17
+
+3b
+
+1
+
+Doctor & Allied Health
+
+Live queue dashboard, consultations, EHR write access -- see unified model below
+
+Nurse / Nurse Aid
+
+Home-visit / callout booking, simpler consult flow, no prescription authority
+
+DECISION: can_request_labs flag on? → show "Request Lab Test" action; ? open
+question (§0) whether this extends beyond Doctor to any allied roles
+
+
+
+(configurable)
+
+C
+
+ulti-department service listing, facility booking (beds, surgery slots), staff roster
+
+Hospital
+
+M
+
+linic
+
+Service listing, appointment booking, smaller-scale than hospital
+
+Pharmacy
+
+Prescription inbox, quoting, order fulfillment, in-app payment collection
+
+C
+
+13b. Practitioner Responds
+
+COMPONENT: Bottom nav -- Dashboard, Queue, hannel, Earnings, Profile
+
+SCREEN: Invitations (notifications/profile area)
+
+COMPONENT: Invitation ard -- Entity name, logo, type (Hospital/ linic/Pharmacy/
+Surgery), permission level offered
+
+ACTION: "Accept"
+
+ACTION: "Decline"
+
+DECISION: Accepted?
+
+No → DATA: association status = declined, notify Entity admin
+
+Yes → DATA: association status = active → Entity now appears on practitioner's
+public profile as an affiliation badge (see 13e) → if permission = Admin, unlock
+account-switch toggle (13c)
+C
+
+Backend implication (devs may ignore my opinion of backend implications): 
+
+one provider_type = doctor_allied_health table/model with a specialty field (Doctor, Physiotherapist, Nutritionist, Psychologist,
+etc.) and the two permission flags above -- not a fork of the schema per specialty.
+
+Psychiatrist and whether Dentist/Optometrist sit inside this same group vs. as their own top-level roles are still open -flagged for a follow-up decision, not resolved in this draft
+
+C
+
+3c
+
+3fe
+
+1
+
+3g
+
+1
+
+13c. 
+
+Dual-Hat Account Switching
+
+13e.
+
+Affiliation Display
+
+(for practitioners granted Admin)
+
+Profile treatment
+
+COMPONENT: Persistent account-context switcher (same place as the Primary User
+
+COMPONENT: On a practitioner's public profile -- small Entity logo/badge row:
+"Affiliated with ity linic, Sunshine Pharmacy" (tappable, routes to that Entity's public
+profile/channel), same visual language as verified-organization badges on X
+
+↔ Service Provider toggle) -- now shows a third option per active Admin affiliation:
+
+C
+
+e.g. "Dr. Sarah oyo" / " ity linic (Admin)"
+
+ACTION: "Switch to [Entity Name] Admin"
+
+DATA: Session context switches to Entity's dashboard permissions -- no new account
+or re-login, same underlying user, different permission scope
+
+ACTION: "Switch back to my Dr account" → returns to personal Provider Dashboard
+(.12)
+
+Use case this solves: a doctor who works at a clinic they didn't personally create can
+still help run its dashboard without needing separate credentials.
+M
+
+C
+
+1
+
+C
+
+C
+
+.
+
+
+
+COMPONENT: On an Entity's public profile -- "Our Team" section listing affiliated
+practitioners (Staff and Admin both shown, permission level not publicly exposed).
+
+A practitioner can hold multiple active affiliations simultaneously (e.g. works at two
+clinics) -- each shown as a separate badge.
+
+13g.
+
+Clinics/Hospitals Receiving
+
+Prescriptions Directly
+DECISION: Does the linic/Hospital have has_pharmacy_dept = true?
+
+Yes → Facility Dashboard (§14) gains a Prescription Inbox section identical to the
+Pharmacy's (§15), and the facility appears as a selectable option in patients'
+" hoose pharmacy" step, tagged with its own name (not "Dr Recommended"
+C
+
+C
+
+unless also affiliated)
+
+No → no change, prescriptions can't route there
+
+
+
+?? open question for the team: should has_pharmacy_dept require its own pharmacyspecific license verification (like .2d) even though it's a department of an alreadyverified linic/Hospital? ompliance-driven -- flag for review rather than assuming
+either way.
+C
+
+3d
+
+C
+
+3f
+
+1
+
+1
+
+13d.
+
+Entity ↔ Entity Associations
+Same invite/accept mechanic as 13a/13b, but between two Entity accounts (e.g. a
+Hospital inviting a Pharmacy to associate as its in-house dispensary, or a linic inviting
+a partner Pharmacy for prescription referrals).
+
+C
+
+COMPONENT: Association type selector, set by the inviting Entity --? open question
+for the team:
+
+"Partner" -- display/referral association only (shows on both public profiles, powers
+the "Dr/ linic Recommended" prescription tagging in 13f), no account control
+
+"Managed" -- inviting Entity gains Admin-level control over the invited Entity's
+dashboard (e.g. a hospital group centrally managing several clinic/pharmacy
+C
+
+13f.
+
+Prescription Routing
+
+Enhancement (ties into .9)
+Update to .9 "Choose pharmacy" step: DE ISION -- does the prescribing Dr/Allied
+Health provider have any active Pharmacy affiliations?
+
+Yes → those pharmacies are pinned at the top of the list with a "Dr Recommended"
+tag
+
+No → standard list (nearby/rated), unaffected
+
+Patient can still choose any pharmacy regardless of the tag -- this is a sort/highlight,
+never a restriction.
+C
+
+accounts it owns)
+
+Decide whether both types should exist from day one, or ship "Partner" only and
+add " anaged" later once there's demand for multi-entity ownership groups.
+M
+
+Backend Verification
+Details about the screen
+
+a. Doctor & Allied Health -- Registrationn
+
+2
+
+Doctor & Allied Health -Registration
+
+b. Nurse/Nurse Aid -- Registration
+
+c. Hospital / linic -- Verification
+
+2
+
+2
+
+d. Pharmacy -- Verification
+
+2
+
+C
+
+Note:
+
+Details about the screen
+
+Note for the team: all four verification sub-flo s
+share the same shell (details form → document
+upload → submit → pending → admin decision →
+active/rejected). Build this as one reusable
+" rovider Verification" component ith a config per
+provider_t pe ( hich fields, hich documents
+required) rather than four separate screens, keeps
+this consistent as e add roles later.
+w
+
+SCREEN: rovider Details
+
+Nurse / Nurse Aid -Registration
+
+P
+
+I
+
+N T: Specialt (dropdo n: Doctor -- General/
+Specialist [pick specialt ], h siotherapist,
+Nutritionist, s chologist, Occupational Therapist,
+Speech Therapist, etc.)
+
+N T: rofessional license/registration number
+
+N T: Years of experience
+
+N T: Qualifications/credentials (text or structured
+list)
+
+COM ONENT: pload license/certification
+document(s)
+
+COM ONENT: pload D/passport (identit
+verification)
+
+N T: Consultation fee (default, editable later -- per
+format if the team decides fees should var , see 5's
+open question)
+
+COM ONENT: Consultation formats offered -Video, Audio, Chat, n- erson (multi-select; drives
+hich format badges sho on the Doctor Card and
+hich options a patient can pick at booking)
+
+N T: Bio/about
+
+COM ONENT: rofile photo upload
+
+CT ON: "Submit for Verification"
+PU
+
+y
+
+w
+
+y
+
+P
+
+I
+
+PU
+
+I
+
+PU
+
+I
+
+PU
+
+I
+
+P
+
+y
+
+y
+
+Details about the screen
+
+P
+
+U
+
+P
+
+U
+
+I
+
+y
+
+w
+
+w
+
+w
+
+Details about the screen
+
+I
+
+I
+
+w
+
+PU
+
+P
+
+I
+
+i
+
+Act on
+
+PU
+
+w
+
+P
+
+U
+
+P
+
+U
+
+y
+
+I
+
+y
+
+y
+
+PU
+
+I
+
+PU
+
+I
+
+PU
+
+N T: harmac name, registered business name
+
+N T: harmac license/permit number
+
+N T: h sical address (map pin)
+
+N T: Deliver radius / pickup-onl toggle
+
+COM ONENT: pload pharmac license document
+
+N T: Admin contact person -- name, phone, email
+
+I
+
+y
+
+P
+
+y
+
+P
+
+U
+
+P
+
+U
+
+PU
+
+P
+
+y
+
+I
+
+PU
+
+P
+
+y
+
+I
+
+PU
+
+P
+
+I
+
+PU
+
+y
+
+y
+
+P
+
+I
+
+y
+
+U
+
+y
+
+PU
+
+y
+
+PU
+
+: Submit
+
+i
+
+Act on
+
+y
+
+y
+
+w
+
+: Continue to Profile
+
+y
+
+i
+
+Act on
+
+y
+
+y
+
+DATA: Set account status = pending_verification,
+flag can_ prescribe per specialt default (editable b
+admin on approval), notif admin/compliance team
+
+y
+
+y
+
+SCREEN: Verification ending
+
+P
+
+e're revie ing our credentials, t picall
+hrs" + status tracker
+
+W
+
+w
+
+: Continue to Profile
+
+y
+
+i
+
+Act on
+
+y
+
+P
+
+e're revie ing our credentials, t picall
+hrs" + status tracker
+
+24–48
+
+y
+
+y
+
+y
+
+SCREEN: Verification ending
+
+24–48
+
+: Submit
+
+Data Action
+
+y
+
+P
+
+e're revie ing our credentials, t picall
+hrs" + status tracker
+
+i
+
+Act on
+
+DATA: Set account status = pending_verification,
+flag can_ prescribe per specialt default (editable b
+admin on approval), notif admin/compliance team
+
+SCREEN: Verification ending
+W
+
+: Submit
+
+Data Action
+
+y
+
+24–48
+
+I
+
+y
+
+y
+
+PU
+
+y
+
+P
+
+PU
+
+I
+
+DATA: Set account status = pending_verification,
+flag can_ prescribe per specialt default (editable b
+admin on approval), notif admin/compliance team
+
+y
+
+e're revie ing our credentials, t picall
+hrs" + status tracker
+
+y
+
+Data Action
+
+SCREEN: Verification ending
+
+i
+
+I
+
+i
+
+y
+
+Act on
+
+PU
+
+Act on
+
+DATA: Set account status = pending_verification,
+flag can_ prescribe per specialt default (editable b
+admin on approval), notif admin/compliance team
+
+w
+
+I
+
+I
+
+Data Action
+
+W
+
+y
+
+: Submit
+
+y
+
+I
+
+w
+
+w
+
+P
+
+L
+
+P
+
+N T: Facilit name, registered business name
+
+N T: Business/facilit registration number
+
+N T: h sical address (map pin)
+
+N T: Departments/services offered (initial list, can
+expand later from Dashboard 14)
+
+COM ONENT: pload business registration/license
+document
+
+COM ONENT: pload facilit photos
+
+N T: Admin contact person -- name, role, phone,
+email
+
+PU
+
+PU
+
+harmac Details
+
+y
+
+N T: Role (Nurse vs Nurse Aid — different
+licensing tiers)
+
+N T: icense/registration number (Nurse Aid ma
+have a lighter requirement, e.g. certificate vs. full
+license -- confirm ith team)
+
+N T: Service area/radius for home visits
+
+N T: Services offered ( ound care, elderl care,
+injections, home monitoring, etc.)
+
+COM ONENT: pload certification document(s)
+
+COM ONENT: pload D/passport
+
+N T: Fee (per visit / per consult)
+I
+
+P
+
+w
+
+SCREEN: Facilit Details
+
+P
+
+P
+
+Store selected provider_t pe on the account (multiselect not allo ed at this step -- one primar
+provider t pe per registration pass; additional t pes
+can be added later from rofile Settings, each
+going through its o n verification)
+
+Details about the screen
+
+SCREEN: rovider Details
+
+y
+
+y
+
+Data Action
+
+--
+
+2d. Pharmacy
+Verification
+
+w
+
+P
+
+PU
+
+I
+
+Hospital / Clinic -Registration
+
+P
+
+W
+
+w
+
+: Continue to Profile
+
+y
+
+i
+
+Act on
+
+y
+
+24–48
+
+y
+
+: Continue to Profile
+
+y
+
+w
+
+y
+
+y
+
+y
+
+P
+
+w
+
+Data Action
+
+Data Action
+
+Allo Service rovider to continue to rofile and
+setup other thing hile the a ait verification.
+w
+
+P
+
+Allo Service rovider to continue to rofile and
+setup other thing hile the a ait verification.
+
+P
+
+w
+
+y
+
+Data Action
+
+w
+
+w
+
+P
+
+Allo Service rovider to continue to rofile and
+setup other thing hile the a ait verification.
+
+P
+
+w
+
+y
+
+Data Action
+
+w
+
+w
+
+P
+
+Allo Service rovider to continue to rofile and
+setup other thing hile the a ait verification.
+
+P
+
+w
+
+y
+
+w
+
+w
+
+P
+
+P
+
+w
+
+y
+
+w
+
+. Service Provider Registration-- Sub-Role Selection & Verification
+
+2
+
+Service rovider
+Registration
+P
+
+Details about the screen
+
+COM : sub-role cards
+P
+
+Grid/list of sub-role cards, each ith icon + short
+description:
+w
+
+i
+
+Act on
+
+p
+v ifi
+
+|T p
+d  
+ds h
+l 's sp
+i
+fl w b l w
+a
+
+rocee
+
+er
+
+a car
+
+to t
+
+cat on
+
+at ro e
+
+o
+
+ific 
+
+
+ec
+
+e o
+
+Doctor & Allied Health
+
+Doctors, h siotherapists, Nutritionists, s chologists,
+and other specialists
+P
+
+y
+
+P
+
+y
+
+Nurse
+...
+
+Nurse Aid
+...
+
+Hospital
+...
+
+Clinic/Surger
+
+y
+
+...
+
+harmac
+
+P
+
+SCREEN: Register
+
+y
+
+...
+
+Details about the screen
+
+COM : Mode pre-select toggle
+P
+
+" 'm a atient" / " 'm a Service rovider" 
+
+(can change later)
+
+I
+
+Onset --
+
+P
+
+I
+
+P
+
+Patient
+
+M
+
+Service Provider
+
+3. Primary User (Patient) Onboarding
+
+SCREEN: Splash
+logo, auto-checks for existing session
+
+atient Registration
+
+P
+
+Details about the screen
+Create Account
+
+DATA:
+
+C heck for valid session token → if valid, skip to
+Home (role-based)
+
+SCREEN: atient Onboarding
+P
+
+Log In
+
+N T: Date of birth
+
+N T: Gender
+
+N T: ocation (auto-detect + manual override)
+
+N T: Emergenc contact (name + number)
+
+COM ONENT: Optional profile photo upload
+I
+
+PU
+
+I
+
+PU
+
+I
+
+PU
+
+I
+
+PU
+
+L
+
+y
+
+P
+
+SCREEN: ogin
+
+elcome
+
+ontinue
+
+L
+
+W
+
+C
+
+TO ATTEND ATER
+
+value prop carousel (optional), t o CTAs
+
+L
+
+w
+
+SCREEN 2:
+
+optional, skippable
+
+COM : Mode pre-select toggle
+
+SCREEN: Onboarding — Medical Basics (optional,
+skippable)
+
+N T: Kno n allergies
+
+N T: Chronic conditions
+
+N T: Current medications
+
+P
+
+" 'm a atient" / " 'm a Service rovider" 
+
+(can change later)
+
+I
+
+P
+
+I
+
+P
+
+Patient
+
+Service Provider
+
+I
+
+PU
+
+I
+
+PU
+
+I
+
+PU
+
+w
+
+Data Action
+
+Create EHR baseline record
+
+Skip for now / Save & ontinue
+C
+
+A TION:
+
+C
+
+Tap card→ Doctor Profile
+
+. Primary User -- Home Screen
+
+. Doctor Booking (Queue System)+b -- Primary User side
+
+4
+
+SCREEN: Doctor
+Discover
+
+al a s-visible quick access to Emergenc Director
+w
+
+y
+
+y
+
+y
+
+w
+
+w
+
+DEC S ON: Booking format?
+
+y
+
+I
+
+COM ONENT: Doctor Card
+
+SECT ON: Quick actions grid
+I
+
+al a s-visible quick access to Emergenc Director
+w
+
+y
+
+y
+
+Virtual
+
+P
+
+A TION: Book a Doctor
+
+w
+
+P
+
+Virtual
+
+A TION: Find a Nurse
+
+y
+
+y
+
+SCREEN: Emergenc
+Director
+
+P
+
+In-Person
+
+w
+
+DATA: Doctor ake- p Alert
+W
+
+U
+
+if the doctor is online but not currentl in a
+consultation (idle, or just finished one and hasn't
+started the next), their device gets a prominent
+alert that a patient is read to be called -- delivered
+as a s stem-level push, so it reaches them even
+ith the app closed or backgrounded, not just an
+in-app banner. This is not a per-patient accept/
+reject gate -- it's a reminder so an idle doctor
+doesn't leave a read patient aiting unnoticed.
+Note: "Online" is the doctor's o n manual toggle
+(.12) and does not require the app to sta open -that's the entire point of this alert plus the ringing
+mechanism.
+
+I
+
+y
+
+y
+
+C
+
+N
+
+DATA:Doctor Accepts
+
+T: Reason for visit (brief)
+
+Reason for visit (brief)
+
+y
+
+y
+
+DATA: slot reserved on doctor's calendar, patient
+prompted to pa
+
+PU
+
+SCREEN: Emergenc
+Director ( rovider vie )
+
+y
+
+y
+
+P
+
+w
+
+y
+
+y
+
+No → COM ONENT:
+
+M
+
+es → A TION:
+
+"oin Queue
+
+"Notif me hen online" toggle (identical to the
+
+doctors stay visible but greyed out and sorted to
+the bottom of the list, with "Notify me when online"
+in place of "Join Queue";   
+
+A TION: y Prescriptions
+
+y
+
+P
+
+Toggle, default off -- when off (default), Offline
+C
+
+y
+
+y
+
+I
+
+y
+
+y
+
+y
+
+SECT ON: Quick actions grid
+w
+
+DATA: Booking request sent to doctor, status =
+pending, no pa ment taken et
+
+Doctor's published availabilit calendar (date/time
+slots the 've opened up
+
+Same status alread visible on the Discover card per .5
+-- this is that same state surfacing again on the rofile
+screen, not separate logic, for patients ho tap in
+before deciding)
+
+C
+
+al a s-visible quick access to Emergenc Director
+
+COM ONENT:
+
+I
+
+y
+
+C
+
+DATA NOTE:Booking Request
+
+y
+
+P
+
+y
+
+A TION: "Emergency"
+
+y
+
+w
+
+y
+
+I
+
+A TION: "Emergency"
+
+DATA: a ment
+y
+
+I
+
+Doctor/Provider side:
+
+C
+
+I
+
+DATA: Full pa ment captured immediatel (not a
+hold see .17b for the resolution flo on interruption)
+
+w
+
+Patient side:
+
+P
+
+DEC S ON: Booking format?
+
+online status, patients aiting, est. ait, avg duration,
+fee, rating, format badges (Video / Audio / Chat / nerson -- doctor sets hich the offer during profile
+setup, 2a)
+
+y
+
+I
+
+I
+
+-- Video, Audio, or Chat (patient picks one, onl
+
+to actively confirm they can accommodate a specific date/
+time before payment is collected, since a slot represents real
+calendar capacity, not a virtual turn.
+
+SCREEN: Book 
+
+n- erson Visit
+
+y
+
+queues
+
+from formats this doctor offers)
+
+P
+
+w
+
+y
+
+A are Call nitiation
+
+I
+
+specialt , fee range, rating, shortest ait, *Online onl
+
+doctor -- position is b join order, not split b
+format, so one doctor doesn't run three separate
+
+Virtual Consultation:
+Live Queue + Format-
+
+Rating
+
+SECT ON: Filters
+
+y
+
+. Emergency Directory - Dr side
+
+11
+
+Physical visits have no queue concept -- the doctor needs
+
+Queue is shared across all formats for a given
+
+w
+
+w
+
+y
+
+. Emergency Directory
+
+11
+
+C
+
+DATA NOTE:Queue
+
+P
+
+list ith live stats
+I
+
+b In-Person Visit -- Time Slots (Request → Accept → Pay → onfirm)
+
+5
+
+C
+
+SCREEN: Doctor rofile
+full stats + bio + revie s
+
+y
+
+SECT ON: Emergenc banner
+
+C
+
+C
+
+C
+
+Details about the screen
+
+5
+
+A TION: Book a Doctor
+
+A TION: Book a Doctor
+
+SCREEN: Home
+
+a. Virtual onsultation -- Live Queue + Format-Aware all Initiation
+
+Doctor Profile
+
+5
+
+y
+
+Y
+
+w
+
+option alread offered on the gre ed-out Discover
+card)
+y
+
+y
+
+y
+
+A TION: Select a slot →
+
+
+w
+
+C
+
+y
+
+AECT ON: One-tap call
+
+ROM T: AT ENT
+
+C
+
+"Request Booking"
+
+P
+
+P
+
+P
+
+Ambulance, National Emergenc
+
+I
+
+atient prompted to pa
+
+P
+
+w
+
+SECT ON:
+
+ncoming emergenc alerts
+
+I
+
+I
+
+ine, nearest ER
+
+y L
+
+I
+
+y
+
+ncoming emergenc alerts routed to nearb /on-call
+providers
+
+y
+
+I
+
+w
+
+y
+
+y
+
+y
+
+hen the toggle is on. Offline doctors are hidden
+
+A TION: y Records (EHR)
+C
+
+W
+
+M
+
+entirely.
+
+A TION: Lab Requests
+C
+
+C
+
+Marketplace info:
+
+I
+
+a Doctor," chosen by the patient or implied by the
+doctor's offered format: Live Queue for virtual
+consults, In-Person for physical visits.
+
+Video or Audio → ACTION (Doctor side):
+IP
+
+"Call Next
+
+(hospital/clinic/pharmac services & products)
+
+P
+
+SCREEN: ive Queue
+
+I
+
+SECT ON: 
+
+pcoming bookings (if an )
+
+real-time updates, patient can leave app open or close it
+entirel ; position updates continue server-side regardless
+
+I
+
+U
+
+UI
+
+y
+
+SECT ON:
+
+Suggested/nearby
+
+providers carousel
+
+No → patient notified,
+
+es →
+
+Y
+
+rompted to pick another slot or another doctor
+
+I
+
+SCREEN: Visit
+Confirmed
+
+"read " -- no action needed from
+them et, the simpl ait for the incoming call/chat
+Yes → patient is now
+y
+
+y
+
+DEC S ON:
+
+atient ans ers/responds ithin
+
+the ring/countdo n indo ?
+
+y
+
+I
+
+y w
+
+prompt
+
+w
+
+w
+
+Yes → SCREEN: Consultation Room
+
+y
+
+P
+
+L
+
+DATA: SMS/push to saved emergenc contact ith
+location link
+
+y
+
+P
+
+w
+
+DATA: Emergenc case flagged in s stem, priorit
+routing overrides standard queue logic
+y
+
+y
+
+y
+
+DATA: f patient doesn't pa ithin a grace indo
+after doctor acceptance, the slot releases back to
+availabilit
+
+w
+
+I
+
+-- Video call, Audio
+
+y w
+
+w
+
+w
+
+y
+
+No → grace period (one retr ) → auto-skip → back to
+end of queue or removed, per existing polic (.17b
+handles the refund/resolution if this results in an
+interruption)
+y
+
+"read " -- no action needed from
+them et, the simpl ait for the incoming call/chat
+Yes → patient is now
+y
+
+y
+
+y
+
+y
+
+y w
+
+prompt
+
+P
+
+DATA: EMG F AG
+
+C
+
+I
+
+P
+
+Home, Channels, Bookings, Records, rofile
+
+
+DATA: SMS/push
+
+C
+
+Date, time, location, calendar reminder
+
+DATA: a ment Grace eriod
+
+call, or Chat thread depending on chosen format  
+
+DEC S ON:
+
+atient reaches position #1?
+
+P
+
+A TION: Accept Emergency ase
+
+C
+
+y
+
+w
+
+w
+
+COM ONENT: Bottom nav
+
+y
+
+A TION: "Alert Emergency ontact"
+C
+
+I
+
+P
+
+I
+
+Sends live location to emergenc contact + selected
+facilit
+
+P
+
+hen user has an upcoming...
+
+y w
+
+y
+
+y
+
+y
+
+y
+
+P
+
+I
+
+Section Appears onl
+
+y w
+
+prompt
+
+w
+
+DEC S ON:
+
+atient reaches position #1?
+I
+
+y
+
+y
+
+P
+
+Sends live location to emergenc contact + selected
+facilit
+
+y
+
+y
+
+hen user has an upcoming...
+
+y w
+
+"read " -- no action needed from
+them et, the simpl ait for the incoming call/chat
+y
+
+COM ONENT:
+
+"Share m location"
+
+y
+
+I
+
+y
+
+y
+
+Section Appears onl
+
+I
+
+Yes → patient is now
+
+COM ONENT:
+
+"Share m location"
+P
+
+DEC S ON: Doctor accepts?
+
+W
+
+L
+
+y
+
+y
+
+y
+
+y
+
+y
+
+y
+
+DATA: a ment captured in full
+
+P
+
+M
+
+y
+
+...
+P
+
+w
+
+C
+
+I
+
+DATA: a ment captured in full
+
+UI w
+
+A TION: arketplace
+
+SECT ON:
+
+Nearb emergenc -capable
+
+hospitals (distance, map)
+
+y
+
+...
+
+I
+
+atient" → DATA: triggers a real Vo -st le ring on the
+patient's device -- full-screen incoming-call
+it h
+ringtone, Accept/Decline, orks even if the patient's
+app is closed or backgrounded (iOS: CallK it + ushK it;
+Android: ConnectionService + high-priorit FCM -same mechanism hatsApp/Signal use). This is the
+piece that replaces a plain push notification; a banner
+can be missed, a ringing call can't.
+
+Chat → ACT ON (Doctor side): "Start Chat" → DATA:
+opens a chat thread and sends a strong s stem-level
+push to the patient (sound + badge, but no full-screen
+incoming-call -- a chat doesn't need one) so the
+kno their turn has come
+P
+
+y
+
+C
+
+ncoming Booking Request -- patient's stated reason,
+requested slot
+
+I
+
+W
+
+w
+
+" onfirm & Pay"
+
+SCREEN (Doctor side):
+
+DEC S ON:
+
+hat format did this patient
+
+choose?
+
+number, position, ETA, progress bar, chosen format sho n
+
+NOTE: Two distinct booking types live under "Book
+
+C
+
+I
+
+C
+
+SCREEN: Queue
+Confirmation
+
+A TION: Browse hannels
+
+SECT ON:
+
+Nearb emergenc -capable
+
+hospitals (distance, map)
+
+A TION (Patient side):
+
+
+DATA NOTE:Cancellation/no-show
+
+Cancellation/no-sho : follo s the same alletrefund principle as .17b -- interruption from either
+side results in full allet credit, no partial/forfeit
+logic, keeping polic consistent across booking
+t pes.
+w
+
+DATA: Doctor Completes
+
+omplete onsultation
+
+From Dr Side
+C
+
+C
+
+y
+
+y
+
+y
+
+W
+
+w
+
+w
+
+TA S "Complete Consultation" for an format) →
+log duration, update EHR, issue prescription if
+applicable, next patient (if an ) becomes "read "
+and the Doctor ake- p Alert / Call Next atient /
+Start Chat loop repeats 
+
+P
+
+w
+
+y
+
+y
+
+U
+
+P
+
+SCREEN: ost-Consultation -- rating, receipt,
+prescription link, follo -up booking option
+P
+
+w
+
+A TION:
+
+C
+
+Tap card→ Nurse Profile
+
+. Nearby Nurses
+
+Nurse Profile
+
+6
+
+C
+
+I
+I
+
+SCREEN: Nurse
+Discover
+
+I
+
+SCREEN: Doctor rofile
+bio, services offered,
+availabilit calendar
+
+N
+
+N
+N
+
+6
+
+M
+
+P
+
+I
+
+P
+
+T: Reason for visit / s mptoms (brief)
+
+T: referred time indo
+
+PU
+
+P
+
+w
+
+Map + list toggle
+
+P
+
+w
+
+Before nurse departs (patient or nurse cancels) →
+
+release the hold in full, no charge, no allet-refund
+needed since nothing as captured 
+
+w
+
+w
+
+P
+
+Full address collected from patient, but onl cit /
+area/zone is sho n to the nurse at request stage, not
+the exact address
+y
+
+After nurse has alread started traveling, patient
+cancels → DATA: small cancellation fee captured
+(configurable threshold, e.g. past X minutes/km into the
+trip — tune once live), remainder of the hold released 
+
+
+y
+
+y
+
+w
+
+DATA:Request sent
+
+y
+
+DATA: Request sent to nurse ith masked location
++ reason + fee
+w
+
+DEC S ON: Service t pe?
+I
+
+I
+
+y
+
+al a s-visible quick access to Emergenc Director
+w
+
+y
+
+y
+
+Nurse no-sho s / cancels after departing → release
+hold in full, patient sho n a resolution screen: "Find
+another nurse nearb " or "Reschedule for later" (same
+pattern as §17b, no allet credit needed since nothing
+as charged)
+w
+
+A TION: "Request Visit"
+
+y
+
+w
+
+C
+
+COM ONENT:
+
+Nurse/Nurse Aid Card
+
+y
+
+w
+
+P
+
+w
+
+Distance, availabilit , fee, rating, "home visit" vs "inapp consult" badge
+y
+
+I
+
+n-app consult
+
+I
+
+SECT ON: Quick actions grid
+
+DATA: Authorize (hold) the visit fee on patient's
+pa ment method or allet -- not charged et
+
+I
+
+y
+
+Declines → patient notified, prompted to tr another
+nearb nurse
+
+Accepts → continue belo
+
+same queue/booking pattern as Doctor flo (.5),
+pa ment captured in full at Join Queue, same alletrefund resolution on interruption (.17b)
+y
+
+DATA: Authorize (hold) the visit fee
+
+DEC S ON: Nurse accepts?
+
+w
+
+h this design avoids
+
+most refunds:
+
+y
+
+W
+
+y
+
+w
+
+y
+
+w
+
+w
+
+al a s-visible quick access to Emergenc Director
+y
+
+y
+
+y
+
+unlike the Doctor queue (§5), here pa ment is
+captured immediatel because the "service" (a virtual
+queue slot) is essentiall instant, a home visit has real
+travel time and ph sical no-sho risk -- so holding the
+charge until the visit is confirmed complete removes the
+need for a refund in the vast majorit of cancellation
+cases. The allet-refund s stem from .17b remains the
+fallback for the cases here a partial capture did
+happen (e.g. the cancellation fee scenario, if a dispute
+arises).
+w
+
+I
+
+w
+
+I
+
+W
+
+COM ONENT: Address field
+
+I
+
+w
+
+I
+
+y
+
+w
+
+Rating
+
+distance, specialt ( ound care, home visit, elderl
+care, etc.), rating, fee
+
+y
+
+y
+
+y
+
+SECT ON: Filters
+
+DEC S ON:
+
+hen did the cancellation
+
+happen?
+
+y
+
+a ment is authorized at acceptance but onl
+captured at visit completion -- this is the
+mechanism that actuall avoids most refund
+scenarios, not just the address-masking (see
+rationale belo ).
+
+y
+
+PU
+
+C
+
+DATA Payment: Nurse a ment
+
+T: atient nputs
+
+PU
+
+P
+
+y
+
+y
+
+b. ancellation & No-Show Handling
+
+a. Home Visit Booking -- Hold-then- apture odel
+
+6
+
+y
+
+y
+
+y
+
+y
+
+y
+
+A TION: Nurse Accepts
+C
+
+w
+
+y
+
+Home visit
+
+w
+
+y
+
+w
+
+...
+
+DEC S ON:
+
+Authorization successful?
+I
+
+I
+
+DATA: exact address released
+
+No (insufficient funds/card declined) → prompt patient
+to update pa ment method or top up allet; nurse's
+acceptance held briefl pending resolution
+y
+
+Yes → DATA: exact address released to the nurse
+
+(the commitment gate — protects the nurse from
+asted trips and the patient from exposing their
+address to unconfirmed requests)
+
+w
+
+y
+
+w
+
+A TION: Yes
+C
+
+DATA: Visit marked "in progress"
+DATA: Visit marked "in progress"
+
+SCREEN: Visit
+Confirmed
+
+A TION: Nurse taps
+
+"Visit omplete" (at end of visit)
+
+nurse en route status, live map tracking, ETA
+
+C
+
+C
+
+DATA: Capture the held fee no
+
+w
+
+DATA: Capture the held fee no -- this is the onl
+point mone actuall moves, and it's also the
+moment the commission split (.17c) calculates and
+credits the nurse's rovider Earnings allet.  
+w
+
+SCREEN: Nurse arrives
+
+y
+
+y
+
+P
+
+nurse en route status, live map tracking, ETA
+
+y
+
+W
+
+Basically just reflecting the amount in the Nurse
+
+allet.
+
+W
+
+COM ONENT: Arrival Code
+P
+
+atient sho s/reads a short code, nurse enters it inapp to confirm visit start (rules out disputes about
+hether the visit actuall happened
+P
+
+w
+
+w
+
+y
+
+SCREEN: Visit Complete
+Rating, receipt, option to book same nurse again
+
+. hannels (Public & Private)
+
+. Service Provider side -- hannel anagement:
+
+7 C
+
+7
+
+C
+
+M
+
+A TION: " reate hannel
+
+(from Provider Dashboard)
+C
+
+SCREEN: Channels
+Discover
+
+SCREEN: Channel Vie
+
+y
+
+w
+
+list ith live stats
+
+...
+
+w
+
+DATA: Track channel
+
+DATA: Track channel membership, engagement
+(future monetization hook -- sponsored posts, paid
+subscriptions, boosted visibilit )
+
+I
+
+N
+
+C
+
+C
+
+T: Channel Details
+
+PU
+
+Channel name, description, cover image
+
+y
+
+SECT ON: Tabs
+
+" ublic" / "M Channels"
+
+/ "Discover"
+I
+
+P
+
+y
+
+COM ONENT:
+
+ublic/ rivate toggle
+
+SECT ON: Channel feed
+I
+
+P
+
+posts, updates, health tips
+
+P
+
+specialt , fee range, rating, shortest ait
+y
+
+P
+
+...
+
+w
+
+(from hannel Info) → routes to that provider's bookable
+services (Doctor → booking/queue; linic/Hospital → service
+list; Pharmacy → product catalog)
+C
+
+COM ONENT: Channel Card
+P
+
+rovider name, t pe (Dr/Hospital/Clinic/ harmac /
+Nurse), member count, public/private badge
+P
+
+y
+
+P
+
+y
+
+A TION: Tap channel
+
+→ hannel View
+C
+
+C
+
+DEC S ON:
+
+Channel is private?
+I
+
+I
+
+Y es → ACTION:
+
+I
+
+I
+
+A TION: "Publish hannel"
+C
+
+...
+
+C
+
+8. Electronic Health Records (EHR)
+
+A TION: "View Services"
+C
+
+SCREEN: Channel
+Management
+
+ost composer, member list, join requests (if private),
+anal tics (vie s, joins, engagement
+P
+
+y
+
+w
+
+8. Doctor side: Electronic Health Records (EHR)
+
+Primary User side
+
+9. Prescriptions (with Pharmacy quoting loop)
+
+Doctor Side
+
+. Lab Requests
+
+10
+
+A TION: "Issue Prescription"
+
+
+Pharmacy receives & quotes:
+
+C
+
+from consultation
+
+SCREEN: EHR Overvie
+
+w
+
+list ith live stats
+w
+
+SCREEN: atient EHR
+(Dr vie )
+P
+
+COM ONENT: rescription template --- drug name,
+dosage, frequenc , duration, notes
+
+N T: Drug details (searchable formular )
+
+ACT ON: "Send rescription"
+
+DATA: rescription record created, linked to patient EHR
++ consultation
+
+Accessible during/after a booked consultation onl
+
+P
+
+y
+
+y
+
+I
+
+SECT ON:
+
+Consultation histor
+
+P
+
+PU
+
+y
+
+I
+
+I
+
+y
+
+Chronological, linked to each Dr Booking
+
+ACT ON: "Add Diagnosis"
+
+P
+
+P
+
+I
+
+...
+
+ACT ON: "Add Note"
+
+SECT ON:
+
+Vitals/measurements
+
+ACT ON: " ssue rescription"
+
+I
+
+Diagnoses log
+
+I
+
+I
+
+Diagnoses log
+
+I
+
+P
+
+w
+
+if tracked
+
+I
+
+P
+
+y
+
+I
+
+U
+
+I
+
+L
+
+→ routes to ab Request flo
+L
+
+w
+
+I
+
+Patient side:
+
+P
+
+Patient reviews quote:
+
+SCREEN: M
+rescriptions
+P
+
+Components *Don’t Touch
+
+A TION: "Upload Document"
+C
+
+I
+
+PU
+
+P
+
+y
+
+I
+
+w
+
+P
+
+I
+
+P
+
+y
+
+P
+
+y
+
+y
+
+y
+
+w
+
+w
+
+y
+
+I
+
+P
+
+y
+
+y
+
+I
+
+y
+
+w
+
+ustomer Journey ap
+
+C
+
+SCREEN: ab Requests
+
+COM ONENT: Request Card -- test(s), requesting doctor,
+status
+
+ACT ON: "Find ab/Facilit " → list of hospitals/clinics
+offering that test
+
+ACT ON: "Book ab Slot" → standard booking (date/time),
+pa ment
+
+SCREEN: ab Booking Confirmation
+I
+
+P
+
+P
+
+w
+
+U
+
+ustomer Goals and Themes atrix
+
+C
+
+y
+
+y
+
+L
+
+P
+
+SCREEN: rescription Quote -- itemized price, total,
+pharmac details
+
+DEC S ON: Accept quote?
+
+No → decline / request another pharmacy
+
+Yes → ACT ON: " a & Confirm"
+
+DATA: n-app pa ment processed (card/mobile mone )
+
+DEC S ON: Fulfillment method?
+
+Deliver → N T: deliver address → DATA: order
+routed to pharmac for dispatch
+
+ickup → SCREEN: pickup confirmation code
+
+SCREEN: Order Status -- pharmac updates (preparing,
+read , out for deliver , delivered)
+P
+
+y
+
+I
+
+I
+
+I
+
+I
+
+P
+
+y
+
+y
+
+y
+
+I
+
+I
+
+PU
+
+L
+
+y
+
+y
+
+I
+
+L
+
+I
+
+SCREEN: M
+rescriptions
+
+y
+
+M
+
+y
+
+Customer Journey Map
+
+y
+
+Customer
+
+Goals and Themes Matrix
+
+Components
+
+y
+
+INPUT: file picker, tag/category
+
+P
+
+y
+
+y
+
+Screen Name
+
+A TION: "Share Record"
+
+y
+
+Goal or Theme 1
+
+Goal or Theme 2
+
+DEC S ON:
+
+share ith hich provider?
+
+age Section
+
+I
+
+P
+
+Details about this specific section
+
+I
+
+w
+
+w
+
+Share rescriptions ith harmacies
+P
+
+Component
+
+Notes about the component and ho it s functioned
+w
+
+w
+
+P
+
+Two distinct booking
+types live under "Book a
+Doctor," chosen by the
+patient or implied by the h
+offered format: Live
+Queue for virtual consults,
+In-Person for physical
+visits.
+
+Customer Goals
+
+Stages
+Billy Sweetman
+
+Billy Sweetman
+
+Billy Sweetman
+
+Billy Sweetman
+
+Billy Sweetman
+
+Billy Sweetman
+
+Goal
+
+Stage Name
+
+Customer Goals
+
+Setup Profile so I can find a pickup game to play in.
+
+Stages
+
+Tatenda Delan
+
+’
+
+ser nput
+I
+
+hat are the inputing
+y
+
+Activities
+
+Activity Name
+
+Activities
+
+Features & Data
+
+Data or Feature
+
+Features & Data
+
+Enter personal details
+
+F irst and Last Name
+
+Age
+
+Location
+
+Data Action
+W
+
+hat is the s stem doing
+
+Opportunities
+
+y
+
+Goal or Theme 3
+
+Decision
+
+MoSCoW tags
+These tags are used to flag screens, components or
+features that we..
+.
+
+
+
+ust have, Should have, ould have, on t have
+
+M
+
+C
+
+M
+
+S
+
+W
+
+C
+
+Fill out matching data
+
+Set up profile
+
+Billy Sweetman
+
+Action Card
+
+W
+
+Example
+
+C
+
+Details about the screen
+
+U
+
+M
+
+P
+
+y
+
+DATA: All rites are timestamped + attributed to
+the consulting doctor (audit log)
+
+L
+
+L
+
+COM ONENT: rescription Card -- drug list, issuing doctor,
+date, status (unsent / quoted / fulfilled)
+
+ACT ON: "Do nload DF"
+
+ACT ON: "Send to harmac "
+
+DATA: s stem checks the issuing provider's Affiliations (§13)
+for an affiliated harmac orgs, plus an affiliated Clinic/
+Hospital that itself has an active pharmac department
+
+SCREEN: Choose harmac -- affiliated pharmacies listed
+first ith a "✓ Dr Recommended" tag, follo ed b other
+nearb /rated pharmacies; patient can select an of them
+regardless of tag
+
+DEC S ON: Choose pharmac -- affiliated (tagged) or an
+other from the list
+
+DATA: rescription for arded to selected pharmac 's inbox
+y
+
+DATA: EHR
+
+SCREEN: ncoming ab Bookings (Hospital/Clinic
+dashboard)
+
+ACT ON: "Confirm Slot"
+
+DATA: On completion, facilit uploads results
+
+ACT ON: " pload Results" → N T: file/ DF, structured
+values if applicable
+
+DATA: Results pushed to patient EHR + notif requesting
+doctor
+
+I
+
+y
+
+External records, scans
+
+I
+
+y
+
+y
+
+ACT ON: "Request ab Test"
+
+P
+
+I
+
+w
+
+PU
+
+SCREEN: rescription
+nbox
+I
+
+P
+
+SECT ON:
+
+ploaded documents
+
+PU
+
+y
+
+P
+
+→ routes to rescription flo
+
+I
+
+y
+
+y
+
+I
+
+I
+
+PU
+
+L
+
+harmac provider dashboard
+
+COM ONENT: ncoming rescription Card -- patient
+(anon mized until accepted, or per polic ), drug list,
+timestamp
+
+CT ON: "Revie & Quote"
+
+SCREEN: Quote Builder -- line item per drug, price,
+availabilit toggle (in stock / substitute / unavailable)
+
+N T: rice per item, substitution notes
+
+ACT ON: "Send Quote"
+
+DATA: Quote pushed to patient
+P
+
+I
+
+L
+
+I
+
+I
+
+I
+
+SECT ON: Diagnoses log
+
+I
+
+P
+
+y
+
+Patient receives
+
+ACT ON: "Request ab Test" (from consultation/EHR)
+
+N T: Test t pe(s) -- searchable panel
+
+N T: Notes/urgency
+
+ACT ON: "Send Request"
+
+DATA: ab request created, linked to patient EHR
+
+SCREEN: rescription
+nbox
+P
+
+Chronological, linked to each Dr Booking
+
+Facility side:
+
+Doctor requests:
+
+...
+
+w
+
+"Request to Join" → DATA: provider
+
+approves/declines
+
+No → ACT ON: "Join" (instant)
+I
+
+SECT ON: Channel nfo tab
+
+C
+
+’
+
+W
+
+Billy Sweetman
+
+Billy Sweetman
+
+Emotions
+
+Goal or Theme 4
+
+Billy Sweetman
+
+Billy Sweetman
+
+Billy Sweetman
+
+Billy Sweetman
+
+Billy Sweetman
+
+Billy Sweetman
+
+Opportunity Name
+
+Emotion / Feeling
+
+Opportunities
+
+Emotions
+
+Opportunity Name
+
+Set availablity
+
+Days of the week
+
+Select favorite sports
+
+Select 3 from list
+
+

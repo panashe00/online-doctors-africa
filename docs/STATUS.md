@@ -1,0 +1,40 @@
+# Project status
+
+Running log of completed stages, open decisions, and known gaps for Online Doctors Africa.
+
+## Completed
+
+- Repository guidance established in the root `AGENTS.md`.
+- Initial stack and architecture decisions recorded in [ADR-001](adr/ADR-001-stack-and-architecture.md).
+- Client journey source files are present as `docs/system-design.md`, `docs/system-design.txt`, and `docs/system-design.pdf`.
+- Stage 0 foundation is implemented: pnpm/Turborepo workspace, NestJS API, generated OpenAPI client, Next.js status page, local services, migration and seed, tests, CI workflow, and run documentation.
+- Node v24.21.0, pnpm 11.25.0, `node_modules/`, `pnpm-lock.yaml`, and explicit dependency build approvals are available. `pnpm install --frozen-lockfile` passes.
+- Compose services reached healthy status using PostGIS 16, Redis 7.4, and pinned SeaweedFS 4.57. Startup created the `oda-local` bucket, verified through the SeaweedFS filer.
+- The initial migration applied successfully and enables PostGIS and pgcrypto. The seed script runs successfully and is intentionally empty.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm test:e2e` pass. API unit tests: 2/2; API integration tests against real Postgres and Redis: 4/4; web tests: 2/2; Playwright smoke test: 1/1.
+- The CI workflow YAML parses, and its install, migration, generated-contract, lint, typecheck, test, build, and Playwright steps were verified locally against the Compose services.
+
+## Open decisions
+
+- Third-party integration details must be added to `docs/vendor/` before implementing provider integrations, including ZB Bank Smile & Pay.
+
+## Known gaps
+
+- GitHub-hosted Actions has not run from this local checkout; the equivalent workflow steps pass locally. A hosted run will be available after the branch is pushed.
+- The production vendor integration details, including ZB Bank Smile & Pay, remain open until documented under `docs/vendor/`.
+- Next.js reports a non-fatal warning that its ESLint plugin is not detected in the shared ESLint configuration. The lint command and production build both pass.
+
+## Stage log
+
+| Date       | Stage                                         | Outcome                                                                                                  |
+| ---------- | --------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| 2026-12-14 | Repository guidance and architecture baseline | Created `AGENTS.md`, this status log, and ADR-001.                                                       |
+| 2026-12-14 | Stage 0: Foundations                          | Implemented and verified locally; all CI-equivalent checks and Docker-backed integration/E2E tests pass. |
+
+## Stage 0 details
+
+- `pnpm dev:all` is the documented one-command local start. If local Postgres already owns port 5432, set both `POSTGRES_PORT` and `DATABASE_URL` in `.env` to use a free host port.
+- The API health endpoint checks Postgres and Redis and returns a request ID; the OpenAPI-derived typed client is consumed by the Next.js status page.
+- The GitHub Actions workflow runs install, lint, typecheck, unit and API integration tests, builds, and Playwright with PostGIS and Redis services.
+- The browser origin and API URL defaults use `127.0.0.1` consistently, matching the Playwright and CI setup.
+- The earlier npm registry and dependency build approval blockers are resolved. The frozen-lockfile install succeeds with the current `pnpm-workspace.yaml` approvals.

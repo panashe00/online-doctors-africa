@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, foundations]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.5-alpine
+        env:
+          POSTGRES_USER: oda
+          POSTGRES_PASSWORD: oda
+          POSTGRES_DB: oda
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U oda -d oda"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+      redis:
+        image: redis:7.4-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://oda:oda@localhost:5432/oda?schema=public
+      REDIS_URL: redis://localhost:6379
+      WEB_ORIGIN: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:4000
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Enable pinned pnpm
+        run: corepack enable
+      - name: Install
+        run: pnpm install --frozen-lockfile
+      - name: Generate Prisma Client and migrate
+        run: pnpm db:setup
+      - name: Generate API contracts
+        run: pnpm contracts:generate
+      - name: Verify generated contract artifacts are current
+        run: git diff --exit-code -- packages/contracts/openapi.json packages/contracts/src/generated/paths.ts
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        run: pnpm typecheck
+      - name: Unit and API integration tests
+        run: pnpm test
+      - name: Build
+        run: pnpm build
+      - name: Install Playwright browser
+        run: pnpm exec playwright install --with-deps chromium
+      - name: End-to-end smoke test
+        run: pnpm test:e2e

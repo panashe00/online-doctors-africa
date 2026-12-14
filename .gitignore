@@ -1,0 +1,14 @@
+node_modules
+.pnpm-store
+.turbo
+.next
+coverage
+dist
+.env
+.env.*
+!.env.example
+playwright-report
+test-results
+.superpowers/
+*.log
+*.tsbuildinfo

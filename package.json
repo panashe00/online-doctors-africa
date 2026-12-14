@@ -1,0 +1,32 @@
+{
+  "name": "online-doctors-africa",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "pnpm contracts:generate && turbo build",
+    "lint": "turbo lint",
+    "typecheck": "pnpm contracts:generate && turbo typecheck",
+    "test": "turbo test",
+    "test:e2e": "playwright test",
+    "contracts:generate": "pnpm --filter @oda/api openapi:generate && pnpm --filter @oda/contracts generate && pnpm exec prettier --write packages/contracts/openapi.json packages/contracts/src/generated/paths.ts",
+    "db:migrate": "pnpm --filter @oda/api prisma:migrate",
+    "db:seed": "pnpm --filter @oda/api prisma:seed",
+    "db:setup": "pnpm --filter @oda/api prisma:generate && pnpm db:migrate && pnpm db:seed",
+    "services:up": "docker compose up -d --wait postgres redis seaweedfs && docker compose run --rm seaweedfs-bucket-init",
+    "services:down": "docker compose down",
+    "dev:all": "pnpm services:up && pnpm db:setup && pnpm contracts:generate && turbo dev --parallel"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.0",
+    "@playwright/test": "^1.57.0",
+    "eslint": "^9.39.0",
+    "prettier": "^3.6.2",
+    "turbo": "^2.6.1",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.4"
+  }
+}

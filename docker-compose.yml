@@ -1,0 +1,62 @@
+services:
+  postgres:
+    image: postgis/postgis:16-3.5-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-oda}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-oda}
+      POSTGRES_DB: ${POSTGRES_DB:-oda}
+    ports:
+      - '${POSTGRES_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-oda} -d ${POSTGRES_DB:-oda}']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+    command: ['mini', '-dir=/data', '-ip=seaweedfs', '-ip.bind=0.0.0.0']
+    ports:
+      - '8333:8333'
+      - '9333:9333'
+      - '8888:8888'
+    volumes:
+      - seaweedfs-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -q -O /dev/null http://localhost:9333/cluster/status || exit 1']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  seaweedfs-bucket-init:
+    image: chrislusf/seaweedfs:4.57@sha256:ac75168c58bd25cb9a01ae7e41647373c53a20894ed5696f3aa2d17f12a29e6f
+    entrypoint: ['/bin/sh', '/init/init-bucket.sh']
+    environment:
+      SEAWEEDFS_MASTER: http://seaweedfs:9333
+      SEAWEEDFS_FILER: seaweedfs:8888
+      SEAWEEDFS_BUCKET: ${S3_BUCKET:-oda-local}
+    volumes:
+      - ./docker/seaweedfs/init-bucket.sh:/init/init-bucket.sh:ro
+    depends_on:
+      seaweedfs:
+        condition: service_healthy
+    restart: 'no'
+
+volumes:
+  postgres-data:
+  redis-data:
+  seaweedfs-data:
