@@ -1,0 +1,22 @@
+{
+  "name": "@oda/contracts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./generated/paths": "./src/generated/paths.ts"
+  },
+  "scripts": {
+    "generate": "openapi-typescript openapi.json -o src/generated/paths.ts",
+    "lint": "eslint src",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "openapi-fetch": "^0.14.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.9.1",
+    "typescript": "^5.9.3"
+  }
+}

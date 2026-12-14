@@ -1,0 +1,36 @@
+import { Module } from '@nestjs/common';
+import { LoggerModule } from 'nestjs-pino';
+import { randomUUID } from 'node:crypto';
+import { ConfigModule } from './config/config.module';
+import { HealthModule } from './health/health.module';
+import { PrismaModule } from './prisma/prisma.module';
+import { RedisModule } from './redis/redis.module';
+
+@Module({
+  imports: [
+    ConfigModule,
+    LoggerModule.forRoot({
+      pinoHttp: {
+        level: process.env.LOG_LEVEL ?? 'info',
+        genReqId: (request, response) => {
+          const incoming = request.headers['x-request-id'];
+          const requestId = Array.isArray(incoming) ? incoming[0] : incoming;
+          const id =
+            requestId && /^[a-zA-Z0-9_-]{8,128}$/.test(requestId) ? requestId : randomUUID();
+          response.setHeader('x-request-id', id);
+          return id;
+        },
+        serializers: { req: (request) => ({ id: request.id, method: request.method }) },
+        redact: {
+          paths: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-api-key"]'],
+          censor: '[Redacted]',
+        },
+        customProps: (request) => ({ requestId: request.id }),
+      },
+    }),
+    PrismaModule,
+    RedisModule,
+    HealthModule,
+  ],
+})
+export class AppModule {}
