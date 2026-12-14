@@ -18,7 +18,7 @@
     "db:setup": "pnpm --filter @oda/api prisma:generate && pnpm db:migrate && pnpm db:seed",
     "services:up": "docker compose up -d --wait postgres redis seaweedfs && docker compose run --rm seaweedfs-bucket-init",
     "services:down": "docker compose down",
-    "dev:all": "pnpm services:up && pnpm db:setup && pnpm contracts:generate && turbo dev --parallel"
+    "dev:all": "pnpm services:up && pnpm db:setup && pnpm contracts:generate && turbo dev"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",
