@@ -10,6 +10,7 @@ Running log of completed stages, open decisions, and known gaps for Online Docto
 - Stage 0 foundation is implemented: pnpm/Turborepo workspace, NestJS API, generated OpenAPI client, Next.js status page, local services, migration and seed, tests, CI workflow, and run documentation.
 - Node v24.21.0, pnpm 11.25.0, `node_modules/`, `pnpm-lock.yaml`, and explicit dependency build approvals are available. `pnpm install --frozen-lockfile` passes.
 - Compose services reached healthy status using PostGIS 16, Redis 7.4, and pinned SeaweedFS 4.57. Startup created the `oda-local` bucket, verified through the SeaweedFS filer.
+- The documented `pnpm dev:all` launcher was exercised successfully; `/health` returned both database and Redis as healthy, and the status page returned HTTP 200.
 - The initial migration applied successfully and enables PostGIS and pgcrypto. The seed script runs successfully and is intentionally empty.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and `pnpm test:e2e` pass. API unit tests: 2/2; API integration tests against real Postgres and Redis: 4/4; web tests: 2/2; Playwright smoke test: 1/1.
 - The CI workflow YAML parses, and its install, migration, generated-contract, lint, typecheck, test, build, and Playwright steps were verified locally against the Compose services.
