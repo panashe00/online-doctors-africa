@@ -2,13 +2,17 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { HealthStatus } from './health-status';
+import { NextIntlClientProvider } from 'next-intl';
+import messages from '../messages/en.json';
 
 function renderStatus() {
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
-    <QueryClientProvider client={queryClient}>
-      <HealthStatus />
-    </QueryClientProvider>
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <QueryClientProvider client={queryClient}>
+        <HealthStatus />
+      </QueryClientProvider>
+    </NextIntlClientProvider>
   );
 }
 

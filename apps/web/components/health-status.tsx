@@ -1,8 +1,10 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { useSyncExternalStore } from 'react';
+import { useTranslations } from 'next-intl';
 import { createApiClient } from '@oda/contracts';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { DataView, WidgetFrame } from '@oda/ui';
 
 const api = createApiClient(process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:4000');
 
@@ -12,53 +14,48 @@ async function loadHealth() {
   return data;
 }
 
+function subscribeToConnectivity(callback: () => void) {
+  window.addEventListener('online', callback);
+  window.addEventListener('offline', callback);
+  return () => {
+    window.removeEventListener('online', callback);
+    window.removeEventListener('offline', callback);
+  };
+}
+function getConnectivity() {
+  return navigator.onLine;
+}
+
 export function HealthStatus() {
+  const t = useTranslations('home');
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['health'],
     queryFn: loadHealth,
     retry: 1,
   });
-
+  const online = useSyncExternalStore(subscribeToConnectivity, getConnectivity, () => true);
+  const state = !online ? 'offline' : isPending ? 'loading' : isError ? 'error' : 'ready';
   return (
-    <Card aria-live="polite">
-      <CardHeader>
-        <CardTitle>Service status</CardTitle>
-        <CardDescription>Live checks from the API and its backing services.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        {isPending && <p role="status">Checking services…</p>}
-        {isError && (
-          <div className="space-y-3">
-            <p role="alert">Services are unavailable.</p>
-            <button
-              className="rounded-md bg-primary px-3 py-2 text-sm text-primary-foreground"
-              onClick={() => void refetch()}
-            >
-              Try again
-            </button>
-          </div>
-        )}
+    <WidgetFrame title={t('service')}>
+      <p className="mb-3 text-sm text-text-muted">{t('serviceDescription')}</p>
+      <DataView state={state} error={t('unavailable')} onRetry={() => void refetch()}>
         {data && (
           <dl className="grid gap-3 sm:grid-cols-3">
-            <div>
-              <dt className="text-sm text-muted-foreground">API</dt>
-              <dd className="font-medium">{data.status === 'ok' ? 'Connected' : 'Unavailable'}</dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Postgres</dt>
-              <dd className="font-medium">
-                {data.checks.database === 'ok' ? 'Connected' : 'Unavailable'}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-sm text-muted-foreground">Redis</dt>
-              <dd className="font-medium">
-                {data.checks.redis === 'ok' ? 'Connected' : 'Unavailable'}
-              </dd>
-            </div>
+            {[
+              [t('api'), data.status],
+              [t('postgres'), data.checks.database],
+              [t('redis'), data.checks.redis],
+            ].map(([label, status]) => (
+              <div key={label}>
+                <dt className="text-sm text-text-muted">{label}</dt>
+                <dd className="font-semibold">
+                  {status === 'ok' ? t('connected') : t('disconnected')}
+                </dd>
+              </div>
+            ))}
           </dl>
         )}
-      </CardContent>
-    </Card>
+      </DataView>
+    </WidgetFrame>
   );
 }
