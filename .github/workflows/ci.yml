@@ -68,3 +68,11 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: End-to-end smoke test
         run: pnpm test:e2e
+      - name: Design tokens and production web performance budget
+        run: pnpm design:contrast && pnpm design:budget
+      - name: Build Storybook
+        run: pnpm design:storybook
+      - name: Accessibility and visual regression
+        run: pnpm design:browser
+      - name: Visual regression in pinned Playwright container
+        run: pnpm design:visual

@@ -46,3 +46,15 @@ For each slice: contract, migration plus seed, failing tests, implementation, we
 - If a requirement is ambiguous, ask one focused question instead of guessing.
 - The sandbox may block network access or Docker. If a command you need is blocked, tell me the exact command and why instead of working around it.
 - If you make the same mistake twice, stop and propose a rule to add to this file.
+- When moving or deleting files, update lint paths and verify every configured path exists before running lint.
+
+## UI RULES
+
+- Use only @oda/ui components and tokens. No raw colour or spacing values in apps.
+- A new pattern is added to @oda/ui with stories and accessibility checks before any feature uses it.
+- Role differences are expressed through config and composition. Never fork a component per role.
+- Dashboards use DashboardLayout and the widget registry.
+- Every data view handles loading, empty, error and offline.
+- Money always renders through Money. Never format amounts inline.
+- Clinical or personal data shown in lists or previews uses SensitiveField.
+- All user-facing strings go through i18n.
