@@ -12,3 +12,6 @@ test-results
 .superpowers/
 *.log
 *.tsbuildinfo
+storybook-static
+
+.next-dev

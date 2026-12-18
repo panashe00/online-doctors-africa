@@ -39,3 +39,13 @@ Running log of completed stages, open decisions, and known gaps for Online Docto
 - The GitHub Actions workflow runs install, lint, typecheck, unit and API integration tests, builds, and Playwright with PostGIS and Redis services.
 - The browser origin and API URL defaults use `127.0.0.1` consistently, matching the Playwright and CI setup.
 - The earlier npm registry and dependency build approval blockers are resolved. The frozen-lockfile install succeeds with the current `pnpm-workspace.yaml` approvals.
+
+
+## Stage D2 verification
+
+The shared UI package, localized web integration, Service rail queue layout and development dashboard demo are implemented on `codex/stage-d2-design-system`.
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm test:e2e` passed locally.
+- `pnpm design:contrast` passed for light and dark tokens. The largest measured route was 190.5 KiB gzip against a 250 KiB budget.
+- Storybook built successfully. `pnpm design:browser` passed 34 checks, including axe scans and the dashboard demo.
+- `pnpm design:visual --update-snapshots=all` and `pnpm design:visual` both passed in the pinned `mcr.microsoft.com/playwright:v1.66.0-noble` container, with 4 visual tests. The earlier image download failure was resolved by retrying after the IPv6 network interruption.
