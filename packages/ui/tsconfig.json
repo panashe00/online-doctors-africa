@@ -1,0 +1,18 @@
+{
+  "extends": "../config/typescript/nextjs.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "isolatedModules": true,
+    "types": ["node", "react", "react-dom"]
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "tests/**/*.ts",
+    "tests/**/*.tsx",
+    ".storybook/**/*.ts",
+    ".storybook/**/*.tsx",
+    "*.ts"
+  ],
+  "exclude": ["node_modules", "storybook-static"]
+}

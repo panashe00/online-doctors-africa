@@ -1,0 +1,45 @@
+{
+  "name": "@oda/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css",
+    "./tailwind": "./tailwind.config.ts"
+  },
+  "scripts": {
+    "lint": "eslint src tests .storybook tailwind.config.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "storybook": "storybook dev -p 6006 --no-open",
+    "build-storybook": "storybook build -o storybook-static"
+  },
+  "dependencies": {
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.554.0",
+    "radix-ui": "^1.9.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@storybook/addon-a11y": "^10.6.10",
+    "@storybook/nextjs-vite": "^10.6.10",
+    "@testing-library/jest-dom": "^6.10.0",
+    "@testing-library/react": "^16.3.3",
+    "@testing-library/user-event": "^14.6.15",
+    "@types/node": "^24.10.0",
+    "@types/react": "^19.2.7",
+    "@types/react-dom": "^19.2.3",
+    "autoprefixer": "^10.7.1",
+    "jsdom": "^27.4.0",
+    "postcss": "^8.5.35",
+    "storybook": "^10.6.10",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.0.13"
+  }
+}

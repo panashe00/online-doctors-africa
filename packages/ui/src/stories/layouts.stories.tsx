@@ -1,0 +1,124 @@
+import { useState } from 'react';
+import {
+  AppShell,
+  BalanceWidget,
+  Button,
+  DashboardLayout,
+  DataTable,
+  ReviewQueue,
+  TasksWidget,
+  defineWidgets,
+} from '..';
+
+export default { title: 'Layouts' };
+const registry = defineWidgets({
+  balance: {
+    title: 'Balance',
+    content: (
+      <BalanceWidget
+        pending={{ minorUnits: 1250, currency: 'USD' }}
+        held={{ minorUnits: 500, currency: 'ZWG' }}
+        available={{ minorUnits: 4200, currency: 'USD' }}
+      />
+    ),
+  },
+  tasks: {
+    title: 'Tasks',
+    content: <TasksWidget items={[{ id: '1', title: 'Review request' }]} empty="No tasks" />,
+  },
+  newWidget: { title: 'New widget', content: <p>Registered without changing the layout.</p> },
+});
+export const Dashboard = {
+  render: () => (
+    <DashboardLayout
+      title="Doctor dashboard"
+      registry={registry}
+      widgets={[{ id: 'balance' }, { id: 'tasks' }, { id: 'newWidget' }]}
+    />
+  ),
+};
+export const Shell = {
+  render: () => (
+    <AppShell
+      context="doctor"
+      navigation={{ doctor: [{ label: 'Dashboard', href: '#main-content', current: true }] }}
+      contextSwitcher={<span>Doctor</span>}
+      notifications={<span>Notifications</span>}
+      emergency={<Button variant="secondary">Emergency help</Button>}
+    >
+      <DashboardLayout title="Doctor dashboard" registry={registry} widgets={[{ id: 'tasks' }]} />
+    </AppShell>
+  ),
+};
+export const ReviewLayout = {
+  render: function ReviewStory() {
+    const [selected, setSelected] = useState('1');
+    return (
+      <ReviewQueue
+        items={[
+          { id: '1', label: 'Request 1042', status: 'Pending' },
+          { id: '2', label: 'Request 1043', status: 'Held' },
+        ]}
+        selected={selected}
+        onSelect={setSelected}
+        detailLabel="Request details"
+        detail={<p>Request {selected}</p>}
+      />
+    );
+  },
+};
+export const TableLayout = {
+  render: () => (
+    <DataTable
+      rows={[
+        { id: '1', name: 'Request 1042' },
+        { id: '2', name: 'Request 1043' },
+      ]}
+      columns={[
+        { id: 'name', header: 'Request', cell: (row) => row.name, sortValue: (row) => row.name },
+        {
+          id: 'actions',
+          header: 'Actions',
+          cell: () => <Button variant="secondary">Review</Button>,
+        },
+      ]}
+      rowKey={(row) => row.id}
+      filterText="Filter requests"
+      filterValue={(row) => row.name}
+      caption="Requests"
+      pageSize={1}
+    />
+  ),
+};
+
+import { ServiceRailQueue, StatusBadge } from '..';
+import { consultationStatuses } from './fixtures';
+export const ServiceRail = {
+  render: function RailStory() {
+    const [selected, setSelected] = useState('1');
+    return (
+      <ServiceRailQueue
+        items={[
+          {
+            id: '1',
+            title: 'Request 1042',
+            subtitle: 'General consultation',
+            status: <StatusBadge definitions={consultationStatuses} status="requested" />,
+            timing: '12 min',
+          },
+          {
+            id: '2',
+            title: 'Request 1043',
+            subtitle: 'Follow-up',
+            status: <StatusBadge definitions={consultationStatuses} status="confirmed" />,
+            timing: '5 min',
+          },
+        ]}
+        selected={selected}
+        onSelect={setSelected}
+        detailLabel="Request details"
+        detail={<p>Request {selected}</p>}
+      />
+    );
+  },
+};

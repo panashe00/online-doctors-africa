@@ -1,0 +1,65 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root, [data-theme='light'] {
+  color-scheme: light;
+  --surface: 255 255 255;
+  --surface-muted: 241 247 247;
+  --surface-raised: 255 255 255;
+  --text: 20 46 54;
+  --text-muted: 75 98 105;
+  --action: 0 107 99;
+  --on-action: 255 255 255;
+  --border: 119 141 145;
+  --status-success: 0 107 99;
+  --status-success-surface: 216 236 232;
+  --status-pending: 138 75 0;
+  --status-pending-surface: 255 240 209;
+  --status-held: 36 87 122;
+  --status-held-surface: 220 235 246;
+  --status-danger: 159 48 53;
+  --status-danger-surface: 252 233 232;
+  --status-info: 36 87 122;
+  --status-info-surface: 220 235 246;
+  --status-neutral: 75 98 105;
+  --status-neutral-surface: 241 247 247;
+  --focus: 0 107 99;
+  --font-body: 'Segoe UI', 'Trebuchet MS', sans-serif;
+  --font-display: Cambria, Georgia, serif;
+  --type-xs: .75rem; --type-sm: .875rem; --type-base: 1rem;
+  --type-lg: 1.125rem; --type-xl: 1.25rem; --type-2xl: 1.5rem;
+  --type-3xl: 1.875rem; --type-4xl: 2.25rem;
+  --space-0: 0; --space-1: .25rem; --space-2: .5rem; --space-3: .75rem;
+  --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem;
+  --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+  --radius-sm: .375rem; --radius-md: .75rem; --radius-lg: 1.25rem; --radius-full: 9999px;
+  --elevation-1: 0 1px 3px rgb(var(--text) / .12);
+  --elevation-2: 0 8px 24px rgb(var(--text) / .18);
+  --motion-fast: 120ms; --motion-normal: 200ms; --motion-ease: cubic-bezier(.2, 0, 0, 1);
+  --z-base: 0; --z-dropdown: 20; --z-overlay: 40; --z-dialog: 50; --z-toast: 60;
+  --touch-target: 2.75rem;
+}
+[data-theme='dark'] {
+  color-scheme: dark;
+  --surface: 20 46 54; --surface-muted: 15 35 42; --surface-raised: 30 57 65;
+  --text: 241 247 247; --text-muted: 184 205 208; --border: 119 141 145;
+  --action: 125 220 204; --on-action: 15 35 42; --focus: 125 220 204;
+  --status-success: 125 220 204; --status-success-surface: 26 65 59;
+  --status-pending: 255 208 128; --status-pending-surface: 73 49 17;
+  --status-held: 157 207 241; --status-held-surface: 28 57 76;
+  --status-danger: 255 171 171; --status-danger-surface: 77 35 39;
+  --status-info: 157 207 241; --status-info-surface: 28 57 76;
+  --status-neutral: 184 205 208; --status-neutral-surface: 30 57 65;
+}
+@layer base {
+  * { border-color: rgb(var(--border)); }
+  body { margin: 0; background: rgb(var(--surface-muted)); color: rgb(var(--text)); font-family: var(--font-body); }
+  :focus-visible { outline: 3px solid rgb(var(--focus)); outline-offset: 3px; }
+  button, input, select, textarea { font: inherit; }
+  button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  h1, h2, h3 { text-wrap: balance; scroll-margin-top: var(--space-4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
