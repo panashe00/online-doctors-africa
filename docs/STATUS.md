@@ -48,4 +48,4 @@ The shared UI package, localized web integration, Service rail queue layout and 
 - `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` and `pnpm test:e2e` passed locally.
 - `pnpm design:contrast` passed for light and dark tokens. The largest measured route was 190.5 KiB gzip against a 250 KiB budget.
 - Storybook built successfully. `pnpm design:browser` passed 34 checks, including axe scans and the dashboard demo.
-- `pnpm design:visual` remains unverified in its pinned container. Docker stalled pulling `mcr.microsoft.com/playwright:v1.66.0-noble`; the command timed out after 45 seconds. The existing snapshots were captured on the host and must be checked and, if needed, regenerated in the pinned container before visual CI is considered verified.
+- `pnpm design:visual --update-snapshots=all` and `pnpm design:visual` both passed in the pinned `mcr.microsoft.com/playwright:v1.66.0-noble` container, with 4 visual tests. The earlier image download failure was resolved by retrying after the IPv6 network interruption.
