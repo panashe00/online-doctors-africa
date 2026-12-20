@@ -1,6 +1,7 @@
 name: CI
 
 on:
+  workflow_dispatch:
   push:
     branches: [main, master, foundations]
   pull_request:
@@ -38,6 +39,8 @@ jobs:
       NODE_ENV: test
       DATABASE_URL: postgresql://oda:oda@localhost:5432/oda?schema=public
       REDIS_URL: redis://localhost:6379
+      S3_ENDPOINT: http://localhost:8333
+      S3_BUCKET: oda-local
       WEB_ORIGIN: http://127.0.0.1:3000
       NEXT_PUBLIC_API_BASE_URL: http://127.0.0.1:4000
     steps:
@@ -50,6 +53,8 @@ jobs:
         run: corepack enable
       - name: Install
         run: pnpm install --frozen-lockfile
+      - name: Start SeaweedFS and initialize bucket
+        run: docker compose up -d --wait seaweedfs && docker compose run --rm seaweedfs-bucket-init
       - name: Generate Prisma Client and migrate
         run: pnpm db:setup
       - name: Generate API contracts
@@ -76,3 +81,29 @@ jobs:
         run: pnpm design:browser
       - name: Visual regression in pinned Playwright container
         run: pnpm design:visual
+
+  s3-contract-staging:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: staging
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      S3_CONTRACT_AWS: '1'
+      S3_BUCKET: ${{ vars.S3_BUCKET }}
+      AWS_REGION: ${{ vars.AWS_REGION }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: corepack enable
+      - run: pnpm install --frozen-lockfile
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Run the S3 contract
+        run: pnpm --filter @oda/api test:integration -- file-storage.e2e-spec.ts
