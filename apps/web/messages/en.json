@@ -49,7 +49,8 @@
     "disconnected": "Unavailable",
     "api": "API",
     "postgres": "Postgres",
-    "redis": "Redis"
+    "redis": "Redis",
+    "signIn": "Sign in"
   },
   "demo": {
     "title": "Design system demo",
@@ -74,5 +75,50 @@
     "close": "Close",
     "navigation": "Dashboard",
     "notifications": "Notifications"
+  },
+  "identity": {
+    "signin": "Sign in",
+    "signup": "Create an account",
+    "description": "Use your email or phone number to continue.",
+    "verifyTitle": "Verify your code",
+    "verifyDescription": "Enter the six-digit code sent to you.",
+    "identifier": "Email or phone number",
+    "code": "One-time code",
+    "continue": "Continue",
+    "back": "Back",
+    "restart": "Start again",
+    "locked": "Too many attempts. Start again later.",
+    "invalidCode": "Check your code and try again.",
+    "invalidIdentifier": "Check your email or international phone number.",
+    "createAccount": "Create an account",
+    "alreadyAccount": "Sign in instead"
+  },
+  "workspace": {
+    "patient": "Patient",
+    "doctor_allied_health": "Doctor and allied health",
+    "nurse": "Nurse",
+    "entity_admin": "Entity administrator",
+    "platform_admin": "Platform administrator",
+    "dashboard": "Dashboard",
+    "channels": "Channels",
+    "bookings": "Bookings",
+    "records": "Records",
+    "profile": "Profile",
+    "queue": "Queue",
+    "earnings": "Earnings",
+    "team": "Team",
+    "administration": "Administration",
+    "switchContext": "Switch account context",
+    "switchError": "Unable to switch context. Try again.",
+    "signOut": "Sign out",
+    "activeContext": "Active context",
+    "organization": "Organization {number}",
+    "loadError": "Unable to load your session.",
+    "restricted": "Access restricted",
+    "empty": "Nothing here yet",
+    "comingLater": "This section will be available when its features are introduced.",
+    "emergency": "Emergency help",
+    "emergencyDescription": "If someone is in immediate danger, contact local emergency services.",
+    "back": "Back to dashboard"
   }
 }

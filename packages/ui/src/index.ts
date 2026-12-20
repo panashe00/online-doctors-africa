@@ -5,3 +5,5 @@ export * from './oda/money-format';
 export * from './oda/status-definition';
 export * from './oda/components';
 export * from './layout';
+
+export * from './oda/identity';

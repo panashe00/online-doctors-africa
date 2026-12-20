@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync } from 'node:fs';
+
+if (existsSync('.env')) process.loadEnvFile('.env');
 
 export default defineConfig({
   testDir: './tests/e2e',
@@ -8,13 +11,14 @@ export default defineConfig({
   use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:3000' },
   webServer: [
     {
-      command: 'pnpm --filter @oda/api start',
+      command: 'node scripts/e2e-api.mjs',
       url: 'http://127.0.0.1:4000/health',
-      reuseExistingServer: !process.env.CI,
+      reuseExistingServer: false,
       timeout: 120000,
     },
     {
       command: 'pnpm --filter @oda/web start',
+      env: { NODE_ENV: 'production', PORT: '3000' },
       url: 'http://127.0.0.1:3000',
       reuseExistingServer: !process.env.CI,
       timeout: 120000,

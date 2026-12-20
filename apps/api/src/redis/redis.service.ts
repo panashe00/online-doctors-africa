@@ -15,6 +15,16 @@ export class RedisService implements OnModuleDestroy {
     });
   }
 
+  async incrementWindow(key: string, seconds: number): Promise<number> {
+    const result = await this.client.eval(
+      "local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], ARGV[1]) end; return n",
+      1,
+      key,
+      seconds
+    );
+    return Number(result);
+  }
+
   async ping(): Promise<string> {
     return this.client.ping();
   }

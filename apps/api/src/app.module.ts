@@ -3,6 +3,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import { ConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
+import { IdentityModule } from './identity/identity.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
 
@@ -20,9 +21,17 @@ import { RedisModule } from './redis/redis.module';
           response.setHeader('x-request-id', id);
           return id;
         },
-        serializers: { req: (request) => ({ id: request.id, method: request.method }) },
+        serializers: {
+          req: (request) => ({ id: request.id, method: request.method }),
+          res: (response) => ({ statusCode: response.statusCode }),
+        },
         redact: {
-          paths: ['req.headers.authorization', 'req.headers.cookie', 'req.headers["x-api-key"]'],
+          paths: [
+            'req.headers.authorization',
+            'req.headers.cookie',
+            'req.headers["x-api-key"]',
+            'res.headers["set-cookie"]',
+          ],
           censor: '[Redacted]',
         },
         customProps: (request) => ({ requestId: request.id }),
@@ -31,6 +40,7 @@ import { RedisModule } from './redis/redis.module';
     PrismaModule,
     RedisModule,
     HealthModule,
+    IdentityModule,
   ],
 })
 export class AppModule {}

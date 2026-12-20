@@ -53,3 +53,15 @@ The shared UI package, localized web integration, Service rail queue layout and 
 ## Palette update · 2026-12-20
 
 The shared interface and Service rail specimens now use the five supplied greens. Contrast checks cover light and dark themes, including action text, avatar initials and control boundaries. The visual snapshots were refreshed in the pinned Playwright container.
+
+## Stage 1 — Identity, roles and sessions · 2026-12-20
+
+Implemented multi-role accounts, OTP signup and sign-in, rotating refresh sessions with reuse revocation, scoped context switching, permission guards and a role navigation registry. Public signup grants patient access. Demo seeds cover every role. Production OTP delivery remains unconfigured and the console sender refuses to deliver in production.
+
+- `pnpm db:migrate` and `pnpm db:seed` passed against local Postgres.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` passed. API tests included 5 unit tests and 9 integration tests.
+- `pnpm test:e2e` passed 2 tests, including patient signup, seeded nurse switching, keyboard navigation and restricted routes at 360px.
+- `pnpm design:storybook` and `pnpm design:browser` passed 38 browser checks. `pnpm design:contrast`, `pnpm design:budget` and `pnpm design:visual` passed, including 4 visual tests.
+- Screenshots are available for [sign-in](screenshots/identity-sign-in-360.png), [dashboard](screenshots/identity-dashboard-360.png) and [nurse navigation](screenshots/identity-nurse-360.png).
+
+Role menu destinations outside this stage show an empty state until their features are implemented. Entity references are stored as UUIDs pending the entities module.
