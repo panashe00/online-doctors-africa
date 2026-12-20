@@ -20,3 +20,8 @@
 | Confirmation        | Confirm an irreversible or money-moving action with its consequences.              | Do not submit on opening the dialog.                               | Open, cancelled, processing, failed, complete.                           |
 
 Feature screens supply permission decisions and domain transitions. Restricted content must be withheld by the server. A visual mask is a presentation safeguard and does not authorize access. Features provide an audit callback before revealing sensitive data and wrap asynchronous views in `DataView` or `WidgetFrame`.
+
+| Pattern             | Use                                                                 | Avoid                                                         | States                                                                    |
+| ------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Authentication form | Collect an identifier and verify a one-time code.                   | Never display the code or disclose whether an account exists. | Identifier, code, validation error, submitting, expired, locked, offline. |
+| Context switcher    | Select an active role and scoped entity within the current session. | Never offer unverified or unauthorized contexts.              | Current, available, switching, failure, unavailable, offline.             |
