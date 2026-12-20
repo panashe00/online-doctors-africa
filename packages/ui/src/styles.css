@@ -4,16 +4,24 @@
 
 :root, [data-theme='light'] {
   color-scheme: light;
+  --green-100: 218 241 222;
+  --green-300: 142 182 155;
+  --green-500: 93 168 122;
+  --green-700: 46 107 70;
+  --green-900: 23 64 42;
+  --brand-soft: var(--green-300);
+  --brand-accent: var(--green-500);
+  --on-brand-soft: var(--green-900);
   --surface: 255 255 255;
-  --surface-muted: 241 247 247;
+  --surface-muted: var(--green-100);
   --surface-raised: 255 255 255;
-  --text: 20 46 54;
-  --text-muted: 75 98 105;
-  --action: 0 107 99;
+  --text: var(--green-900);
+  --text-muted: var(--green-700);
+  --action: var(--green-700);
   --on-action: 255 255 255;
-  --border: 119 141 145;
-  --status-success: 0 107 99;
-  --status-success-surface: 216 236 232;
+  --border: 102 141 112;
+  --status-success: var(--green-700);
+  --status-success-surface: var(--green-100);
   --status-pending: 138 75 0;
   --status-pending-surface: 255 240 209;
   --status-held: 36 87 122;
@@ -22,9 +30,9 @@
   --status-danger-surface: 252 233 232;
   --status-info: 36 87 122;
   --status-info-surface: 220 235 246;
-  --status-neutral: 75 98 105;
-  --status-neutral-surface: 241 247 247;
-  --focus: 0 107 99;
+  --status-neutral: var(--green-700);
+  --status-neutral-surface: var(--green-100);
+  --focus: var(--green-700);
   --font-body: 'Segoe UI', 'Trebuchet MS', sans-serif;
   --font-display: Cambria, Georgia, serif;
   --type-xs: .75rem; --type-sm: .875rem; --type-base: 1rem;
@@ -42,15 +50,15 @@
 }
 [data-theme='dark'] {
   color-scheme: dark;
-  --surface: 20 46 54; --surface-muted: 15 35 42; --surface-raised: 30 57 65;
-  --text: 241 247 247; --text-muted: 184 205 208; --border: 119 141 145;
-  --action: 125 220 204; --on-action: 15 35 42; --focus: 125 220 204;
-  --status-success: 125 220 204; --status-success-surface: 26 65 59;
+  --surface: var(--green-900); --surface-muted: 16 43 28; --surface-raised: 35 82 53;
+  --text: var(--green-100); --text-muted: var(--green-300); --border: var(--green-300);
+  --action: var(--green-300); --on-action: var(--green-900); --focus: var(--green-300);
+  --status-success: var(--green-100); --status-success-surface: var(--green-700);
   --status-pending: 255 208 128; --status-pending-surface: 73 49 17;
   --status-held: 157 207 241; --status-held-surface: 28 57 76;
   --status-danger: 255 171 171; --status-danger-surface: 77 35 39;
   --status-info: 157 207 241; --status-info-surface: 28 57 76;
-  --status-neutral: 184 205 208; --status-neutral-surface: 30 57 65;
+  --status-neutral: var(--green-100); --status-neutral-surface: 35 82 53;
 }
 @layer base {
   * { border-color: rgb(var(--border)); }

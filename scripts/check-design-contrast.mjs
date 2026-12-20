@@ -10,6 +10,7 @@ const pairs = [
   ['text-muted', 'surface', 4.5],
   ['text-muted', 'surface-muted', 4.5],
   ['on-action', 'action', 4.5],
+  ['on-brand-soft', 'brand-soft', 4.5],
   ['focus', 'surface', 3],
   ['border', 'surface', 3],
   ...['success', 'pending', 'held', 'danger', 'info', 'neutral'].map((tone) => [
@@ -25,14 +26,30 @@ function luminance(rgb) {
   });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
+function parseTokens(block) {
+  return Object.fromEntries(
+    [...block.matchAll(/--([\w-]+):\s*(?:(\d+) (\d+) (\d+)|var\(--([\w-]+)\));/g)].map((m) => [
+      m[1],
+      m[5] ? m[5] : m.slice(2, 5).map(Number),
+    ])
+  );
+}
+function resolveColor(tokens, name, seen = new Set()) {
+  if (seen.has(name)) throw new Error(`Circular token ${name}`);
+  const value = tokens[name];
+  if (Array.isArray(value)) return value;
+  if (!value) throw new Error(`Missing color ${name}`);
+  seen.add(name);
+  return resolveColor(tokens, value, seen);
+}
 let failed = false;
+let lightTokens = {};
 for (const [theme, block] of blocks) {
   if (!block) throw new Error(`Missing theme ${theme}`);
+  const tokens = { ...lightTokens, ...parseTokens(block) };
+  if (theme === 'light') lightTokens = tokens;
   const colors = Object.fromEntries(
-    [...block.matchAll(/--([\w-]+):\s*(\d+) (\d+) (\d+);/g)].map((m) => [
-      m[1],
-      m.slice(2).map(Number),
-    ])
+    Object.keys(tokens).map((name) => [name, resolveColor(tokens, name)])
   );
   for (const [foreground, background, minimum] of pairs) {
     if (!colors[foreground] || !colors[background])

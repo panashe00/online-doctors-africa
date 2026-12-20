@@ -421,7 +421,7 @@ export const Avatar = {
     return (
       <AvatarR.Root
         className={cn(
-          'inline-flex h-10 w-10 overflow-hidden rounded-full bg-status-success-surface text-status-success',
+          'inline-flex h-10 w-10 overflow-hidden rounded-full border border-brand-accent bg-brand-soft text-on-brand-soft',
           className
         )}
         {...props}
