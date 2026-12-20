@@ -14,6 +14,8 @@ export const englishUIStrings = {
   maxFileSize: 'Maximum file size',
   acceptedFileTypes: 'Accepted file types',
   bytes: 'bytes',
+  minorUnits: 'Minor units',
+  currency: 'Currency',
   close: 'Close',
   retry: 'Try again',
   loading: 'Loading…',

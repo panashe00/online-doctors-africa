@@ -7,3 +7,4 @@ export * from './oda/components';
 export * from './layout';
 
 export * from './oda/identity';
+export * from './oda/verification';

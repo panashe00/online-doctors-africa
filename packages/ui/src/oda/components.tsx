@@ -600,8 +600,10 @@ export function ReviewQueueList({
   items,
   selected,
   onSelect,
+  renderStatus,
 }: {
   items: readonly { id: string; label: string; status: string }[];
+  renderStatus?: (status: string) => React.ReactNode;
   selected?: string;
   onSelect: (id: string) => void;
 }) {
@@ -617,7 +619,7 @@ export function ReviewQueueList({
             onClick={() => onSelect(item.id)}
           >
             <span>{item.label}</span>
-            <span className="text-sm text-text-muted">{item.status}</span>
+            {renderStatus ? renderStatus(item.status) : <span className="text-sm text-text-muted">{item.status}</span>}
           </Button>
         </li>
       ))}

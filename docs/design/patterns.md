@@ -25,3 +25,8 @@ Feature screens supply permission decisions and domain transitions. Restricted c
 | ------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------- |
 | Authentication form | Collect an identifier and verify a one-time code.                   | Never display the code or disclose whether an account exists. | Identifier, code, validation error, submitting, expired, locked, offline. |
 | Context switcher    | Select an active role and scoped entity within the current session. | Never offer unverified or unauthorized contexts.              | Current, available, switching, failure, unavailable, offline.             |
+
+| Pattern | Use | Avoid | States |
+| --- | --- | --- | --- |
+| Configured fields | Render supported field types from a requirement set. | Do not branch on provider type. | Editing, validation error, disabled. |
+| Verification decision form | Select an explicit review action and collect a reason where required. | Do not decide when selecting a queue item. | Approve, reject, request information, validation error, disabled. |
