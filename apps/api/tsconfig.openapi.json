@@ -1,0 +1,12 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "outDir": "./.openapi",
+    "rootDir": ".",
+    "incremental": false,
+    "declaration": false,
+    "noEmit": false
+  },
+  "include": ["src/**/*.ts", "scripts/generate-openapi.ts"],
+  "exclude": ["node_modules", "dist", "src/**/*.spec.ts"]
+}

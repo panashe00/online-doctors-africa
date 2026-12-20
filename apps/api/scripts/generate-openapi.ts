@@ -6,7 +6,7 @@ async function generate(): Promise<void> {
   const { app, document } = await createApp();
   try {
     await app.init();
-    const outputPath = resolve(__dirname, '../../../packages/contracts/openapi.json');
+    const outputPath = resolve(process.cwd(), '../../packages/contracts/openapi.json');
     await writeFile(outputPath, `${JSON.stringify(document, null, 2)}\n`);
     console.log(`Wrote ${outputPath}`);
   } finally {

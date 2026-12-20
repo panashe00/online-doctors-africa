@@ -12,10 +12,10 @@
     "test:unit": "jest --runInBand",
     "test:integration": "jest --config jest.integration.config.cjs --runInBand",
     "test:watch": "jest --watch",
-    "openapi:generate": "tsx scripts/generate-openapi.ts",
+    "openapi:generate": "tsc -p tsconfig.openapi.json && node .openapi/scripts/generate-openapi.js",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate deploy",
-    "prisma:seed": "tsx prisma/seed.ts",
+    "prisma:seed": "tsx --env-file-if-exists=../../.env prisma/seed.ts",
     "prisma": "prisma"
   },
   "dependencies": {
