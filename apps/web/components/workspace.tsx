@@ -15,6 +15,7 @@ import {
   PageHeader,
   defineWidgets,
 } from '@oda/ui';
+import { ProviderVerification, VerificationReview } from './verification';
 import { authApi, type Session } from './auth-client';
 import { contextKey, navigationRegistry, type Role, type Section } from './navigation-registry';
 
@@ -97,7 +98,8 @@ export function Workspace({ children }: { children: ReactNode }) {
   const role = session.activeContext.role;
   const [, , requestedRole, requestedSection, extra] = pathname.split('/');
   const section = (requestedSection || 'dashboard') as Section;
-  const allowedPath = (!requestedRole || requestedRole === role) && !extra;
+  const reviewId = role === 'platform_admin' && requestedSection === 'administration' && extra && /^[0-9a-f-]{36}$/i.test(extra) ? extra : undefined;
+  const allowedPath = (!requestedRole || requestedRole === role) && (!extra || !!reviewId) && pathname.split('/').length <= 5;
   const sections = navigationRegistry[role];
   const navigation = Object.fromEntries(
     Object.entries(navigationRegistry).map(([key, items]) => [
@@ -138,6 +140,10 @@ export function Workspace({ children }: { children: ReactNode }) {
     >
       {!allowedPath || !sections.includes(section) ? (
         <EmptyState title={t('restricted')} />
+      ) : section === 'profile' ? (
+        <ProviderVerification />
+      ) : section === 'administration' && role === 'platform_admin' ? (
+        <VerificationReview id={reviewId} />
       ) : section === 'dashboard' ? (
         <DashboardLayout
           title={t(role)}

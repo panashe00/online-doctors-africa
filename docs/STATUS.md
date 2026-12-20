@@ -65,3 +65,15 @@ Implemented multi-role accounts, OTP signup and sign-in, rotating refresh sessio
 - Screenshots are available for [sign-in](screenshots/identity-sign-in-360.png), [dashboard](screenshots/identity-dashboard-360.png) and [nurse navigation](screenshots/identity-nurse-360.png).
 
 Role menu destinations outside this stage show an empty state until their features are implemented. Entity references are stored as UUIDs pending the entities module.
+
+## Stage 2 — Provider verification and admin shell · 2026-12-20
+
+Implemented data-driven provider requirements, credential submission, admin review and permissions, append-only verification events, in-app notifications and a console email stub. Both clinical permission flags default to disabled and are set by administrators after approval. The wizard and review screens use the shared UI package.
+
+- `pnpm db:setup` passed against local Postgres.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` passed. API tests included 15 unit and 15 integration tests. UI tests passed 17/17 and web tests passed 2/2.
+- `pnpm test:e2e` passed 3/3, including the 360px provider submission and admin approval path.
+- Design checks passed 44 browser checks, 4 visual tests, contrast checks and the web budget. The largest measured route was 196.2 KiB gzip against 250 KiB.
+- The SeaweedFS storage contract passed. The manually dispatched AWS staging job requires the staging environment and has not been run against AWS.
+
+Screenshots are available for the [wizard](screenshots/verification-wizard-360.png), [admin review](screenshots/verification-review-360.png) and [approved status](screenshots/verification-approved-360.png). Setup and staging instructions are in [Provider verification](provider-verification.md).
