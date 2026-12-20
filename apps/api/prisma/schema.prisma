@@ -94,3 +94,97 @@ model IdentityAudit {
 
   @@map("identity_audit")
 }
+
+enum VerificationStatus {
+  draft
+  submitted
+  needs_info
+  approved
+  rejected
+}
+
+model ProviderType {
+  id String @id
+  label String
+  requirementSets VerificationRequirementSet[]
+  profiles ProviderProfile[]
+  @@map("provider_types")
+}
+
+model VerificationRequirementSet {
+  id String @id @default(uuid()) @db.Uuid
+  providerTypeId String @unique
+  fields Json
+  documents Json
+  recommendPrescribe Boolean @default(false)
+  providerType ProviderType @relation(fields: [providerTypeId], references: [id])
+  @@map("verification_requirement_sets")
+}
+
+model ProviderProfile {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  providerTypeId String
+  canPrescribe Boolean @default(false)
+  canRequestLabs Boolean @default(false)
+  providerType ProviderType @relation(fields: [providerTypeId], references: [id])
+  submission VerificationSubmission?
+  @@unique([userId, providerTypeId])
+  @@map("provider_profiles")
+}
+
+model VerificationSubmission {
+  id String @id @default(uuid()) @db.Uuid
+  profileId String @unique @db.Uuid
+  status VerificationStatus @default(draft)
+  values Json
+  reason String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  profile ProviderProfile @relation(fields: [profileId], references: [id])
+  documents VerificationDocument[]
+  @@index([status, updatedAt])
+  @@map("verification_submissions")
+}
+
+model VerificationDocument {
+  id String @id @default(uuid()) @db.Uuid
+  submissionId String @db.Uuid
+  requirementKey String
+  objectKey String @unique
+  contentType String
+  size Int
+  complete Boolean @default(false)
+  submission VerificationSubmission @relation(fields: [submissionId], references: [id])
+  @@unique([submissionId, requirementKey])
+  @@map("verification_documents")
+}
+
+model VerificationEvent {
+  id String @id @default(uuid()) @db.Uuid
+  profileId String @db.Uuid
+  actorId String @db.Uuid
+  action String
+  createdAt DateTime @default(now())
+  @@index([profileId, createdAt])
+  @@map("verification_events")
+}
+
+model VerificationRequest {
+  actorId String @db.Uuid
+  key String
+  fingerprint String
+  response Json
+  @@id([actorId, key])
+  @@map("verification_requests")
+}
+
+model VerificationNotification {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  submissionId String @db.Uuid
+  status VerificationStatus
+  createdAt DateTime @default(now())
+  @@index([userId, createdAt])
+  @@map("verification_notifications")
+}
