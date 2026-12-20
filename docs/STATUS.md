@@ -49,3 +49,7 @@ The shared UI package, localized web integration, Service rail queue layout and 
 - `pnpm design:contrast` passed for light and dark tokens. The largest measured route was 190.5 KiB gzip against a 250 KiB budget.
 - Storybook built successfully. `pnpm design:browser` passed 34 checks, including axe scans and the dashboard demo.
 - `pnpm design:visual --update-snapshots=all` and `pnpm design:visual` both passed in the pinned `mcr.microsoft.com/playwright:v1.66.0-noble` container, with 4 visual tests. The earlier image download failure was resolved by retrying after the IPv6 network interruption.
+
+## Palette update · 2026-12-20
+
+The shared interface and Service rail specimens now use the five supplied greens. Contrast checks cover light and dark themes, including action text, avatar initials and control boundaries. The visual snapshots were refreshed in the pinned Playwright container.

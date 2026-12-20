@@ -7,6 +7,9 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        'brand-soft': token('brand-soft'),
+        'brand-accent': token('brand-accent'),
+        'on-brand-soft': token('on-brand-soft'),
         surface: token('surface'),
         'surface-muted': token('surface-muted'),
         'surface-raised': token('surface-raised'),
