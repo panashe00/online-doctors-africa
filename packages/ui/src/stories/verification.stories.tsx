@@ -86,16 +86,51 @@ const decisionLabels = {
 export const RejectionReason = {
   render: () => <VerificationDecisionForm labels={decisionLabels} onDecision={() => {}} />,
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    Array.from(canvasElement.querySelectorAll('button'))
-      .find((button) => button.textContent === decisionLabels.reject)
+    Array.from(canvasElement.querySelectorAll<HTMLElement>('[role=radio]'))
+      .find((button) => button.getAttribute('aria-label') === decisionLabels.reject)
       ?.click();
   },
 };
 export const InformationRequest = {
   render: () => <VerificationDecisionForm labels={decisionLabels} onDecision={() => {}} />,
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    Array.from(canvasElement.querySelectorAll('button'))
-      .find((button) => button.textContent === decisionLabels.request_info)
+    Array.from(canvasElement.querySelectorAll<HTMLElement>('[role=radio]'))
+      .find((button) => button.getAttribute('aria-label') === decisionLabels.request_info)
       ?.click();
+  },
+};
+
+export const ApprovalRequiresEvidence = {
+  render: () => (
+    <VerificationDecisionForm
+      labels={decisionLabels}
+      approvalBlocked
+      confirmation={{
+        title: 'Confirm review decision',
+        consequence: 'Approval verifies the provider profile. Permission flags remain unchanged.',
+        confirm: 'Approve',
+      }}
+      onDecision={() => {}}
+    />
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    canvasElement.querySelector<HTMLElement>('[role=radio][aria-label="Approve"]')?.click();
+  },
+};
+
+export const ConfirmedDecision = {
+  render: () => (
+    <VerificationDecisionForm
+      labels={decisionLabels}
+      confirmation={{
+        title: 'Confirm review decision',
+        consequence: 'The applicant will receive the reason.',
+        confirm: 'Reject',
+      }}
+      onDecision={() => {}}
+    />
+  ),
+  play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
+    canvasElement.querySelector<HTMLElement>('[role=radio][aria-label="Reject"]')?.click();
   },
 };

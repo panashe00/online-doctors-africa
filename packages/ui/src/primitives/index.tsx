@@ -38,7 +38,9 @@ export function Button({
   size,
   type = 'button',
   ...props
-}: React.ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof buttonVariants>) {
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  ref?: React.Ref<HTMLButtonElement>;
+} & VariantProps<typeof buttonVariants>) {
   return (
     <button type={type} className={cn(buttonVariants({ variant, size }), className)} {...props} />
   );

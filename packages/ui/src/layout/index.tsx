@@ -211,15 +211,24 @@ export function ListDetail({
   list,
   detail,
   detailLabel,
+  narrow = 'both',
 }: {
+  narrow?: 'both' | 'list' | 'detail';
   list: React.ReactNode;
   detail: React.ReactNode;
   detailLabel: string;
 }) {
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(16rem,1fr)_minmax(0,2fr)]">
-      <div className="min-w-0">{list}</div>
-      <section aria-label={detailLabel} className="min-w-0 rounded-md border bg-surface p-4">
+      <div className={narrow === 'detail' ? 'hidden min-w-0 lg:block' : 'min-w-0'}>{list}</div>
+      <section
+        aria-label={detailLabel}
+        className={
+          narrow === 'list'
+            ? 'hidden min-w-0 rounded-md border bg-surface p-4 lg:block'
+            : 'min-w-0 rounded-md border bg-surface p-4'
+        }
+      >
         {detail}
       </section>
     </div>
@@ -231,18 +240,36 @@ export function ReviewQueue({
   onSelect,
   detail,
   detailLabel,
+  renderStatus,
+  empty,
+  narrow = 'both',
 }: {
-  items: readonly { id: string; label: string; status: string }[];
+  items: readonly { id: string; label: string; status: string; subtitle?: string }[];
   selected?: string;
   onSelect: (id: string) => void;
   detail: React.ReactNode;
   detailLabel: string;
+  renderStatus?: (status: string) => React.ReactNode;
+  empty?: React.ReactNode;
+  narrow?: 'both' | 'list' | 'detail';
 }) {
   return (
     <ListDetail
-      list={<ReviewQueueList items={items} selected={selected} onSelect={onSelect} />}
+      list={
+        items.length ? (
+          <ReviewQueueList
+            items={items}
+            selected={selected}
+            onSelect={onSelect}
+            renderStatus={renderStatus}
+          />
+        ) : (
+          (empty ?? <EmptyState />)
+        )
+      }
       detail={detail}
       detailLabel={detailLabel}
+      narrow={narrow}
     />
   );
 }

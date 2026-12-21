@@ -1,8 +1,17 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Money } from './components';
 import { useUIStrings } from '../strings';
-import { Button, Checkbox, FormField, Input, Select, Textarea } from '../primitives';
+import {
+  Button,
+  Checkbox,
+  Dialog,
+  FormField,
+  Input,
+  RadioGroup,
+  Select,
+  Textarea,
+} from '../primitives';
 
 export type ConfiguredField = {
   key: string;
@@ -38,9 +47,14 @@ export function ConfiguredFields({
               : {};
           const currency = money.currency ?? 'USD';
           return (
-            <fieldset key={field.key} className="grid gap-2" disabled={disabled}>
+            <fieldset
+              key={field.key}
+              className="grid gap-2"
+              disabled={disabled}
+              aria-describedby={errors[field.key] ? `amount-${field.key}-error` : undefined}
+            >
               <legend className="font-semibold">{field.label}</legend>
-              <FormField id={'amount-' + field.key} label={t.minorUnits}>
+              <FormField id={'amount-' + field.key} label={t.minorUnits} error={errors[field.key]}>
                 <Input
                   type="number"
                   min={0}
@@ -80,16 +94,33 @@ export function ConfiguredFields({
             <label key={field.key} className="flex items-center gap-2">
               <Checkbox
                 checked={value === true}
+                aria-invalid={!!errors[field.key]}
+                aria-describedby={errors[field.key] ? `verification-${field.key}-error` : undefined}
                 disabled={disabled}
                 onCheckedChange={(v) => update(field.key, v === true)}
               />
               {field.label}
+              {errors[field.key] && (
+                <span id={`verification-${field.key}-error`} role="alert">
+                  {errors[field.key]}
+                </span>
+              )}
             </label>
           );
         if (field.kind === 'multiselect')
           return (
-            <fieldset key={field.key} className="grid gap-2" disabled={disabled}>
+            <fieldset
+              key={field.key}
+              className="grid gap-2"
+              disabled={disabled}
+              aria-describedby={errors[field.key] ? `verification-${field.key}-error` : undefined}
+            >
               <legend className="font-semibold">{field.label}</legend>
+              {errors[field.key] && (
+                <p id={`verification-${field.key}-error`} role="alert">
+                  {errors[field.key]}
+                </p>
+              )}
               {(field.options ?? []).map((option) => {
                 const selected = Array.isArray(value) ? (value as string[]) : [];
                 return (
@@ -131,7 +162,14 @@ export function ConfiguredFields({
                 disabled={disabled}
                 onValueChange={(v) => update(field.key, v)}
               >
-                <Select.Trigger aria-label={field.label}>
+                <Select.Trigger
+                  id={`verification-${field.key}`}
+                  aria-label={field.label}
+                  aria-invalid={!!errors[field.key]}
+                  aria-describedby={
+                    errors[field.key] ? `verification-${field.key}-error` : undefined
+                  }
+                >
                   <Select.Value />
                 </Select.Trigger>
                 <Select.Content>
@@ -170,33 +208,55 @@ export function VerificationDecisionForm({
   labels,
   onDecision,
   disabled = false,
+  approvalBlocked = false,
+  confirmation,
 }: {
   labels: Record<ReviewDecision | 'reason' | 'submit', string>;
   onDecision: (action: ReviewDecision, reason: string) => void;
   disabled?: boolean;
+  approvalBlocked?: boolean;
+  confirmation?:
+    | { title: string; consequence: string; confirm: string }
+    | ((action: ReviewDecision) => { title: string; consequence: string; confirm: string });
 }) {
+  const t = useUIStrings();
   const [action, setAction] = useState<ReviewDecision | null>(null);
   const [reason, setReason] = useState('');
+  const [open, setOpen] = useState(false);
+  const submitRef = useRef<HTMLButtonElement>(null);
+  const confirmContent =
+    confirmation && action
+      ? typeof confirmation === 'function'
+        ? confirmation(action)
+        : confirmation
+      : undefined;
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!action || (action !== 'approve' && !reason.trim())) return;
-    onDecision(action, reason.trim());
+    if (
+      !action ||
+      (action === 'approve' && approvalBlocked) ||
+      (action !== 'approve' && !reason.trim())
+    )
+      return;
+    if (confirmation) setOpen(true);
+    else onDecision(action, reason.trim());
   }
   return (
     <form onSubmit={submit} className="grid gap-4">
-      <div className="flex flex-wrap gap-2">
+      <RadioGroup.Root
+        aria-label={labels.submit}
+        value={action ?? ''}
+        disabled={disabled}
+        onValueChange={(value) => setAction(value as ReviewDecision)}
+        className="grid gap-2"
+      >
         {(['approve', 'reject', 'request_info'] as const).map((option) => (
-          <Button
-            key={option}
-            variant={action === option ? 'primary' : 'secondary'}
-            aria-pressed={action === option}
-            disabled={disabled}
-            onClick={() => setAction(option)}
-          >
+          <label key={option} className="flex min-h-touch items-center gap-2">
+            <RadioGroup.Item value={option} aria-label={labels[option]} />
             {labels[option]}
-          </Button>
+          </label>
         ))}
-      </div>
+      </RadioGroup.Root>
       {action && action !== 'approve' && (
         <FormField id="verification-reason" label={labels.reason}>
           <Textarea
@@ -208,9 +268,39 @@ export function VerificationDecisionForm({
           />
         </FormField>
       )}
-      <Button type="submit" disabled={disabled || !action}>
+      <Button
+        ref={submitRef}
+        type="submit"
+        disabled={disabled || !action || (action === 'approve' && approvalBlocked)}
+      >
         {labels.submit}
       </Button>
+      {confirmContent && action && (
+        <Dialog.Root open={open} onOpenChange={setOpen}>
+          <Dialog.Content
+            onCloseAutoFocus={(event) => {
+              event.preventDefault();
+              submitRef.current?.focus();
+            }}
+          >
+            <Dialog.Title>{confirmContent.title}</Dialog.Title>
+            <Dialog.Description>{confirmContent.consequence}</Dialog.Description>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button
+                onClick={() => {
+                  setOpen(false);
+                  onDecision(action, reason.trim());
+                }}
+              >
+                {confirmContent.confirm}
+              </Button>
+              <Dialog.Close asChild>
+                <Button variant="secondary">{t.cancel}</Button>
+              </Dialog.Close>
+            </div>
+          </Dialog.Content>
+        </Dialog.Root>
+      )}
     </form>
   );
 }
