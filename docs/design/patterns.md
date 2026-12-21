@@ -38,6 +38,6 @@ Feature screens supply permission decisions and domain transitions. Restricted c
 - Confirmation reviews the amount and reason for an administrator adjustment. Status badge definitions cover transaction kinds where shown.
 - Sensitive field remains the required pattern for personal identifiers. The explorer shows journal references without patient identifiers.
 
-No new shared pattern is required for these screens.
+The shared DataTable also supports the narrow layout described below.
 
-| Narrow data table | Use `DataTable` with `compactAtNarrow` to show labeled records on small screens and a table on wider screens. | Keep key amounts visible and preserve keyboard sorting and actions. | Ready, loading, empty, error, offline, filtered. |
+- Narrow data table uses `DataTable` with `compactAtNarrow` to show labeled records on small screens and a table on wider screens. It preserves keyboard sorting and actions. States cover ready, loading, empty, error, offline and filtered.
