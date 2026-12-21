@@ -17,6 +17,7 @@ import {
 } from '@oda/ui';
 import { ProviderVerification, VerificationReview } from './verification';
 import { authApi, type Session } from './auth-client';
+import { sessionExpiredEvent } from './session-expiry';
 import { contextKey, navigationRegistry, type Role, type Section } from './navigation-registry';
 
 export function Workspace({ children }: { children: ReactNode }) {
@@ -24,6 +25,7 @@ export function Workspace({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
   const client = useQueryClient();
+  const [signedOut, setSignedOut] = useState(false);
   const [switching, setSwitching] = useState(false);
   const [switchError, setSwitchError] = useState(false);
   const [online, setOnline] = useState(true);
@@ -37,6 +39,19 @@ export function Workspace({ children }: { children: ReactNode }) {
       window.removeEventListener('offline', update);
     };
   }, []);
+  useEffect(() => {
+    const expire = () => {
+      setSignedOut(true);
+      void client.cancelQueries({ queryKey: ['verification'] }).finally(() => {
+        client.removeQueries({ queryKey: ['verification'] });
+        client.removeQueries({ queryKey: ['identity'] });
+        router.replace('/sign-in');
+        router.refresh();
+      });
+    };
+    window.addEventListener(sessionExpiredEvent, expire);
+    return () => window.removeEventListener(sessionExpiredEvent, expire);
+  }, [client, router]);
   const query = useQuery({
     queryKey: ['identity', 'session'],
     queryFn: async () => {
@@ -48,8 +63,11 @@ export function Workspace({ children }: { children: ReactNode }) {
     retry: false,
   });
   useEffect(() => {
-    if (query.error?.message === 'unauthorized') router.replace('/sign-in');
-  }, [query.error, router]);
+    if (query.error?.message === 'unauthorized') {
+      client.removeQueries({ queryKey: ['verification'] });
+      router.replace('/sign-in');
+    }
+  }, [query.error, router, client]);
 
   async function changeContext(key: string) {
     const context = query.data?.contexts.find((item) => contextKey(item) === key);
@@ -61,6 +79,8 @@ export function Workspace({ children }: { children: ReactNode }) {
         body: { role: context.role, entityId: context.entityId },
       });
       if (!data) throw new Error('switch failed');
+      await client.cancelQueries({ queryKey: ['verification'] });
+      client.removeQueries({ queryKey: ['verification'] });
       client.setQueryData<Session>(['identity', 'session'], data);
       router.replace(`/workspace/${context.role}`);
     } catch {
@@ -74,19 +94,26 @@ export function Workspace({ children }: { children: ReactNode }) {
   async function logout() {
     const { response } = await authApi.POST('/auth/logout');
     if (response.ok) {
+      setSignedOut(true);
+      await client.cancelQueries({ queryKey: ['verification'] });
+      client.removeQueries({ queryKey: ['verification'] });
       client.removeQueries({ queryKey: ['identity'] });
       router.replace('/sign-in');
       router.refresh();
     } else setSwitchError(true);
   }
 
-  const state = !online
-    ? 'offline'
-    : query.isPending
-      ? 'loading'
-      : query.isError
+  if (signedOut) return null;
+  const state =
+    !online && !query.data
+      ? 'offline'
+      : query.error?.message === 'unauthorized'
         ? 'error'
-        : 'ready';
+        : query.isPending
+          ? 'loading'
+          : query.isError && !query.data
+            ? 'error'
+            : 'ready';
   if (state !== 'ready' || !query.data) {
     return (
       <DataView state={state} error={t('loadError')} onRetry={() => void query.refetch()}>
@@ -98,8 +125,17 @@ export function Workspace({ children }: { children: ReactNode }) {
   const role = session.activeContext.role;
   const [, , requestedRole, requestedSection, extra] = pathname.split('/');
   const section = (requestedSection || 'dashboard') as Section;
-  const reviewId = role === 'platform_admin' && requestedSection === 'administration' && extra && /^[0-9a-f-]{36}$/i.test(extra) ? extra : undefined;
-  const allowedPath = (!requestedRole || requestedRole === role) && (!extra || !!reviewId) && pathname.split('/').length <= 5;
+  const reviewId =
+    role === 'platform_admin' &&
+    requestedSection === 'administration' &&
+    extra &&
+    /^[0-9a-f-]{36}$/i.test(extra)
+      ? extra
+      : undefined;
+  const allowedPath =
+    (!requestedRole || requestedRole === role) &&
+    (!extra || !!reviewId) &&
+    pathname.split('/').length <= 5;
   const sections = navigationRegistry[role];
   const navigation = Object.fromEntries(
     Object.entries(navigationRegistry).map(([key, items]) => [
@@ -132,18 +168,41 @@ export function Workspace({ children }: { children: ReactNode }) {
         />
       }
       notifications={
-        <Button variant="secondary" onClick={() => void logout()}>
+        <Button
+          variant="secondary"
+          disabled={!online}
+          onClick={() => void logout().catch(() => setSwitchError(true))}
+        >
           {t('signOut')}
         </Button>
       }
       emergency={<ActionLink href="/emergency">{t('emergency')}</ActionLink>}
     >
+      {!online && section !== 'verification' && section !== 'administration' && (
+        <DataView state="offline" onRetry={() => void query.refetch()}>
+          {null}
+        </DataView>
+      )}
       {!allowedPath || !sections.includes(section) ? (
         <EmptyState title={t('restricted')} />
       ) : section === 'profile' ? (
-        <ProviderVerification />
+        <>
+          <PageHeader title={t('profile')} />
+          {sections.includes('verification') && (
+            <ActionLink href={`/workspace/${role}/verification`}>{t('verification')}</ActionLink>
+          )}
+        </>
+      ) : section === 'verification' ? (
+        <ProviderVerification
+          key={`${session.userId}:${contextKey(session.activeContext)}`}
+          userId={session.userId}
+        />
       ) : section === 'administration' && role === 'platform_admin' ? (
-        <VerificationReview id={reviewId} />
+        <VerificationReview
+          key={`${session.userId}:${reviewId ?? 'queue'}`}
+          userId={session.userId}
+          id={reviewId}
+        />
       ) : section === 'dashboard' ? (
         <DashboardLayout
           title={t(role)}

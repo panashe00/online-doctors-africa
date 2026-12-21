@@ -26,6 +26,8 @@ test('provider submits credentials, admin approves, and provider sees approval',
   const provider = await providerContext.newPage();
   await signIn(provider, randomUUID() + '@example.test', true);
   await provider.goto('/workspace/patient/profile');
+  await expect(provider.getByRole('button', { name: 'Start verification' })).toHaveCount(0);
+  await provider.getByRole('link', { name: 'Provider verification' }).click();
   await provider.getByRole('button', { name: 'Start verification' }).click();
   const type = provider.getByRole('combobox', { name: 'Provider type' });
   await type.focus();
@@ -74,7 +76,7 @@ test('provider submits credentials, admin approves, and provider sees approval',
     .click();
   await expect(admin.getByRole('heading', { name: 'Review details' })).toBeVisible();
   await admin.getByRole('button', { name: 'View credentials' }).click();
-  await admin.getByRole('button', { name: 'Reveal' }).first().click();
+  await admin.getByRole('button', { name: 'Reveal License number' }).click();
   await expect(admin.getByText('TEST-123', { exact: true })).toBeVisible();
   await admin.screenshot({ path: 'docs/screenshots/verification-review-360.png', fullPage: true });
   const scan = await new AxeBuilder({ page: admin })
@@ -83,10 +85,22 @@ test('provider submits credentials, admin approves, and provider sees approval',
   expect(scan.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual(
     []
   );
-  await admin.getByRole('button', { name: 'Approve' }).focus();
+  for (const name of [
+    'Open document · License or certification',
+    'Open document · Identity document',
+  ]) {
+    const response = admin.waitForResponse(
+      (r) => r.url().includes('/documents/') && r.request().method() === 'GET' && r.status() === 200
+    );
+    await admin.getByRole('button', { name }).click();
+    await response;
+  }
+  await admin.getByRole('radio', { name: 'Approve' }).focus();
   await admin.keyboard.press('Space');
   await admin.getByRole('button', { name: 'Submit decision' }).focus();
   await admin.keyboard.press('Enter');
+  await expect(admin.getByRole('dialog', { name: 'Confirm review decision' })).toBeVisible();
+  await admin.getByRole('dialog').getByRole('button', { name: 'Approve' }).click();
   await expect(admin.getByText('Approved', { exact: true }).first()).toBeVisible();
   await provider.reload();
   await provider.getByRole('button', { name: 'Verification status' }).click();

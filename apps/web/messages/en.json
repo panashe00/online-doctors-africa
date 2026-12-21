@@ -8,7 +8,7 @@
     "queuePosition": "Queue position",
     "close": "Close",
     "retry": "Try again",
-    "loading": "Loading\u2026",
+    "loading": "Loading…",
     "reveal": "Reveal",
     "hide": "Hide",
     "sensitive": "Sensitive information hidden",
@@ -17,7 +17,7 @@
     "uploadFailed": "Upload failed. Try again.",
     "fileTooLarge": "The file exceeds the size limit.",
     "fileType": "This file type is not supported.",
-    "uploading": "Uploading\u2026",
+    "uploading": "Uploading…",
     "emptyTitle": "Nothing here yet",
     "errorTitle": "Something went wrong",
     "offlineTitle": "You are offline",
@@ -45,7 +45,7 @@
     "description": "A live check that confirms the web app, API, Postgres, and Redis are connected.",
     "service": "Service status",
     "serviceDescription": "Live checks from the API and its backing services.",
-    "checking": "Checking services\u2026",
+    "checking": "Checking services…",
     "unavailable": "Services are unavailable.",
     "connected": "Connected",
     "disconnected": "Unavailable",
@@ -121,7 +121,8 @@
     "comingLater": "This section will be available when its features are introduced.",
     "emergency": "Emergency help",
     "emergencyDescription": "If someone is in immediate danger, contact local emergency services.",
-    "back": "Back to dashboard"
+    "back": "Back to dashboard",
+    "verification": "Provider verification"
   },
   "verification": {
     "title": "Provider verification",
@@ -220,6 +221,21 @@
     "rejectedDescription": "Your submission was not approved.",
     "chooseDescription": "Select the type of provider you are registering as.",
     "detailsDescription": "Enter your professional or facility details.",
-    "documentsDescription": "Upload the required documents before submitting."
+    "documentsDescription": "Upload the required documents before submitting.",
+    "lastUpdated": "Last updated {time}",
+    "invalidField": "Enter a valid value for this field.",
+    "reviewEvidence": "View the credentials and open each submitted document before approving.",
+    "applicant": "Applicant profile reference",
+    "submittedAt": "Submitted {time}",
+    "timeUnavailable": "Submission time unavailable",
+    "selectReview": "Select a submission to review.",
+    "missingConfig": "The provider requirements could not be loaded.",
+    "permissionControls": "Permission flags",
+    "confirmDecision": "Confirm review decision",
+    "approveConsequence": "Approval verifies this provider profile. Permission flags remain unchanged until an administrator sets them.",
+    "rejectConsequence": "Rejection closes this submission. The applicant will receive your reason.",
+    "infoConsequence": "The applicant will be asked to update their submission using your reason.",
+    "documentOpened": "Opened",
+    "noTypes": "No provider types are available for verification yet."
   }
 }

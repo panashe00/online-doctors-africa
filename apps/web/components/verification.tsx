@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useState, useSyncExternalStore, type FormEvent, type ReactNode } from 'react';
 import {
   ActionLink,
@@ -14,7 +14,7 @@ import {
   FileUpload,
   FormField,
   PageHeader,
-  ReviewQueueList,
+  ReviewQueue,
   Select,
   SensitiveField,
   StatusBadge,
@@ -26,6 +26,8 @@ import {
 } from '@oda/ui';
 import type { paths } from '@oda/contracts';
 import { authApi } from './auth-client';
+import { notifySessionExpired } from './session-expiry';
+import { missingDocuments, validateRequiredFields } from './verification-validation';
 
 type Submission =
   paths['/verification/submissions/{id}']['get']['responses'][200]['content']['application/json'];
@@ -51,6 +53,7 @@ function useOnline() {
   );
 }
 async function result<T>(response: { data?: T; error?: unknown; response: Response }): Promise<T> {
+  if (response.response.status === 401) notifySessionExpired();
   if (!response.response.ok || !response.data) throw new Error('Request failed');
   return response.data;
 }
@@ -106,7 +109,11 @@ function View({
   empty,
   children,
   retry,
+  hasData = false,
+  updatedAt = 0,
 }: {
+  hasData?: boolean;
+  updatedAt?: number;
   loading: boolean;
   error: boolean;
   empty?: boolean;
@@ -115,6 +122,31 @@ function View({
 }) {
   const online = useOnline();
   const t = useTranslations('verification');
+  const format = useFormatter();
+  if (hasData) {
+    return (
+      <>
+        {(!online || error) && (
+          <>
+            <DataView state={!online ? 'offline' : 'error'} error={t('loadError')} onRetry={retry}>
+              {null}
+            </DataView>
+            {!!updatedAt && (
+              <p>
+                {t('lastUpdated', {
+                  time: format.dateTime(new Date(updatedAt), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }),
+                })}
+              </p>
+            )}
+          </>
+        )}
+        {children}
+      </>
+    );
+  }
   return (
     <DataView
       state={
@@ -147,7 +179,8 @@ function StatusView({ submission }: { submission: Submission }) {
     </>
   );
 }
-export function ProviderVerification() {
+export function ProviderVerification({ userId }: { userId: string }) {
+  const online = useOnline();
   const t = useTranslations('verification');
   const labels = useLabels();
   const statuses = useStatuses();
@@ -172,7 +205,7 @@ export function ProviderVerification() {
     },
   });
   const query = useQuery({
-    queryKey: ['verification', 'provider'],
+    queryKey: ['verification', userId, 'provider'],
     queryFn: async () => {
       const [types, mine] = await Promise.all([
         authApi.GET('/verification/types'),
@@ -195,9 +228,16 @@ export function ProviderVerification() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [current, setCurrent] = useState<Submission>();
+  const [fieldErrors, setFieldErrors] = useState<string[]>([]);
+  const [documentErrors, setDocumentErrors] = useState(false);
+  const [uploading, setUploading] = useState<string[]>([]);
+  const [invalidDocuments, setInvalidDocuments] = useState<string[]>([]);
   const data = query.data;
   const type = data?.types.find((item) => item.id === typeId);
   function open(sub: Submission, edit = false) {
+    setFieldErrors([]);
+    setDocumentErrors(false);
+    setInvalidDocuments([]);
     setSelected(sub.id);
     setCurrent(sub);
     setTypeId(sub.providerTypeId);
@@ -208,6 +248,15 @@ export function ProviderVerification() {
   }
   async function save(event: FormEvent) {
     event.preventDefault();
+    if (!type || !online) return;
+    const payload = { ...values };
+    for (const field of type.fields) {
+      if (field.required && field.kind === 'boolean' && payload[field.key] === undefined)
+        payload[field.key] = false;
+    }
+    const errors = validateRequiredFields(type.fields, payload);
+    setFieldErrors(errors);
+    if (errors.length) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -215,15 +264,16 @@ export function ProviderVerification() {
         ? await result(
             await authApi.POST('/verification/submissions/{id}/draft', {
               params: writeParams(current.id),
-              body: { values },
+              body: { values: payload },
             })
           )
         : await result(
             await authApi.POST('/verification/submissions', {
               params: { header: writeHeader() },
-              body: { providerTypeId: typeId, values },
+              body: { providerTypeId: typeId, values: payload },
             })
           );
+      setValues(payload);
       setCurrent(sub);
       setSelected(sub.id);
       setStep('documents');
@@ -259,12 +309,28 @@ export function ProviderVerification() {
         params: { path: { id: current.id, documentId: ticket.documentId }, header: writeHeader() },
       })
     );
-    setCurrent(updated);
+    setCurrent((previous) =>
+      previous
+        ? {
+            ...previous,
+            documents: [
+              ...previous.documents.filter((d) => d.requirementKey !== key),
+              ...updated.documents.filter((d) => d.requirementKey === key),
+            ],
+          }
+        : updated
+    );
+    setInvalidDocuments((previous) => previous.filter((k) => k !== key));
     progress(100);
     void query.refetch();
   }
   async function submit() {
-    if (!current) return;
+    if (!current || !type || !online || uploading.length) return;
+    const valid = current.documents.filter((d) => !invalidDocuments.includes(d.requirementKey));
+    if (missingDocuments(type.documents, valid).length) {
+      setDocumentErrors(true);
+      return;
+    }
     setBusy(true);
     setFailed(false);
     try {
@@ -284,7 +350,13 @@ export function ProviderVerification() {
   return (
     <>
       <PageHeader title={t('title')} description={t('description')} />
-      <View loading={query.isPending} error={query.isError} retry={() => void query.refetch()}>
+      <View
+        loading={query.isPending}
+        error={query.isError}
+        hasData={!!data}
+        updatedAt={query.dataUpdatedAt}
+        retry={() => void query.refetch()}
+      >
         {creating && (
           <StatusTimeline
             definitions={progress}
@@ -321,7 +393,16 @@ export function ProviderVerification() {
                 ))}
               </WidgetFrame>
             )}
+            {data && !data.types.length && (
+              <DataView state="empty" empty={<p>{t('noTypes')}</p>}>
+                {null}
+              </DataView>
+            )}
             <Button
+              disabled={
+                !online ||
+                !data?.types.some((v) => !data.mine.some((s) => s.providerTypeId === v.id))
+              }
               onClick={() => {
                 setCreating(true);
                 setCurrent(undefined);
@@ -337,8 +418,15 @@ export function ProviderVerification() {
         {!creating && selected && current && (
           <WidgetFrame title={t('status')}>
             <StatusView submission={data?.mine.find((s) => s.id === current.id) ?? current} />
-            {(current.status === 'draft' || current.status === 'needs_info') && (
-              <Button onClick={() => open(current, true)}>{t('edit')}</Button>
+            {['draft', 'needs_info'].includes(
+              (data?.mine.find((s) => s.id === current.id) ?? current).status
+            ) && (
+              <Button
+                disabled={!online}
+                onClick={() => open(data?.mine.find((s) => s.id === current.id) ?? current, true)}
+              >
+                {t('edit')}
+              </Button>
             )}
             <Button
               variant="secondary"
@@ -380,7 +468,7 @@ export function ProviderVerification() {
         )}
         {creating && step === 'details' && type && (
           <WidgetFrame title={t('details')}>
-            <form onSubmit={(e) => void save(e)}>
+            <form noValidate onSubmit={(e) => void save(e)}>
               <ConfiguredFields
                 fields={type.fields.map((f) => ({
                   ...f,
@@ -390,10 +478,14 @@ export function ProviderVerification() {
                   ),
                 }))}
                 values={values}
-                onChange={setValues}
-                disabled={busy}
+                onChange={(next) => {
+                  setValues(next);
+                  setFieldErrors([]);
+                }}
+                errors={Object.fromEntries(fieldErrors.map((key) => [key, t('invalidField')]))}
+                disabled={busy || !online}
               />
-              <Button type="submit" disabled={busy}>
+              <Button type="submit" disabled={busy || !online}>
                 {t('save')}
               </Button>
             </form>
@@ -430,14 +522,34 @@ export function ProviderVerification() {
                   label={labels.doc(doc.key, doc.label)}
                   acceptedTypes={doc.contentTypes}
                   maxBytes={doc.maxBytes}
+                  disabled={busy || !online}
+                  onBusyChange={(active) => {
+                    setUploading((previous) =>
+                      active ? [...previous, doc.key] : previous.filter((k) => k !== doc.key)
+                    );
+                    if (active)
+                      setInvalidDocuments((previous) => [
+                        ...previous.filter((k) => k !== doc.key),
+                        doc.key,
+                      ]);
+                  }}
                   onUpload={(file, progress) => upload(doc.key, file, progress)}
                 />
               </div>
             ))}
-            <Button disabled={busy} onClick={() => void submit()}>
+            {documentErrors &&
+              missingDocuments(
+                type.documents,
+                current.documents.filter((d) => !invalidDocuments.includes(d.requirementKey))
+              ).length > 0 && <p role="alert">{t('required')}</p>}
+            <Button disabled={busy || !!uploading.length || !online} onClick={() => void submit()}>
               {t('submit')}
             </Button>
-            <Button variant="secondary" onClick={() => setStep('details')}>
+            <Button
+              variant="secondary"
+              disabled={busy || !!uploading.length}
+              onClick={() => setStep('details')}
+            >
               {t('back')}
             </Button>
           </WidgetFrame>
@@ -448,58 +560,53 @@ export function ProviderVerification() {
   );
 }
 
-export function VerificationReview({ id }: { id?: string }) {
+export function VerificationReview({ id, userId }: { id?: string; userId: string }) {
   const t = useTranslations('verification');
+  const format = useFormatter();
   const labels = useLabels();
   const statuses = useStatuses();
   const router = useRouter();
+  const online = useOnline();
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
   const [history, setHistory] = useState(false);
   const [revealed, setRevealed] = useState<Submission>();
+  const [opened, setOpened] = useState<string[]>([]);
   const [flags, setFlags] = useState<{ canPrescribe: boolean; canRequestLabs: boolean }>();
+  const queue = useQuery({
+    queryKey: ['verification', userId, 'queue', history],
+    queryFn: async () =>
+      (
+        await result(
+          await (history
+            ? authApi.GET('/verification/reviewed')
+            : authApi.GET('/verification/review'))
+        )
+      ).items,
+  });
   const query = useQuery({
-    queryKey: ['verification', 'review', id, history],
+    queryKey: ['verification', userId, 'review', id],
     queryFn: async () => {
       const types = (await result(await authApi.GET('/verification/types'))).items;
-      if (id)
-        return {
-          types,
-          detail: await result(
-            await authApi.GET('/verification/submissions/{id}', { params: params(id) })
-          ),
-          items: [],
-        };
-      return {
-        types,
-        detail: undefined,
-        items: (
-          await result(
-            await (history
-              ? authApi.GET('/verification/reviewed')
-              : authApi.GET('/verification/review'))
-          )
-        ).items,
-      };
+      const detail = id
+        ? await result(await authApi.GET('/verification/submissions/{id}', { params: params(id) }))
+        : undefined;
+      return { types, detail };
     },
   });
   const detail = query.data?.detail;
-  const type = query.data?.types.find((t) => t.id === detail?.providerTypeId);
+  const type = query.data?.types.find((item) => item.id === detail?.providerTypeId);
+  const approvalBlocked =
+    !revealed || !!detail?.documents.some((doc) => doc.complete && !opened.includes(doc.id));
   async function reveal() {
-    if (!id) return;
-    setFailed(false);
-    try {
-      const sub = await result(
-        await authApi.POST('/verification/submissions/{id}/reveal', { params: writeParams(id) })
-      );
-      setRevealed(sub);
-    } catch {
-      setFailed(true);
-      throw new Error('Reveal failed');
-    }
+    if (!id || !online) throw new Error('Unavailable');
+    const sub = await result(
+      await authApi.POST('/verification/submissions/{id}/reveal', { params: writeParams(id) })
+    );
+    setRevealed(sub);
   }
   async function decide(action: ReviewDecision, reason: string) {
-    if (!id) return;
+    if (!id || !online || (action === 'approve' && approvalBlocked)) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -520,7 +627,9 @@ export function VerificationReview({ id }: { id?: string }) {
             body: { reason },
           })
         );
-      await query.refetch();
+      await Promise.all([query.refetch(), queue.refetch()]);
+      setRevealed(undefined);
+      setOpened([]);
     } catch {
       setFailed(true);
     } finally {
@@ -528,7 +637,7 @@ export function VerificationReview({ id }: { id?: string }) {
     }
   }
   async function permissions() {
-    if (!id || !detail) return;
+    if (!id || !detail || !online) return;
     setBusy(true);
     setFailed(false);
     try {
@@ -550,7 +659,13 @@ export function VerificationReview({ id }: { id?: string }) {
     }
   }
   async function download(documentId: string) {
-    if (!id) return;
+    if (!id || !online) return;
+    const tab = window.open('about:blank', '_blank');
+    if (!tab) {
+      setFailed(true);
+      return;
+    }
+    tab.opener = null;
     setFailed(false);
     try {
       const doc = await result(
@@ -558,147 +673,228 @@ export function VerificationReview({ id }: { id?: string }) {
           params: { path: { id, documentId } },
         })
       );
-      window.location.assign(doc.url);
+      tab.location.replace(doc.url);
+      setOpened((previous) => [...new Set([...previous, documentId])]);
     } catch {
+      tab.close();
       setFailed(true);
     }
   }
+  const detailContent = !id ? (
+    <p>{t('selectReview')}</p>
+  ) : detail && type ? (
+    <>
+      <WidgetFrame title={labels.type(type)}>
+        <StatusBadge definitions={statuses} status={detail.status} />
+        <SensitiveField label={t('applicant')} value={detail.profileId} onReveal={reveal} />
+        {detail.submittedAt && (
+          <p>
+            {t('submittedAt', {
+              time: format.dateTime(new Date(detail.submittedAt), {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              }),
+            })}
+          </p>
+        )}
+        {type.recommendPrescribe && <p>{t('prescribeRecommendation')}</p>}
+        {!revealed && (
+          <Button
+            variant="secondary"
+            disabled={!online || busy}
+            onClick={() => {
+              setFailed(false);
+              void reveal().catch(() => setFailed(true));
+            }}
+          >
+            {t('reveal')}
+          </Button>
+        )}
+        {revealed &&
+          type.fields
+            .filter(
+              (field) =>
+                revealed.values[field.key] !== undefined && revealed.values[field.key] !== ''
+            )
+            .map((field) =>
+              field.kind === 'money' &&
+              revealed.values[field.key] &&
+              typeof revealed.values[field.key] === 'object' ? (
+                <div key={field.key}>
+                  <p>{labels.field(field.key, field.label)}</p>
+                  <Money
+                    value={
+                      revealed.values[field.key] as { minorUnits: number; currency: 'USD' | 'ZWG' }
+                    }
+                  />
+                </div>
+              ) : (
+                <SensitiveField
+                  key={field.key}
+                  label={labels.field(field.key, field.label)}
+                  value={
+                    Array.isArray(revealed.values[field.key])
+                      ? (revealed.values[field.key] as string[]).map(labels.option).join(', ')
+                      : String(revealed.values[field.key] ?? '')
+                  }
+                  onReveal={reveal}
+                />
+              )
+            )}
+      </WidgetFrame>
+      <WidgetFrame title={t('documents')}>
+        {detail.documents
+          .filter((doc) => doc.complete)
+          .map((doc) => (
+            <div key={doc.id}>
+              <Button variant="secondary" disabled={!online} onClick={() => void download(doc.id)}>
+                {t('download')} · {labels.doc(doc.requirementKey, doc.requirementKey)}
+              </Button>
+              {opened.includes(doc.id) && (
+                <StatusBadge
+                  status="opened"
+                  definitions={defineStatuses({
+                    opened: {
+                      label: t('documentOpened'),
+                      description: t('documentOpened'),
+                      tone: 'success',
+                      icon: 'check',
+                    },
+                  })}
+                />
+              )}
+            </div>
+          ))}
+      </WidgetFrame>
+      {detail.status === 'submitted' && (
+        <WidgetFrame title={t('decision')}>
+          {approvalBlocked && <p>{t('reviewEvidence')}</p>}
+          <VerificationDecisionForm
+            disabled={busy || !online}
+            approvalBlocked={approvalBlocked}
+            labels={{
+              approve: t('approve'),
+              reject: t('reject'),
+              request_info: t('requestInfo'),
+              reason: t('reason'),
+              submit: t('decision'),
+            }}
+            confirmation={(action) => ({
+              title: t('confirmDecision'),
+              consequence: t(
+                action === 'approve'
+                  ? 'approveConsequence'
+                  : action === 'reject'
+                    ? 'rejectConsequence'
+                    : 'infoConsequence'
+              ),
+              confirm: t(
+                action === 'approve' ? 'approve' : action === 'reject' ? 'reject' : 'requestInfo'
+              ),
+            })}
+            onDecision={(action, reason) => void decide(action, reason)}
+          />
+        </WidgetFrame>
+      )}
+      {detail.status === 'approved' && (
+        <WidgetFrame title={t('permissions')}>
+          <fieldset>
+            <legend>{t('permissionControls')}</legend>
+            <label>
+              <Checkbox
+                checked={flags?.canPrescribe ?? detail.canPrescribe}
+                disabled={busy || !online}
+                onCheckedChange={(v) =>
+                  setFlags({
+                    canPrescribe: v === true,
+                    canRequestLabs: flags?.canRequestLabs ?? detail.canRequestLabs,
+                  })
+                }
+              />
+              {t('prescribe')}
+            </label>
+            <label>
+              <Checkbox
+                checked={flags?.canRequestLabs ?? detail.canRequestLabs}
+                disabled={busy || !online}
+                onCheckedChange={(v) =>
+                  setFlags({
+                    canPrescribe: flags?.canPrescribe ?? detail.canPrescribe,
+                    canRequestLabs: v === true,
+                  })
+                }
+              />
+              {t('labs')}
+            </label>
+          </fieldset>
+          <Button disabled={busy || !online} onClick={() => void permissions()}>
+            {t('savePermissions')}
+          </Button>
+        </WidgetFrame>
+      )}
+    </>
+  ) : (
+    <DataView state="error" error={t('missingConfig')} onRetry={() => void query.refetch()}>
+      {null}
+    </DataView>
+  );
   return (
     <>
       <PageHeader
         title={id ? t('reviewDetail') : t('review')}
         description={t('reviewDescription')}
       />
-      <View loading={query.isPending} error={query.isError} retry={() => void query.refetch()}>
-        {!id && (
-          <Button variant="secondary" onClick={() => setHistory(!history)}>
-            {history ? t('pendingQueue') : t('reviewed')}
-          </Button>
-        )}
-        {!id &&
-          (query.data?.items.length ? (
-            <ReviewQueueList
-              items={query.data.items.map((item) => ({
-                id: item.id,
-                label:
-                  (query.data.types.find((v) => v.id === item.providerTypeId)
-                    ? labels.type(query.data.types.find((v) => v.id === item.providerTypeId)!)
-                    : t('title')) +
-                  ' · ' +
-                  item.id.slice(0, 8),
-                status: item.status,
-              }))}
-              renderStatus={(status) => <StatusBadge definitions={statuses} status={status} />}
-              onSelect={(value) => router.push('/workspace/platform_admin/administration/' + value)}
-            />
-          ) : (
-            <DataView state="empty" empty={<p>{t('noQueue')}</p>}>
-              {null}
-            </DataView>
-          ))}
-        {id && detail && type && (
-          <>
-            <ActionLink href="/workspace/platform_admin/administration">{t('back')}</ActionLink>
-            <WidgetFrame title={labels.type(type)}>
-              <StatusBadge definitions={statuses} status={detail.status} />
-              {type.recommendPrescribe && <p>{t('prescribeRecommendation')}</p>}
-              {!revealed && (
-                <Button variant="secondary" onClick={() => void reveal().catch(() => undefined)}>
-                  {t('reveal')}
-                </Button>
-              )}
-              {revealed &&
-                type.fields
-                  .filter(
-                    (field) =>
-                      revealed.values[field.key] !== undefined && revealed.values[field.key] !== ''
-                  )
-                  .map((field) =>
-                    field.kind === 'money' &&
-                    revealed.values[field.key] &&
-                    typeof revealed.values[field.key] === 'object' ? (
-                      <Money
-                        key={field.key}
-                        value={
-                          revealed.values[field.key] as {
-                            minorUnits: number;
-                            currency: 'USD' | 'ZWG';
-                          }
-                        }
-                      />
-                    ) : (
-                      <SensitiveField
-                        key={field.key}
-                        label={labels.field(field.key, field.label)}
-                        value={
-                          Array.isArray(revealed.values[field.key])
-                            ? (revealed.values[field.key] as string[]).map(labels.option).join(', ')
-                            : String(revealed.values[field.key] ?? '')
-                        }
-                        onReveal={async () => {
-                          await reveal();
-                        }}
-                      />
-                    )
-                  )}
-            </WidgetFrame>
-            <WidgetFrame title={t('documents')}>
-              {detail.documents
-                .filter((d) => d.complete)
-                .map((doc) => (
-                  <Button key={doc.id} variant="secondary" onClick={() => void download(doc.id)}>
-                    {t('download')} · {labels.doc(doc.requirementKey, doc.requirementKey)}
-                  </Button>
-                ))}
-            </WidgetFrame>
-            {detail.status === 'submitted' && (
-              <WidgetFrame title={t('decision')}>
-                <VerificationDecisionForm
-                  disabled={busy}
-                  labels={{
-                    approve: t('approve'),
-                    reject: t('reject'),
-                    request_info: t('requestInfo'),
-                    reason: t('reason'),
-                    submit: t('decision'),
-                  }}
-                  onDecision={(action, reason) => void decide(action, reason)}
-                />
-              </WidgetFrame>
-            )}
-            {detail.status === 'approved' && (
-              <WidgetFrame title={t('permissions')}>
-                <label>
-                  <Checkbox
-                    checked={flags?.canPrescribe ?? detail.canPrescribe}
-                    onCheckedChange={(v) =>
-                      setFlags({
-                        canPrescribe: v === true,
-                        canRequestLabs: flags?.canRequestLabs ?? detail.canRequestLabs,
-                      })
-                    }
-                  />
-                  {t('prescribe')}
-                </label>
-                <label>
-                  <Checkbox
-                    checked={flags?.canRequestLabs ?? detail.canRequestLabs}
-                    onCheckedChange={(v) =>
-                      setFlags({
-                        canPrescribe: flags?.canPrescribe ?? detail.canPrescribe,
-                        canRequestLabs: v === true,
-                      })
-                    }
-                  />
-                  {t('labs')}
-                </label>
-                <Button disabled={busy} onClick={() => void permissions()}>
-                  {t('savePermissions')}
-                </Button>
-              </WidgetFrame>
-            )}
-          </>
-        )}
+      <View
+        loading={query.isPending}
+        error={query.isError}
+        hasData={!!query.data}
+        updatedAt={query.dataUpdatedAt}
+        retry={() => void query.refetch()}
+      >
+        {id && <ActionLink href="/workspace/platform_admin/administration">{t('back')}</ActionLink>}
+        <Button variant="secondary" onClick={() => setHistory(!history)}>
+          {history ? t('pendingQueue') : t('reviewed')}
+        </Button>
+        <View
+          loading={queue.isPending}
+          error={queue.isError}
+          hasData={!!queue.data}
+          updatedAt={queue.dataUpdatedAt}
+          retry={() => void queue.refetch()}
+        >
+          <ReviewQueue
+            narrow={id ? 'detail' : 'list'}
+            selected={id}
+            items={(queue.data ?? []).map((item) => ({
+              id: item.id,
+              label:
+                labels.type(
+                  query.data?.types.find((type) => type.id === item.providerTypeId),
+                  t('title')
+                ) +
+                ' · ' +
+                item.id.slice(0, 8),
+              status: item.status,
+              subtitle: item.submittedAt
+                ? t('submittedAt', {
+                    time: format.dateTime(new Date(item.submittedAt), {
+                      dateStyle: 'medium',
+                      timeStyle: 'short',
+                    }),
+                  })
+                : t('timeUnavailable'),
+            }))}
+            renderStatus={(status) => <StatusBadge definitions={statuses} status={status} />}
+            empty={
+              <DataView state="empty" empty={<p>{t('noQueue')}</p>}>
+                {null}
+              </DataView>
+            }
+            onSelect={(value) => router.push('/workspace/platform_admin/administration/' + value)}
+            detail={detailContent}
+            detailLabel={t('reviewDetail')}
+          />
+        </View>
         {failed && <p role="alert">{t('actionError')}</p>}
       </View>
     </>
