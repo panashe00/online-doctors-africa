@@ -1,6 +1,6 @@
 'use client';
 import * as React from 'react';
-import { Menu } from 'lucide-react';
+import { ArrowDown, ArrowUp, Menu } from 'lucide-react';
 import { Button, Input, Table } from '../primitives';
 import {
   DataView,
@@ -286,6 +286,7 @@ export function DataTable<T>({
   filterText,
   filterValue,
   pageSize = 10,
+  compactAtNarrow = false,
   caption,
   state = 'ready',
   onRetry,
@@ -296,6 +297,7 @@ export function DataTable<T>({
   filterText: string;
   filterValue: (row: T) => string;
   pageSize?: number;
+  compactAtNarrow?: boolean;
   caption: string;
   state?: DataState;
   onRetry?: () => void;
@@ -348,7 +350,54 @@ export function DataTable<T>({
         </label>
         {sorted.length ? (
           <>
-            <div className="overflow-x-auto">
+            {compactAtNarrow && (
+              <div className="space-y-3 sm:hidden">
+                <div className="flex flex-wrap gap-2">
+                  {columns
+                    .filter((c) => c.sortValue)
+                    .map((c) => (
+                      <Button
+                        key={c.id}
+                        variant="secondary"
+                        aria-pressed={sort?.id === c.id}
+                        aria-label={`${t.sortBy} ${c.header}`}
+                        onClick={() => changeSort(c.id)}
+                      >
+                        {c.header}
+                        {sort?.id === c.id &&
+                          (sort.direction === 1 ? (
+                            <ArrowUp aria-hidden size={16} />
+                          ) : (
+                            <ArrowDown aria-hidden size={16} />
+                          ))}
+                        {sort?.id === c.id && (
+                          <span className="sr-only">
+                            {sort.direction === 1 ? t.ascending : t.descending}
+                          </span>
+                        )}
+                      </Button>
+                    ))}
+                </div>
+                <ul aria-label={caption} className="space-y-3">
+                  {sorted.slice(current * size, (current + 1) * size).map((row) => (
+                    <li key={rowKey(row)} className="rounded-sm border border-border p-3">
+                      <dl className="space-y-2">
+                        {columns.map((c) => (
+                          <div
+                            key={c.id}
+                            className="flex flex-wrap items-baseline justify-between gap-2"
+                          >
+                            <dt className="text-sm font-semibold">{c.header}</dt>
+                            <dd className="min-w-0 break-words text-sm">{c.cell(row)}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className={cn('overflow-x-auto', compactAtNarrow && 'hidden sm:block')}>
               <Table>
                 <caption className="sr-only">{caption}</caption>
                 <thead>

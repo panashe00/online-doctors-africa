@@ -3,6 +3,9 @@ import { createContext, useContext, type ReactNode } from 'react';
 
 export const englishUIStrings = {
   skip: 'Skip to content',
+  sortBy: 'Sort by',
+  ascending: 'Ascending',
+  descending: 'Descending',
   previous: 'Previous',
   next: 'Next',
   page: 'Page',

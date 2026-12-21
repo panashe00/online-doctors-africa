@@ -5,6 +5,7 @@ import {
   Button,
   DashboardLayout,
   DataTable,
+  Money,
   ReviewQueue,
   StatusBadge,
   defineStatuses,
@@ -165,3 +166,40 @@ export const ReviewQueueEmpty = {
     />
   ),
 };
+
+const transactionRows = [
+  { id: '1', name: 'Capture', amount: 10000 },
+  { id: '2', name: 'Top-up', amount: 20000 },
+];
+function NarrowTable({
+  state = 'ready',
+  empty = false,
+}: {
+  state?: 'ready' | 'loading' | 'error' | 'offline' | 'empty';
+  empty?: boolean;
+}) {
+  return (
+    <DataTable
+      compactAtNarrow
+      rows={empty ? [] : transactionRows}
+      state={state}
+      columns={[
+        { id: 'name', header: 'Type', cell: (row) => row.name, sortValue: (row) => row.name },
+        {
+          id: 'amount',
+          header: 'Amount',
+          cell: (row) => <Money value={{ minorUnits: row.amount, currency: 'USD' }} />,
+        },
+      ]}
+      rowKey={(row) => row.id}
+      filterText="Filter transactions"
+      filterValue={(row) => row.name}
+      caption="Transactions"
+    />
+  );
+}
+export const NarrowTableReady = { render: () => <NarrowTable /> };
+export const NarrowTableEmpty = { render: () => <NarrowTable empty /> };
+export const NarrowTableLoading = { render: () => <NarrowTable state="loading" /> };
+export const NarrowTableError = { render: () => <NarrowTable state="error" /> };
+export const NarrowTableOffline = { render: () => <NarrowTable state="offline" /> };
