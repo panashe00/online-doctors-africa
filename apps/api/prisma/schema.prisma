@@ -189,3 +189,134 @@ model VerificationNotification {
   @@index([userId, createdAt])
   @@map("verification_notifications")
 }
+
+enum LedgerCurrency {
+  USD
+  ZWG
+}
+
+enum LedgerAccountType {
+  patient_wallet
+  provider_pending
+  provider_available
+  platform_revenue
+  gateway_clearing
+  platform_adjustment
+  platform_deferred
+}
+
+enum LedgerHoldStatus {
+  active
+  captured
+  released
+}
+
+enum LedgerEarningStatus {
+  pending
+  finalized
+  cancelled
+}
+
+model LedgerAccount {
+  id        String            @id @default(uuid()) @db.Uuid
+  ownerKey  String
+  type      LedgerAccountType
+  currency  LedgerCurrency
+  balance   BigInt            @default(0)
+  lines     LedgerLine[]
+  createdAt DateTime          @default(now())
+
+  @@unique([ownerKey, type, currency])
+  @@unique([id, currency])
+  @@map("ledger_accounts")
+}
+
+model JournalEntry {
+  id        String         @id @default(uuid()) @db.Uuid
+  kind      String
+  currency  LedgerCurrency
+  reference String
+  createdTx BigInt         @default(dbgenerated("txid_current()"))
+  createdAt DateTime       @default(now())
+  lines     LedgerLine[]
+
+  @@unique([id, currency])
+  @@index([createdAt, id])
+  @@map("journal_entries")
+}
+
+model LedgerLine {
+  id        String         @id @default(uuid()) @db.Uuid
+  journalId String         @db.Uuid
+  accountId String         @db.Uuid
+  currency  LedgerCurrency
+  amount    BigInt
+  journal   JournalEntry   @relation(fields: [journalId, currency], references: [id, currency])
+  account   LedgerAccount  @relation(fields: [accountId, currency], references: [id, currency])
+
+  @@index([accountId, journalId])
+  @@index([journalId])
+  @@map("ledger_lines")
+}
+
+model LedgerHold {
+  id         String           @id @default(uuid()) @db.Uuid
+  patientId  String           @db.Uuid
+  providerId String           @db.Uuid
+  currency   LedgerCurrency
+  amount     BigInt
+  remaining  BigInt
+  status     LedgerHoldStatus @default(active)
+  reference  String
+  createdAt  DateTime         @default(now())
+
+  @@index([patientId, currency, status])
+  @@map("holds")
+}
+
+model LedgerEarning {
+  id         String              @id @default(uuid()) @db.Uuid
+  holdId     String              @db.Uuid
+  providerId String              @db.Uuid
+  patientId  String              @db.Uuid
+  currency   LedgerCurrency
+  gross      BigInt
+  commission BigInt
+  commissionBps Int?
+  status     LedgerEarningStatus @default(pending)
+  createdAt  DateTime            @default(now())
+
+  @@index([providerId, currency, status])
+  @@index([holdId])
+  @@map("ledger_earnings")
+}
+
+model LedgerIdempotencyKey {
+  actor       String
+  key         String
+  fingerprint String
+  response    Json
+  createdAt   DateTime @default(now())
+
+  @@id([actor, key])
+  @@map("idempotency_keys")
+}
+
+model CommissionPolicyRecord {
+  id          String @id
+  basisPoints Int
+
+  @@map("commission_policies")
+}
+
+model LedgerAudit {
+  id        String   @id @default(uuid()) @db.Uuid
+  actor     String
+  operation String
+  reference String
+  reason    String?
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("ledger_audit")
+}
