@@ -6,6 +6,8 @@ import {
   DashboardLayout,
   DataTable,
   ReviewQueue,
+  StatusBadge,
+  defineStatuses,
   TasksWidget,
   defineWidgets,
 } from '..';
@@ -50,16 +52,21 @@ export const Shell = {
     </AppShell>
   ),
 };
+const reviewStatuses = defineStatuses({
+  pending: { label: 'Pending', description: 'Awaiting review', tone: 'pending', icon: 'clock' },
+  held: { label: 'Held', description: 'More information required', tone: 'held', icon: 'alert' },
+});
 export const ReviewLayout = {
   render: function ReviewStory() {
     const [selected, setSelected] = useState('1');
     return (
       <ReviewQueue
         items={[
-          { id: '1', label: 'Request 1042', status: 'Pending' },
-          { id: '2', label: 'Request 1043', status: 'Held' },
+          { id: '1', label: 'Request 1042', status: 'pending', subtitle: 'Submitted today' },
+          { id: '2', label: 'Request 1043', status: 'held' },
         ]}
         selected={selected}
+        renderStatus={(status) => <StatusBadge definitions={reviewStatuses} status={status} />}
         onSelect={setSelected}
         detailLabel="Request details"
         detail={<p>Request {selected}</p>}
@@ -91,7 +98,7 @@ export const TableLayout = {
   ),
 };
 
-import { ServiceRailQueue, StatusBadge } from '..';
+import { ServiceRailQueue } from '..';
 import { consultationStatuses } from './fixtures';
 export const ServiceRail = {
   render: function RailStory() {
@@ -121,4 +128,40 @@ export const ServiceRail = {
       />
     );
   },
+};
+
+export const ReviewListOnNarrow = {
+  render: () => (
+    <ReviewQueue
+      narrow="list"
+      items={[{ id: '1', label: 'Request 1042', status: 'pending', subtitle: 'Submitted today' }]}
+      onSelect={() => {}}
+      renderStatus={(status) => <StatusBadge definitions={reviewStatuses} status={status} />}
+      detailLabel="Request details"
+      detail={<p>Select a request to review.</p>}
+    />
+  ),
+};
+export const ReviewDetailOnNarrow = {
+  render: () => (
+    <ReviewQueue
+      narrow="detail"
+      selected="1"
+      items={[{ id: '1', label: 'Request 1042', status: 'pending' }]}
+      onSelect={() => {}}
+      renderStatus={(status) => <StatusBadge definitions={reviewStatuses} status={status} />}
+      detailLabel="Request details"
+      detail={<p>Request 1042</p>}
+    />
+  ),
+};
+export const ReviewQueueEmpty = {
+  render: () => (
+    <ReviewQueue
+      items={[]}
+      onSelect={() => {}}
+      detailLabel="Request details"
+      detail={<p>Select a request to review.</p>}
+    />
+  ),
 };

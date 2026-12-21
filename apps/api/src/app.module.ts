@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { ConfigModule } from './config/config.module';
 import { HealthModule } from './health/health.module';
 import { IdentityModule } from './identity/identity.module';
+import { VerificationModule } from './verification/verification.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
 
@@ -41,6 +42,7 @@ import { RedisModule } from './redis/redis.module';
     RedisModule,
     HealthModule,
     IdentityModule,
+    VerificationModule,
   ],
 })
 export class AppModule {}

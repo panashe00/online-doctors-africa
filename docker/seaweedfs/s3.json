@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "oda-local",
+      "credentials": [{ "accessKey": "local", "secretKey": "local" }],
+      "actions": ["Admin", "Read", "Write", "List"]
+    }
+  ]
+}

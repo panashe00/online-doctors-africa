@@ -359,7 +359,12 @@ export function SensitiveField({
         <p className="text-sm text-text-muted">{label}</p>
         <p>{revealed ? value : t.sensitive}</p>
       </div>
-      <Button variant="secondary" disabled={busy} onClick={() => void toggle()}>
+      <Button
+        variant="secondary"
+        aria-label={`${revealed ? t.hide : t.reveal} ${label}`}
+        disabled={busy}
+        onClick={() => void toggle()}
+      >
         {revealed ? <EyeOff aria-hidden size={16} /> : <Eye aria-hidden size={16} />}
         {revealed ? t.hide : t.reveal}
       </Button>
@@ -439,8 +444,12 @@ export function FileUpload({
   maxBytes,
   acceptedTypes,
   onUpload,
+  onBusyChange,
+  disabled = false,
 }: {
   label: string;
+  onBusyChange?: (busy: boolean) => void;
+  disabled?: boolean;
   maxBytes: number;
   acceptedTypes: readonly string[];
   onUpload: (file: File, progress: (percent: number) => void) => Promise<void>;
@@ -453,6 +462,7 @@ export function FileUpload({
   const [error, setError] = React.useState('');
   async function upload(selected: File) {
     setState('uploading');
+    onBusyChange?.(true);
     setProgress(0);
     setError('');
     try {
@@ -462,6 +472,8 @@ export function FileUpload({
     } catch {
       setState('error');
       setError(t.uploadFailed);
+    } finally {
+      onBusyChange?.(false);
     }
   }
   function select(selected?: File) {
@@ -491,7 +503,7 @@ export function FileUpload({
         id={id}
         type="file"
         accept={acceptedTypes.join(',')}
-        disabled={state === 'uploading'}
+        disabled={disabled || state === 'uploading'}
         onChange={(e) => {
           select(e.target.files?.[0]);
           e.target.value = '';
@@ -515,7 +527,7 @@ export function FileUpload({
         )}
       </div>
       {state === 'error' && file && (
-        <Button variant="secondary" onClick={() => void upload(file)}>
+        <Button variant="secondary" disabled={disabled} onClick={() => void upload(file)}>
           {t.retry}
         </Button>
       )}
@@ -600,8 +612,10 @@ export function ReviewQueueList({
   items,
   selected,
   onSelect,
+  renderStatus,
 }: {
-  items: readonly { id: string; label: string; status: string }[];
+  items: readonly { id: string; label: string; status: string; subtitle?: string }[];
+  renderStatus?: (status: string) => React.ReactNode;
   selected?: string;
   onSelect: (id: string) => void;
 }) {
@@ -616,8 +630,17 @@ export function ReviewQueueList({
             aria-pressed={selected === item.id}
             onClick={() => onSelect(item.id)}
           >
-            <span>{item.label}</span>
-            <span className="text-sm text-text-muted">{item.status}</span>
+            <span className="text-left">
+              {item.label}
+              {item.subtitle && (
+                <span className="block text-sm font-normal text-text-muted">{item.subtitle}</span>
+              )}
+            </span>
+            {renderStatus ? (
+              renderStatus(item.status)
+            ) : (
+              <span className="text-sm text-text-muted">{item.status}</span>
+            )}
           </Button>
         </li>
       ))}

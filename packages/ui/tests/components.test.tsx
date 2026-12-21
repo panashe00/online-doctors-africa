@@ -20,10 +20,10 @@ describe('ODA interactions', () => {
     const user = userEvent.setup();
     render(<SensitiveField label="Identifier" value="ODA-1042" onReveal={reveal} />);
     expect(screen.queryByText('ODA-1042')).toBeNull();
-    await user.click(screen.getByRole('button', { name: 'Reveal' }));
+    await user.click(screen.getByRole('button', { name: 'Reveal Identifier' }));
     expect(reveal).toHaveBeenCalledOnce();
     expect(screen.getByText('ODA-1042')).toBeTruthy();
-    await user.click(screen.getByRole('button', { name: 'Hide' }));
+    await user.click(screen.getByRole('button', { name: 'Hide Identifier' }));
     expect(screen.queryByText('ODA-1042')).toBeNull();
   });
   it('requires confirmation and displays the amount and consequence', async () => {
@@ -129,7 +129,7 @@ it('keeps sensitive data masked if the audit hook fails', async () => {
       }}
     />
   );
-  await user.click(screen.getByRole('button', { name: 'Reveal' }));
+  await user.click(screen.getByRole('button', { name: 'Reveal Identifier' }));
   expect(await screen.findByRole('alert')).toBeTruthy();
   expect(screen.queryByText('ODA-1042')).toBeNull();
 });
