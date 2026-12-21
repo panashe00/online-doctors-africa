@@ -388,6 +388,102 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/ledger/wallet': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['LedgerController_wallet'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ledger/earnings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['LedgerController_earnings'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ledger/explorer': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['LedgerController_explorer'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ledger/journals/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['LedgerController_journal'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ledger/adjustments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['LedgerController_adjust'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ledger/internal-funding': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['LedgerController_fund'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -526,6 +622,65 @@ export interface components {
     PermissionsDto: {
       canPrescribe: boolean;
       canRequestLabs: boolean;
+    };
+    BalanceDto: {
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      available: string;
+      held: string;
+      pending: string;
+    };
+    LedgerHistoryDto: {
+      reference: string;
+      kind: string;
+      createdAt: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      minorUnits: string;
+      commissionMinorUnits?: string;
+      grossMinorUnits?: string;
+    };
+    WalletViewDto: {
+      balances: components['schemas']['BalanceDto'][];
+      history: components['schemas']['LedgerHistoryDto'][];
+    };
+    LedgerExplorerDto: {
+      items: components['schemas']['LedgerHistoryDto'][];
+    };
+    JournalLineDto: {
+      accountType: string;
+      minorUnits: string;
+    };
+    JournalDetailDto: {
+      reference: string;
+      kind: string;
+      createdAt: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      minorUnits: string;
+      commissionMinorUnits?: string;
+      grossMinorUnits?: string;
+      lines: components['schemas']['JournalLineDto'][];
+      reason?: string;
+    };
+    AdjustmentDto: {
+      ownerId: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      minorUnits: string;
+      reason: string;
+      /** @enum {string} */
+      direction: 'credit' | 'debit';
+    };
+    LedgerResultDto: {
+      reference: string;
+    };
+    LedgerWriteDto: {
+      ownerId: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      minorUnits: string;
+      reason: string;
     };
   };
   responses: never;
@@ -1074,6 +1229,134 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['SubmissionDto'];
+        };
+      };
+    };
+  };
+  LedgerController_wallet: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WalletViewDto'];
+        };
+      };
+    };
+  };
+  LedgerController_earnings: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WalletViewDto'];
+        };
+      };
+    };
+  };
+  LedgerController_explorer: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerExplorerDto'];
+        };
+      };
+    };
+  };
+  LedgerController_journal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['JournalDetailDto'];
+        };
+      };
+    };
+  };
+  LedgerController_adjust: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AdjustmentDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerResultDto'];
+        };
+      };
+    };
+  };
+  LedgerController_fund: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LedgerWriteDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['LedgerResultDto'];
         };
       };
     };

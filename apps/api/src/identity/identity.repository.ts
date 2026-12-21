@@ -10,6 +10,13 @@ export type RoleContext = { role: Role; entityId: string | null };
 export class IdentityRepository {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
 
+  hasPatientRole(userId: string) {
+    return this.db.userRole.findFirst({
+      where: { userId, role: Role.patient, status: 'active' },
+      select: { id: true },
+    });
+  }
+
   createChallenge(data: {
     id: string;
     identifier: string;
