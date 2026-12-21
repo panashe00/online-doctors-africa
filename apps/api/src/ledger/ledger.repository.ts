@@ -17,10 +17,7 @@ export class LedgerStore {
       const account = await this.account(value);
       await this.db
         .$queryRaw`SELECT id FROM ledger_accounts WHERE id = ${account.id}::uuid FOR UPDATE`;
-      accounts.set(
-        key,
-        await this.db.ledgerAccount.findUniqueOrThrow({ where: { id: account.id } })
-      );
+      accounts.set(key, await this.accountWithBalance(account.id));
     }
     return (key: AccountKey) => {
       const account = accounts.get(keyOf(key));
@@ -28,16 +25,34 @@ export class LedgerStore {
       return account;
     };
   }
-  account(key: AccountKey) {
-    return this.db.ledgerAccount.upsert({
+  async account(key: AccountKey) {
+    // Prisma's empty-update upsert can race on a newly created account.
+    await this.db.$executeRaw`
+      INSERT INTO ledger_accounts (id, "ownerKey", type, currency)
+      VALUES (gen_random_uuid(), ${key.ownerKey}, ${key.type}::"LedgerAccountType", ${key.currency}::"LedgerCurrency")
+      ON CONFLICT ("ownerKey", type, currency) DO NOTHING
+    `;
+    const account = await this.db.ledgerAccount.findUniqueOrThrow({
       where: { ownerKey_type_currency: key },
-      create: key,
-      update: {},
     });
+    return this.accountWithBalance(account.id);
   }
-  accounts(ownerKeys: string[], types: LedgerAccountType[]) {
-    return this.db.ledgerAccount.findMany({
+  private async accountWithBalance(id: string) {
+    const account = await this.db.ledgerAccount.findUniqueOrThrow({
+      where: { id },
+      include: { projection: true },
+    });
+    if (!account.projection) throw new Error('Missing account balance projection');
+    return { ...account, balance: account.projection.balance };
+  }
+  async accounts(ownerKeys: string[], types: LedgerAccountType[]) {
+    const accounts = await this.db.ledgerAccount.findMany({
       where: { ownerKey: { in: ownerKeys }, type: { in: types } },
+      include: { projection: true },
+    });
+    return accounts.map((account) => {
+      if (!account.projection) throw new Error('Missing account balance projection');
+      return { ...account, balance: account.projection.balance };
     });
   }
   history(accountIds: string[]) {
@@ -107,8 +122,8 @@ export class LedgerStore {
       })),
     });
     for (const line of lines) {
-      await this.db.ledgerAccount.update({
-        where: { id: line.accountId },
+      await this.db.accountBalance.update({
+        where: { accountId: line.accountId },
         data: { balance: { increment: line.amount } },
       });
     }
@@ -157,9 +172,10 @@ export class LedgerRepository {
   }
   async reconcile() {
     return this.db.$queryRaw<{ id: string; balance: bigint; posted: bigint }[]>`
-      SELECT a.id, a.balance, coalesce(sum(l.amount), 0)::bigint AS posted
-      FROM ledger_accounts a LEFT JOIN ledger_lines l ON l."accountId" = a.id
-      GROUP BY a.id HAVING a.balance <> coalesce(sum(l.amount), 0)
+      SELECT a.id, b.balance, coalesce(sum(l.amount), 0)::bigint AS posted
+      FROM ledger_accounts a JOIN account_balances b ON b."accountId" = a.id
+      LEFT JOIN ledger_lines l ON l."accountId" = a.id
+      GROUP BY a.id, b.balance HAVING b.balance <> coalesce(sum(l.amount), 0)
     `;
   }
 }

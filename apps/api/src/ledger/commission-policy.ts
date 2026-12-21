@@ -9,4 +9,21 @@ export function calculate(gross: bigint, basisPoints: number): bigint {
 export class FlatCommissionPolicy implements CommissionPolicy {
   calculate = calculate;
 }
-export const COMMISSION_POLICY = Symbol('COMMISSION_POLICY');
+
+export interface ProviderCommissionPolicy extends CommissionPolicy {
+  readonly providerTypeId: string;
+}
+export const COMMISSION_POLICIES = Symbol('COMMISSION_POLICIES');
+export class CommissionRegistry {
+  private readonly overrides: Map<string, ProviderCommissionPolicy>;
+  constructor(
+    private readonly fallback: CommissionPolicy,
+    policies: readonly ProviderCommissionPolicy[]
+  ) {
+    this.overrides = new Map(policies.map((policy) => [policy.providerTypeId, policy]));
+    if (this.overrides.size !== policies.length) throw new Error('Duplicate commission policy');
+  }
+  forType(type: string): CommissionPolicy {
+    return this.overrides.get(type) ?? this.fallback;
+  }
+}

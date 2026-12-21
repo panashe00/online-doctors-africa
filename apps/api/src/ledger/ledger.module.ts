@@ -3,7 +3,12 @@ import { Role } from '@prisma/client';
 import { PERMISSION_RULES, type PermissionRule } from '../identity/permissions';
 import { IdentityModule } from '../identity/identity.module';
 import { VerificationModule } from '../verification/verification.module';
-import { COMMISSION_POLICY, FlatCommissionPolicy } from './commission-policy';
+import {
+  COMMISSION_POLICIES,
+  CommissionRegistry,
+  FlatCommissionPolicy,
+  type ProviderCommissionPolicy,
+} from './commission-policy';
 import { LedgerController } from './ledger.controller';
 import { LedgerRepository } from './ledger.repository';
 import { LedgerService } from './ledger.service';
@@ -35,7 +40,13 @@ import {
     LedgerRepository,
     LedgerService,
     FlatCommissionPolicy,
-    { provide: COMMISSION_POLICY, useExisting: FlatCommissionPolicy },
+    { provide: COMMISSION_POLICIES, useValue: [] },
+    {
+      provide: CommissionRegistry,
+      inject: [FlatCommissionPolicy, COMMISSION_POLICIES],
+      useFactory: (fallback: FlatCommissionPolicy, policies: ProviderCommissionPolicy[]) =>
+        new CommissionRegistry(fallback, policies),
+    },
     TopUpRule,
     TransferRule,
     CaptureRule,

@@ -2,6 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
+import fc from 'fast-check';
 import { createApp } from '../src/main';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { LedgerService } from '../src/ledger/ledger.service';
@@ -272,5 +273,80 @@ describe('ledger (integration)', () => {
         });
       })
     ).rejects.toThrow();
+  });
+  it('replays equivalent requests regardless of object property order', async () => {
+    const { patient, ledger } = await fixture();
+    const key = command();
+    const first = await ledger.topUp(
+      key,
+      patient.id,
+      { currency: 'USD', amount: 100n },
+      'Test funding'
+    );
+    const replay = await ledger.topUp(
+      key,
+      patient.id,
+      { amount: 100n, currency: 'USD' },
+      'Test funding'
+    );
+    expect(replay).toEqual(first);
+  });
+  it('creates a new wallet safely under simultaneous funding', async () => {
+    const { patient, ledger } = await fixture();
+    await Promise.all(
+      Array.from({ length: 8 }, () =>
+        ledger.topUp(command(), patient.id, { currency: 'USD', amount: 100n }, 'Test funding')
+      )
+    );
+    expect((await ledger.view([patient.id], false)).balances[0].available).toBe('800');
+  });
+
+  it('reports a cached balance discrepancy during reconciliation', async () => {
+    const { patient, ledger } = await fixture();
+    await ledger.topUp(command(), patient.id, { currency: 'USD', amount: 100n }, 'Test funding');
+    const account = await db.ledgerAccount.findFirstOrThrow({ where: { ownerKey: patient.id } });
+    await db.accountBalance.update({
+      where: { accountId: account.id },
+      data: { balance: { increment: 1n } },
+    });
+    try {
+      expect(await ledger.reconcile()).toContainEqual({
+        id: account.id,
+        balance: 101n,
+        posted: 100n,
+      });
+    } finally {
+      await db.accountBalance.update({
+        where: { accountId: account.id },
+        data: { balance: { decrement: 1n } },
+      });
+    }
+  });
+  it('preserves balances when arbitrary funding requests are replayed', async () => {
+    const ledger = app.get(LedgerService);
+    await fc.assert(
+      fc.asyncProperty(fc.bigInt({ min: 1n, max: 1000000n }), async (amount) => {
+        const patient = await principal(Role.patient);
+        const key = command();
+        const value = { currency: 'USD' as const, amount };
+        const first = await ledger.topUp(key, patient.id, value, 'Property funding');
+        const again = await ledger.topUp(key, patient.id, value, 'Property funding');
+        expect(again).toEqual(first);
+        expect((await ledger.view([patient.id], false)).balances[0].available).toBe(
+          amount.toString()
+        );
+        expect(await db.ledgerLine.count({ where: { journalId: first.reference } })).toBe(2);
+      }),
+      { numRuns: 8 }
+    );
+  });
+  it('rejects updates to ledger account records even when the value is unchanged', async () => {
+    const { patient, ledger } = await fixture();
+    await ledger.topUp(command(), patient.id, { currency: 'USD', amount: 100n }, 'Test funding');
+    const account = await db.ledgerAccount.findFirstOrThrow({ where: { ownerKey: patient.id } });
+    await expect(
+      db.ledgerAccount.update({ where: { id: account.id }, data: { ownerKey: account.ownerKey } })
+    ).rejects.toThrow();
+    await expect(db.ledgerAccount.delete({ where: { id: account.id } })).rejects.toThrow();
   });
 });

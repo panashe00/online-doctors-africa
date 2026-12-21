@@ -1,7 +1,6 @@
 import {
   BadRequestException,
   ConflictException,
-  Inject,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
@@ -9,7 +8,7 @@ import { type LedgerCurrency } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { IdentityService } from '../identity/identity.service';
 import { VerificationService } from '../verification/verification.service';
-import { COMMISSION_POLICY, type CommissionPolicy } from './commission-policy';
+import { CommissionRegistry } from './commission-policy';
 import { capture, release } from './hold';
 import { type AccountKey, LedgerRepository, type LedgerStore } from './ledger.repository';
 import { PostingRegistry, validatePosting, type PostingContext } from './posting-rule';
@@ -43,7 +42,7 @@ export class LedgerService {
   constructor(
     private readonly repo: LedgerRepository,
     private readonly rules: PostingRegistry,
-    @Inject(COMMISSION_POLICY) private readonly commission: CommissionPolicy,
+    private readonly commission: CommissionRegistry,
     private readonly verification: VerificationService,
     private readonly identity: IdentityService
   ) {}
@@ -59,9 +58,12 @@ export class LedgerService {
       throw new BadRequestException('A valid idempotency key is required');
     const fingerprint = createHash('sha256')
       .update(
-        JSON.stringify([operation, input], (_, v: unknown) =>
-          typeof v === 'bigint' ? v.toString() : v
-        )
+        JSON.stringify([operation, input], (_, v: unknown) => {
+          if (typeof v === 'bigint') return v.toString();
+          if (v && typeof v === 'object' && !Array.isArray(v))
+            return Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b)));
+          return v;
+        })
       )
       .digest('hex');
     return this.repo.write(command.actor, command.key, fingerprint, operation, reason, fn);
@@ -196,7 +198,7 @@ export class LedgerService {
         d = locked(deferred);
       await store.db.ledgerHold.update({ where: { id: holdId }, data: next });
       const basisPoints = await store.policy(type);
-      const fee = this.commission.calculate(amount, basisPoints);
+      const fee = this.commission.forType(type).calculate(amount, basisPoints);
       const earning = await store.db.ledgerEarning.create({
         data: {
           holdId,

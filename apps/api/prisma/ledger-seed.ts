@@ -37,8 +37,8 @@ export async function seedLedger(db: PrismaClient, patientId: string, providerUs
         })),
       });
       for (const line of lines)
-        await tx.ledgerAccount.update({
-          where: { id: line.id },
+        await tx.accountBalance.update({
+          where: { accountId: line.id },
           data: { balance: { increment: line.amount } },
         });
     }

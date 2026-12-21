@@ -222,13 +222,20 @@ model LedgerAccount {
   ownerKey  String
   type      LedgerAccountType
   currency  LedgerCurrency
-  balance   BigInt            @default(0)
+  projection AccountBalance?
   lines     LedgerLine[]
   createdAt DateTime          @default(now())
 
   @@unique([ownerKey, type, currency])
   @@unique([id, currency])
   @@map("ledger_accounts")
+}
+
+model AccountBalance {
+  accountId String @id @db.Uuid
+  balance BigInt @default(0)
+  account LedgerAccount @relation(fields: [accountId], references: [id])
+  @@map("account_balances")
 }
 
 model JournalEntry {
