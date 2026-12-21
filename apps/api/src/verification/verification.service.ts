@@ -49,6 +49,9 @@ export class VerificationService {
   async providerType(id: string) {
     return this.repo.read(async (store) => (await store.providerProfile(id))?.providerTypeId);
   }
+  async providerOwnerId(id: string) {
+    return this.repo.read(async (store) => (await store.providerProfile(id))?.userId);
+  }
   async profileIds(userId: string) {
     return this.repo.read(async (store) => (await store.profilesForUser(userId)).map((p) => p.id));
   }

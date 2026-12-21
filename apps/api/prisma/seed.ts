@@ -17,7 +17,12 @@ async function main(): Promise<void> {
     await addDemoRole(db, user.id, Role.patient);
     await addDemoRole(db, user.id, role, role === Role.entity_admin ? demoEntityId : null);
   }
-  await seedLedger(db, users.get(Role.patient)!, users.get(Role.doctor_allied_health)!);
+  await seedLedger(
+    db,
+    users.get(Role.patient)!,
+    users.get(Role.doctor_allied_health)!,
+    demoEntityId
+  );
 }
 
 main()

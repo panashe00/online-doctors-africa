@@ -17,22 +17,26 @@ import { currencies } from './ledger.dto';
 export type Command = { actor: string; key: string };
 type Amount = { currency: LedgerCurrency; amount: bigint };
 const wallet = (ownerKey: string, currency: LedgerCurrency): AccountKey => ({
-  ownerKey,
+  ownerType: 'user',
+  ownerId: ownerKey,
   currency,
   type: 'patient_wallet',
 });
 const pending = (ownerKey: string, currency: LedgerCurrency): AccountKey => ({
-  ownerKey,
+  ownerType: 'user',
+  ownerId: ownerKey,
   currency,
   type: 'provider_pending',
 });
 const available = (ownerKey: string, currency: LedgerCurrency): AccountKey => ({
-  ownerKey,
+  ownerType: 'user',
+  ownerId: ownerKey,
   currency,
   type: 'provider_available',
 });
 const system = (type: AccountKey['type'], currency: LedgerCurrency): AccountKey => ({
-  ownerKey: 'platform',
+  ownerType: 'platform',
+  ownerId: 'platform',
   type,
   currency,
 });
@@ -77,7 +81,7 @@ export class LedgerService {
     kind: string,
     reference: string,
     context: PostingContext,
-    accounts: { id: string; ownerKey: string; type: AccountKey['type']; balance: bigint }[]
+    accounts: { id: string; ownerId: string; type: AccountKey['type']; balance: bigint }[]
   ) {
     const lines = this.rules.get(kind).lines(context);
     validatePosting(context.currency, lines);
@@ -90,7 +94,7 @@ export class LedgerService {
       const next = account.balance + change;
       const held =
         account.type === 'patient_wallet'
-          ? await store.held(account.ownerKey, context.currency)
+          ? await store.held(account.ownerId, context.currency)
           : 0n;
       if (!['gateway_clearing', 'platform_adjustment'].includes(account.type) && next < held)
         throw new ConflictException('Insufficient available funds');
@@ -98,6 +102,13 @@ export class LedgerService {
         throw new BadRequestException('Balance exceeds database range');
     }
     return store.post(kind, context.currency, reference, lines);
+  }
+  async revealAdjustmentRecipient(command: Command, ownerId: string) {
+    return this.write(command, 'recipient_reveal', { ownerId }, undefined, async () => {
+      if (!(await this.identity.isPatient(ownerId)))
+        throw new NotFoundException('Patient not found');
+      return { reference: ownerId };
+    });
   }
   async topUp(command: Command, ownerId: string, value: Amount, reason: string) {
     this.amount(value.amount, value.currency);
@@ -177,6 +188,8 @@ export class LedgerService {
   async captureHold(command: Command, holdId: string, amount: bigint) {
     const existing = await this.repo.read((store) => store.hold(holdId));
     if (!existing) throw new NotFoundException('Hold not found');
+    const ownerId = await this.verification.providerOwnerId(existing.providerId);
+    if (!ownerId) throw new NotFoundException('Provider not found');
     const type = await this.verification.providerType(existing.providerId);
     if (!type) throw new NotFoundException('Provider not found');
     return this.write(command, 'capture', { holdId, amount }, undefined, async (store) => {
@@ -190,7 +203,7 @@ export class LedgerService {
         throw new ConflictException('Invalid hold capture');
       }
       const from = wallet(hold.patientId, hold.currency),
-        to = pending(hold.providerId, hold.currency);
+        to = pending(ownerId, hold.currency);
       const deferred = system('platform_deferred', hold.currency);
       const locked = await store.lockAccounts([from, to, deferred]);
       const a = locked(from),
@@ -241,8 +254,10 @@ export class LedgerService {
       const earning = await store.lockEarning(earningId);
       if (!earning) throw new NotFoundException('Earning not found');
       if (earning.status !== 'pending') throw new ConflictException('Earning is not pending');
-      const from = pending(earning.providerId, earning.currency),
-        to = available(earning.providerId, earning.currency);
+      const ownerId = await this.verification.providerOwnerId(earning.providerId);
+      if (!ownerId) throw new NotFoundException('Provider not found');
+      const from = pending(ownerId, earning.currency),
+        to = available(ownerId, earning.currency);
       const revenue = system('platform_revenue', earning.currency);
       const deferred = system('platform_deferred', earning.currency);
       const locked = await store.lockAccounts([from, to, revenue, deferred]);
@@ -277,7 +292,9 @@ export class LedgerService {
       const earning = await store.lockEarning(earningId);
       if (!earning) throw new NotFoundException('Earning not found');
       if (earning.status !== 'pending') throw new ConflictException('Earning is not pending');
-      const from = pending(earning.providerId, earning.currency),
+      const ownerId = await this.verification.providerOwnerId(earning.providerId);
+      if (!ownerId) throw new NotFoundException('Provider not found');
+      const from = pending(ownerId, earning.currency),
         to = wallet(earning.patientId, earning.currency);
       const deferred = system('platform_deferred', earning.currency);
       const locked = await store.lockAccounts([from, to, deferred]);
@@ -342,11 +359,16 @@ export class LedgerService {
       }
     );
   }
-  async view(ownerIds: string[], provider: boolean) {
+  async view(ownerId: string, scope: 'patient' | 'provider' | 'entity') {
     return this.repo.read(async (store) => {
       const accounts = await store.accounts(
-        ownerIds,
-        provider ? ['provider_pending', 'provider_available'] : ['patient_wallet']
+        scope === 'entity' ? 'entity' : 'user',
+        ownerId,
+        scope === 'entity'
+          ? ['entity_pending', 'entity_available']
+          : scope === 'provider'
+            ? ['provider_pending', 'provider_available']
+            : ['patient_wallet']
       );
       const balances = [];
       for (const currency of currencies) {
@@ -354,15 +376,17 @@ export class LedgerService {
         const balance = (type: AccountKey['type']) =>
           matching.filter((a) => a.type === type).reduce((n, a) => n + a.balance, 0n);
         let held = 0n;
-        if (!provider) for (const id of ownerIds) held += await store.held(id, currency);
+        if (scope === 'patient') held = await store.held(ownerId, currency);
         balances.push({
           currency,
-          available: (provider
-            ? balance('provider_available')
-            : balance('patient_wallet') - held
+          available: (scope === 'entity'
+            ? balance('entity_available')
+            : scope === 'provider'
+              ? balance('provider_available')
+              : balance('patient_wallet') - held
           ).toString(),
           held: held.toString(),
-          pending: balance('provider_pending').toString(),
+          pending: balance(scope === 'entity' ? 'entity_pending' : 'provider_pending').toString(),
         });
       }
       const lines = await store.history(accounts.map((a) => a.id));
@@ -371,18 +395,35 @@ export class LedgerService {
           .filter((l) => ['capture', 'finalize', 'cancel'].includes(l.journal.kind))
           .map((l) => l.journal.reference)
       );
+      // A journal may move funds between two accounts in the same wallet.
+      // Show one history item per journal, using the amount moved for internal transfers.
+      const journals = new Map<
+        string,
+        { line: (typeof lines)[number]; net: bigint; credits: bigint }
+      >();
+      for (const line of lines) {
+        const previous = journals.get(line.journal.id);
+        journals.set(line.journal.id, {
+          line,
+          net: (previous?.net ?? 0n) + line.amount,
+          credits: (previous?.credits ?? 0n) + (line.amount > 0n ? line.amount : 0n),
+        });
+      }
       return {
         balances,
-        history: lines.map((l) => {
-          const earning = earnings.find((e) => e.id === l.journal.reference);
+        history: [...journals.values()].map(({ line: l, net, credits }) => {
+          const earning = ['capture', 'finalize', 'cancel'].includes(l.journal.kind)
+            ? earnings.find((e) => e.id === l.journal.reference)
+            : undefined;
           return {
             reference: l.journal.id,
             kind: l.journal.kind,
             createdAt: l.journal.createdAt.toISOString(),
             currency: l.currency,
-            minorUnits: l.amount.toString(),
+            minorUnits: (net === 0n ? credits : net).toString(),
             ...(earning
               ? {
+                  status: earning.status,
                   commissionMinorUnits: earning.commission.toString(),
                   grossMinorUnits: earning.gross.toString(),
                 }

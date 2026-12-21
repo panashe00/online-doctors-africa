@@ -1,6 +1,11 @@
 import { PrismaClient, type LedgerAccountType, type LedgerCurrency } from '@prisma/client';
 
-export async function seedLedger(db: PrismaClient, patientId: string, providerUserId: string) {
+export async function seedLedger(
+  db: PrismaClient,
+  patientId: string,
+  providerUserId: string,
+  entityId: string
+) {
   await db.commissionPolicyRecord.upsert({
     where: { id: 'default' },
     create: { id: 'default', basisPoints: 1000 },
@@ -12,13 +17,18 @@ export async function seedLedger(db: PrismaClient, patientId: string, providerUs
     update: {},
   });
   await db.$transaction(async (tx) => {
-    async function account(ownerKey: string, type: LedgerAccountType, currency: LedgerCurrency) {
-      const key = { ownerKey, type, currency };
-      return tx.ledgerAccount.upsert({
-        where: { ownerKey_type_currency: key },
-        create: key,
-        update: {},
-      });
+    async function account(ownerId: string, type: LedgerAccountType, currency: LedgerCurrency) {
+      const ownerType =
+        ownerId === 'platform'
+          ? 'platform'
+          : type === 'entity_pending' || type === 'entity_available'
+            ? 'entity'
+            : 'user';
+      const key = { ownerType, ownerId, type, currency } as const;
+      return (
+        (await tx.ledgerAccount.findUnique({ where: { ownerType_ownerId_type_currency: key } })) ??
+        tx.ledgerAccount.create({ data: key })
+      );
     }
     async function post(
       kind: string,
@@ -51,14 +61,21 @@ export async function seedLedger(db: PrismaClient, patientId: string, providerUs
       ]);
     }
     const clearing = await account('platform', 'gateway_clearing', 'USD');
-    const pending = await account(provider.id, 'provider_pending', 'USD');
-    const available = await account(provider.id, 'provider_available', 'USD');
+    const pending = await account(providerUserId, 'provider_pending', 'USD');
+    const available = await account(providerUserId, 'provider_available', 'USD');
     const revenue = await account('platform', 'platform_revenue', 'USD');
     const deferred = await account('platform', 'platform_deferred', 'USD');
     await post('top_up', 'demo-earnings-' + provider.id, 'USD', [
       { id: clearing.id, amount: -10000n },
       { id: available.id, amount: 9000n },
       { id: revenue.id, amount: 1000n },
+    ]);
+    const entityPending = await account(entityId, 'entity_pending', 'USD');
+    const entityAvailable = await account(entityId, 'entity_available', 'USD');
+    await post('top_up', 'demo-entity-earnings-' + entityId, 'USD', [
+      { id: clearing.id, amount: -5000n },
+      { id: entityPending.id, amount: 3000n },
+      { id: entityAvailable.id, amount: 2000n },
     ]);
     const reference = 'demo-hold-' + patientId;
     if (!(await tx.ledgerHold.findFirst({ where: { reference } }))) {

@@ -18,6 +18,9 @@ export class AdjustmentDto extends LedgerWriteDto {
   @ApiProperty({ enum: ['credit', 'debit'] }) @IsIn(['credit', 'debit']) direction!:
     'credit' | 'debit';
 }
+export class RecipientRevealDto {
+  @ApiProperty() @IsUUID() ownerId!: string;
+}
 export class LedgerResultDto {
   @ApiProperty() reference!: string;
 }
@@ -30,6 +33,8 @@ export class BalanceDto {
 export class LedgerHistoryDto {
   @ApiProperty() reference!: string;
   @ApiProperty() kind!: string;
+  @ApiPropertyOptional({ enum: ['pending', 'finalized', 'cancelled'] }) status?:
+    'pending' | 'finalized' | 'cancelled';
   @ApiProperty() createdAt!: string;
   @ApiProperty({ enum: currencies }) currency!: LedgerCurrency;
   @ApiProperty() minorUnits!: string;

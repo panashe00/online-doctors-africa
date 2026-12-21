@@ -1,9 +1,20 @@
 import { ConflictException, Injectable } from '@nestjs/common';
-import { Prisma, type LedgerAccountType, type LedgerCurrency } from '@prisma/client';
+import {
+  Prisma,
+  type LedgerAccountType,
+  type LedgerCurrency,
+  type LedgerOwnerType,
+} from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 
-export type AccountKey = { ownerKey: string; type: LedgerAccountType; currency: LedgerCurrency };
-const keyOf = (key: AccountKey) => JSON.stringify([key.ownerKey, key.type, key.currency]);
+export type AccountKey = {
+  ownerType: LedgerOwnerType;
+  ownerId: string;
+  type: LedgerAccountType;
+  currency: LedgerCurrency;
+};
+const keyOf = (key: AccountKey) =>
+  JSON.stringify([key.ownerType, key.ownerId, key.type, key.currency]);
 
 export class LedgerStore {
   constructor(readonly db: Prisma.TransactionClient) {}
@@ -28,12 +39,12 @@ export class LedgerStore {
   async account(key: AccountKey) {
     // Prisma's empty-update upsert can race on a newly created account.
     await this.db.$executeRaw`
-      INSERT INTO ledger_accounts (id, "ownerKey", type, currency)
-      VALUES (gen_random_uuid(), ${key.ownerKey}, ${key.type}::"LedgerAccountType", ${key.currency}::"LedgerCurrency")
-      ON CONFLICT ("ownerKey", type, currency) DO NOTHING
+      INSERT INTO ledger_accounts (id, owner_type, owner_id, type, currency)
+      VALUES (gen_random_uuid(), ${key.ownerType}::"LedgerOwnerType", ${key.ownerId}, ${key.type}::"LedgerAccountType", ${key.currency}::"LedgerCurrency")
+      ON CONFLICT (owner_type, owner_id, type, currency) DO NOTHING
     `;
     const account = await this.db.ledgerAccount.findUniqueOrThrow({
-      where: { ownerKey_type_currency: key },
+      where: { ownerType_ownerId_type_currency: key },
     });
     return this.accountWithBalance(account.id);
   }
@@ -45,9 +56,9 @@ export class LedgerStore {
     if (!account.projection) throw new Error('Missing account balance projection');
     return { ...account, balance: account.projection.balance };
   }
-  async accounts(ownerKeys: string[], types: LedgerAccountType[]) {
+  async accounts(ownerType: LedgerOwnerType, ownerId: string, types: LedgerAccountType[]) {
     const accounts = await this.db.ledgerAccount.findMany({
-      where: { ownerKey: { in: ownerKeys }, type: { in: types } },
+      where: { ownerType, ownerId, type: { in: types } },
       include: { projection: true },
     });
     return accounts.map((account) => {
@@ -55,13 +66,14 @@ export class LedgerStore {
       return { ...account, balance: account.projection.balance };
     });
   }
-  history(accountIds: string[]) {
-    return this.db.ledgerLine.findMany({
-      where: { accountId: { in: accountIds } },
-      include: { journal: true },
-      orderBy: [{ journal: { createdAt: 'desc' } }, { id: 'desc' }],
+  async history(accountIds: string[]) {
+    const journals = await this.db.journalEntry.findMany({
+      where: { lines: { some: { accountId: { in: accountIds } } } },
+      include: { lines: { where: { accountId: { in: accountIds } } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: 100,
     });
+    return journals.flatMap(({ lines, ...journal }) => lines.map((line) => ({ ...line, journal })));
   }
   journal(id: string) {
     return this.db.journalEntry.findUnique({

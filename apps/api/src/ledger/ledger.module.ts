@@ -30,12 +30,18 @@ import {
   providers: [
     {
       provide: PERMISSION_RULES,
-      useValue: ['ledger:read', 'ledger:adjust', 'ledger:fund'].map(
-        (permission): PermissionRule => ({
+      useValue: [
+        ...['ledger:read', 'ledger:adjust', 'ledger:fund'].map((permission): PermissionRule => ({
           permission,
           allows: (p) => p.role === Role.platform_admin,
-        })
-      ),
+        })),
+        ...['entity:earnings:view', 'entity:earnings:withdraw'].map(
+          (permission): PermissionRule => ({
+            permission,
+            allows: (p) => p.role === Role.entity_admin && !!p.entityId,
+          })
+        ),
+      ],
     },
     LedgerRepository,
     LedgerService,

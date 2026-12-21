@@ -13,13 +13,13 @@ import { ApiCreatedResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
 import { Role } from '@prisma/client';
 import { RequirePermission, Roles } from '../identity/permissions';
 import { OriginGuard, SessionAuthGuard, type AuthRequest } from '../identity/session-auth.guard';
-import { VerificationService } from '../verification/verification.service';
 import {
   AdjustmentDto,
   JournalDetailDto,
   LedgerExplorerDto,
   LedgerResultDto,
   LedgerWriteDto,
+  RecipientRevealDto,
   WalletViewDto,
 } from './ledger.dto';
 import { LedgerService } from './ledger.service';
@@ -28,23 +28,27 @@ import { LedgerService } from './ledger.service';
 @Controller('ledger')
 @UseGuards(SessionAuthGuard, OriginGuard)
 export class LedgerController {
-  constructor(
-    private readonly ledger: LedgerService,
-    private readonly verification: VerificationService
-  ) {}
+  constructor(private readonly ledger: LedgerService) {}
 
   @Get('wallet')
   @Roles(Role.patient)
   @ApiOkResponse({ type: WalletViewDto })
   wallet(@Req() req: AuthRequest) {
-    return this.ledger.view([req.principal!.userId], false);
+    return this.ledger.view(req.principal!.userId, 'patient');
   }
 
   @Get('earnings')
   @Roles(Role.doctor_allied_health, Role.nurse)
   @ApiOkResponse({ type: WalletViewDto })
   async earnings(@Req() req: AuthRequest) {
-    return this.ledger.view(await this.verification.profileIds(req.principal!.userId), true);
+    return this.ledger.view(req.principal!.userId, 'provider');
+  }
+
+  @Get('entity-earnings')
+  @RequirePermission('entity:earnings:view')
+  @ApiOkResponse({ type: WalletViewDto })
+  entityEarnings(@Req() req: AuthRequest) {
+    return this.ledger.view(req.principal!.entityId!, 'entity');
   }
 
   @Get('explorer')
@@ -59,6 +63,20 @@ export class LedgerController {
   @ApiOkResponse({ type: JournalDetailDto })
   journal(@Param('id', ParseUUIDPipe) id: string) {
     return this.ledger.journal(id);
+  }
+
+  @Post('adjustment-recipient-reveal')
+  @RequirePermission('ledger:adjust')
+  @ApiCreatedResponse({ type: LedgerResultDto })
+  revealRecipient(
+    @Req() req: AuthRequest,
+    @Headers('idempotency-key') key: string,
+    @Body() body: RecipientRevealDto
+  ) {
+    return this.ledger.revealAdjustmentRecipient(
+      { actor: req.principal!.userId, key },
+      body.ownerId
+    );
   }
 
   @Post('adjustments')

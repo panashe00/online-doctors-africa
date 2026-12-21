@@ -195,10 +195,18 @@ enum LedgerCurrency {
   ZWG
 }
 
+enum LedgerOwnerType {
+  user
+  entity
+  platform
+}
+
 enum LedgerAccountType {
   patient_wallet
   provider_pending
   provider_available
+  entity_pending
+  entity_available
   platform_revenue
   gateway_clearing
   platform_adjustment
@@ -219,14 +227,15 @@ enum LedgerEarningStatus {
 
 model LedgerAccount {
   id        String            @id @default(uuid()) @db.Uuid
-  ownerKey  String
+  ownerType LedgerOwnerType @map("owner_type")
+  ownerId   String @map("owner_id")
   type      LedgerAccountType
   currency  LedgerCurrency
   projection AccountBalance?
   lines     LedgerLine[]
   createdAt DateTime          @default(now())
 
-  @@unique([ownerKey, type, currency])
+  @@unique([ownerType, ownerId, type, currency])
   @@unique([id, currency])
   @@map("ledger_accounts")
 }
