@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { paths } from '@oda/contracts';
 import {
   BalanceWidget,
@@ -11,11 +11,15 @@ import {
   DashboardLayout,
   DataTable,
   DataView,
+  EmptyState,
+  ListDetail,
+  OfflineBanner,
   FormField,
   Input,
   Money,
   PageHeader,
   RadioGroup,
+  SensitiveField,
   StatusBadge,
   Textarea,
   WidgetFrame,
@@ -42,50 +46,83 @@ function useOnline() {
     () => true
   );
 }
-function useKinds() {
+function useEarningStatuses() {
   const t = useTranslations('ledger');
   return defineStatuses({
-    top_up: { label: t('top_up'), description: t('top_up'), tone: 'success', icon: 'check' },
-    transfer: { label: t('transfer'), description: t('transfer'), tone: 'neutral', icon: 'arrow' },
-    capture: { label: t('capture'), description: t('capture'), tone: 'pending', icon: 'clock' },
-    finalize: { label: t('finalize'), description: t('finalize'), tone: 'success', icon: 'check' },
-    cancel: { label: t('cancel'), description: t('cancel'), tone: 'held', icon: 'alert' },
-    adjustment: {
-      label: t('adjustmentKind'),
-      description: t('adjustmentKind'),
-      tone: 'info',
-      icon: 'circle',
+    pending: { label: t('pending'), description: t('pending'), tone: 'pending', icon: 'clock' },
+    finalized: {
+      label: t('finalized'),
+      description: t('finalized'),
+      tone: 'success',
+      icon: 'check',
     },
-    seed_correction: {
-      label: t('seed_correction'),
-      description: t('seed_correction'),
-      tone: 'info',
+    cancelled: {
+      label: t('cancelled'),
+      description: t('cancelled'),
+      tone: 'neutral',
       icon: 'circle',
     },
   });
+}
+function CachedNotice({
+  updatedAt,
+  offline,
+  retry,
+}: {
+  updatedAt: number;
+  offline: boolean;
+  retry: () => void;
+}) {
+  const t = useTranslations('ledger');
+  const format = useFormatter();
+  return (
+    <>
+      {offline ? (
+        <OfflineBanner onRetry={retry} />
+      ) : (
+        <DataView state="error" error={t('loadError')} onRetry={retry}>
+          {null}
+        </DataView>
+      )}
+      <p role="status">
+        {t('lastUpdated', {
+          time: format.dateTime(new Date(updatedAt), { dateStyle: 'medium', timeStyle: 'short' }),
+        })}
+      </p>
+    </>
+  );
 }
 function History({
   rows,
   state,
   retry,
   onSelect,
+  selected,
   provider = false,
 }: {
   rows: Row[];
   state: 'ready' | 'loading' | 'error' | 'offline';
   retry: () => void;
   onSelect?: (id: string) => void;
+  selected?: string;
   provider?: boolean;
 }) {
   const t = useTranslations('ledger');
   const format = useFormatter();
-  const kinds = useKinds();
+  const statuses = useEarningStatuses();
   return (
     <DataTable
       compactAtNarrow
       rows={rows}
       state={state}
       onRetry={retry}
+      empty={
+        <EmptyState
+          title={t('empty')}
+          description={provider ? t('earningsEmpty') : t('walletEmpty')}
+        />
+      }
+      filteredEmpty={<EmptyState title={t('noMatches')} />}
       caption={t('history')}
       filterText={t('filter')}
       filterValue={(row) => row.reference}
@@ -96,7 +133,11 @@ function History({
           header: t('reference'),
           cell: (r) =>
             onSelect ? (
-              <Button variant="secondary" onClick={() => onSelect(r.reference)}>
+              <Button
+                variant="secondary"
+                aria-pressed={selected === r.reference}
+                onClick={() => onSelect(r.reference)}
+              >
                 {t('inspect', { reference: r.reference.slice(0, 8) })}
               </Button>
             ) : (
@@ -108,11 +149,16 @@ function History({
           id: 'kind',
           header: t('kind'),
           cell: (r) =>
-            Object.hasOwn(kinds, r.kind) ? (
-              <StatusBadge definitions={kinds} status={r.kind} />
-            ) : (
-              t('unknown')
-            ),
+            r.kind === 'adjustment'
+              ? t('adjustmentKind')
+              : t.has(r.kind)
+                ? t(r.kind)
+                : t('unknown'),
+        },
+        {
+          id: 'status',
+          header: t('earningStatus'),
+          cell: (r) => (r.status ? <StatusBadge definitions={statuses} status={r.status} /> : '—'),
         },
         {
           id: 'date',
@@ -158,15 +204,25 @@ function History({
     />
   );
 }
-export function WalletScreen({ userId, provider }: { userId: string; provider: boolean }) {
+export function WalletScreen({
+  userId,
+  provider,
+  entityId,
+}: {
+  userId: string;
+  provider: boolean;
+  entityId?: string;
+}) {
   const t = useTranslations('ledger');
   const online = useOnline();
   const query = useQuery({
-    queryKey: ['ledger', userId, provider ? 'earnings' : 'wallet'],
+    queryKey: ['ledger', userId, entityId ?? (provider ? 'earnings' : 'wallet')],
     queryFn: async () => {
-      const { data, response } = provider
-        ? await authApi.GET('/ledger/earnings')
-        : await authApi.GET('/ledger/wallet');
+      const { data, response } = entityId
+        ? await authApi.GET('/ledger/entity-earnings')
+        : provider
+          ? await authApi.GET('/ledger/earnings')
+          : await authApi.GET('/ledger/wallet');
       if (response.status === 401) notifySessionExpired();
       if (!data) throw new Error('Ledger unavailable');
       return data;
@@ -190,30 +246,51 @@ export function WalletScreen({ userId, provider }: { userId: string; provider: b
           content: (
             <BalanceWidget
               available={{ currency: b.currency, minorUnits: BigInt(b.available) }}
-              held={{ currency: b.currency, minorUnits: BigInt(b.held) }}
-              pending={{ currency: b.currency, minorUnits: BigInt(b.pending) }}
+              held={provider ? undefined : { currency: b.currency, minorUnits: BigInt(b.held) }}
+              pending={
+                provider ? { currency: b.currency, minorUnits: BigInt(b.pending) } : undefined
+              }
             />
           ),
         },
       ])
     )
   );
+  const title = entityId ? t('entityEarnings') : provider ? t('earnings') : t('wallet');
+  if (!query.data) {
+    return (
+      <>
+        <PageHeader title={title} />
+        <DataView state={state} error={t('loadError')} onRetry={() => void query.refetch()}>
+          {null}
+        </DataView>
+      </>
+    );
+  }
   return (
-    <DataView state={state} error={t('loadError')} onRetry={() => void query.refetch()}>
+    <>
+      {state !== 'ready' && (
+        <CachedNotice
+          updatedAt={query.dataUpdatedAt}
+          offline={!online}
+          retry={() => void query.refetch()}
+        />
+      )}
       <DashboardLayout
-        title={provider ? t('earnings') : t('wallet')}
+        title={title}
         registry={registry}
         widgets={balances.map((b) => ({ id: b.currency }))}
       />
+      {!provider && <p>{t('walletRule')}</p>}
       <WidgetFrame title={t('history')}>
         <History
           provider={provider}
-          rows={query.data?.history ?? []}
-          state={state}
+          rows={query.data.history}
+          state="ready"
           retry={() => void query.refetch()}
         />
       </WidgetFrame>
-    </DataView>
+    </>
   );
 }
 export function LedgerExplorer({ userId }: { userId: string }) {
@@ -221,6 +298,16 @@ export function LedgerExplorer({ userId }: { userId: string }) {
   const online = useOnline();
   const client = useQueryClient();
   const [selected, setSelected] = useState<string | null>(null);
+  const detailFocus = useRef<HTMLDivElement>(null);
+  const listFocus = useRef<HTMLDivElement>(null);
+  const returning = useRef(false);
+  useEffect(() => {
+    if (selected) detailFocus.current?.focus();
+    else if (returning.current) {
+      listFocus.current?.focus();
+      returning.current = false;
+    }
+  }, [selected]);
   const detail = useQuery({
     queryKey: ['ledger', userId, 'journal', selected],
     enabled: !!selected && online,
@@ -240,6 +327,8 @@ export function LedgerExplorer({ userId }: { userId: string }) {
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [message, setMessage] = useState('');
+  const [recipientReviewed, setRecipientReviewed] = useState(false);
+  const [touched, setTouched] = useState({ owner: false, amount: false, reason: false });
   const key = useRef<string | null>(null);
   const query = useQuery({
     queryKey: ['ledger', userId, 'explorer'],
@@ -258,14 +347,22 @@ export function LedgerExplorer({ userId }: { userId: string }) {
       : query.isError
         ? 'error'
         : 'ready';
-  const valid =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(owner) &&
-    /^[1-9][0-9]{0,17}$/.test(amount) &&
-    reason.trim().length >= 3 &&
-    reason.length <= 300;
+  const ownerValid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(owner);
+  const amountValid = /^[1-9][0-9]{0,17}$/.test(amount);
+  const reasonValid = reason.trim().length >= 3 && reason.length <= 300;
+  const valid = ownerValid && amountValid && reasonValid;
   function changed() {
     key.current = null;
+    setRecipientReviewed(false);
     setMessage('');
+  }
+  async function revealRecipient() {
+    const { response } = await authApi.POST('/ledger/adjustment-recipient-reveal', {
+      params: { header: { 'idempotency-key': crypto.randomUUID() } },
+      body: { ownerId: owner },
+    });
+    if (!response.ok) throw new Error('Recipient reveal failed');
+    setRecipientReviewed(true);
   }
   async function submit() {
     if (!valid || !online) throw new Error('Invalid adjustment');
@@ -279,6 +376,7 @@ export function LedgerExplorer({ userId }: { userId: string }) {
       throw new Error('Adjustment failed');
     }
     key.current = null;
+    setRecipientReviewed(false);
     setOwner('');
     setAmount('');
     setReason('');
@@ -288,68 +386,107 @@ export function LedgerExplorer({ userId }: { userId: string }) {
   return (
     <>
       <PageHeader title={t('explorer')} />
-      <WidgetFrame title={t('history')}>
-        <History
-          rows={query.data?.items ?? []}
-          state={state}
+      {query.data && state !== 'ready' && (
+        <CachedNotice
+          updatedAt={query.dataUpdatedAt}
+          offline={!online}
           retry={() => void query.refetch()}
-          onSelect={setSelected}
         />
-      </WidgetFrame>
-      {selected && (
-        <WidgetFrame title={t('journalDetails')}>
-          <DataView
-            state={
-              !online
-                ? 'offline'
-                : detail.isPending
-                  ? 'loading'
-                  : detail.isError
-                    ? 'error'
-                    : 'ready'
-            }
-            onRetry={() => void detail.refetch()}
-          >
-            <DataTable
-              compactAtNarrow
-              rows={detail.data?.lines ?? []}
-              caption={t('journalDetails')}
-              filterText={t('accountType')}
-              filterValue={(line) => line.accountType}
-              rowKey={(line) => line.accountType}
-              columns={[
-                {
-                  id: 'type',
-                  header: t('accountType'),
-                  cell: (line) => (t.has(line.accountType) ? t(line.accountType) : t('unknown')),
-                },
-                {
-                  id: 'amount',
-                  header: t('amount'),
-                  cell: (line) => (
-                    <Money
-                      value={{
-                        minorUnits: BigInt(line.minorUnits),
-                        currency: detail.data!.currency,
-                      }}
-                    />
-                  ),
-                },
-              ]}
-            />
-            {detail.data?.reason && (
-              <p>
-                {t('reason')}: {detail.data.reason}
-              </p>
-            )}
-          </DataView>
-        </WidgetFrame>
       )}
+      <ListDetail
+        detailLabel={t('journalDetails')}
+        narrow={selected ? 'detail' : 'list'}
+        list={
+          <div ref={listFocus} tabIndex={-1}>
+            <WidgetFrame title={t('history')}>
+              <History
+                rows={query.data?.items ?? []}
+                state={query.data ? 'ready' : state}
+                retry={() => void query.refetch()}
+                onSelect={setSelected}
+                selected={selected ?? undefined}
+              />
+            </WidgetFrame>
+          </div>
+        }
+        detail={
+          selected ? (
+            <div ref={detailFocus} tabIndex={-1}>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  returning.current = true;
+                  setSelected(null);
+                }}
+              >
+                {t('back')}
+              </Button>
+              <WidgetFrame title={t('journalDetails')}>
+                <DataView
+                  state={
+                    detail.data
+                      ? 'ready'
+                      : !online
+                        ? 'offline'
+                        : detail.isPending
+                          ? 'loading'
+                          : detail.isError
+                            ? 'error'
+                            : 'ready'
+                  }
+                  onRetry={() => void detail.refetch()}
+                >
+                  <DataTable
+                    compactAtNarrow
+                    rows={detail.data?.lines ?? []}
+                    caption={t('journalDetails')}
+                    filterText={t('accountType')}
+                    filterValue={(line) => line.accountType}
+                    rowKey={(line) => line.accountType}
+                    columns={[
+                      {
+                        id: 'type',
+                        header: t('accountType'),
+                        cell: (line) =>
+                          t.has(line.accountType) ? t(line.accountType) : t('unknown'),
+                      },
+                      {
+                        id: 'amount',
+                        header: t('amount'),
+                        cell: (line) => (
+                          <Money
+                            value={{
+                              minorUnits: BigInt(line.minorUnits),
+                              currency: detail.data!.currency,
+                            }}
+                          />
+                        ),
+                      },
+                    ]}
+                  />
+                  {detail.data?.reason && (
+                    <p>
+                      {t('reason')}: {detail.data.reason}
+                    </p>
+                  )}
+                </DataView>
+              </WidgetFrame>
+            </div>
+          ) : (
+            <EmptyState title={t('selectJournal')} />
+          )
+        }
+      />
       <WidgetFrame title={t('adjustment')}>
         <DataView state={!online ? 'offline' : 'ready'}>
-          <FormField id="ledger-owner" label={t('owner')}>
+          <FormField
+            id="ledger-owner"
+            label={t('owner')}
+            error={touched.owner && !ownerValid ? t('ownerError') : undefined}
+          >
             <Input
               value={owner}
+              onBlur={() => setTouched((v) => ({ ...v, owner: true }))}
               onChange={(e) => {
                 changed();
                 setOwner(e.target.value);
@@ -386,8 +523,13 @@ export function LedgerExplorer({ userId }: { userId: string }) {
               {t('debit')}
             </RadioGroup.Item>
           </RadioGroup.Root>
-          <FormField id="ledger-amount" label={t('minorUnits')}>
+          <FormField
+            id="ledger-amount"
+            label={t('minorUnits')}
+            error={touched.amount && !amountValid ? t('amountError') : undefined}
+          >
             <Input
+              onBlur={() => setTouched((v) => ({ ...v, amount: true }))}
               inputMode="numeric"
               value={amount}
               onChange={(e) => {
@@ -396,9 +538,14 @@ export function LedgerExplorer({ userId }: { userId: string }) {
               }}
             />
           </FormField>
-          <FormField id="ledger-reason" label={t('reason')}>
+          <FormField
+            id="ledger-reason"
+            label={t('reason')}
+            error={touched.reason && !reasonValid ? t('reasonError') : undefined}
+          >
             <Textarea
               value={reason}
+              onBlur={() => setTouched((v) => ({ ...v, reason: true }))}
               maxLength={300}
               onChange={(e) => {
                 changed();
@@ -407,16 +554,17 @@ export function LedgerExplorer({ userId }: { userId: string }) {
             />
           </FormField>
           {message && <p role="status">{message}</p>}
-          {valid && (
-            <ConfirmAction
-              trigger={t('review')}
-              title={t('confirmTitle')}
-              consequence={t('consequenceReason', { reason })}
-              amount={{ currency, minorUnits: BigInt(amount) }}
-              confirmLabel={t('confirm')}
-              onConfirm={submit}
-            />
-          )}
+          <ConfirmAction
+            disabled={!valid || !online}
+            trigger={t('review')}
+            title={t('confirmTitle')}
+            consequence={t('consequenceDetails', { direction: t(direction), reason })}
+            confirmDisabled={!recipientReviewed}
+            details={<SensitiveField label={t('owner')} value={owner} onReveal={revealRecipient} />}
+            amount={amountValid ? { currency, minorUnits: BigInt(amount) } : undefined}
+            confirmLabel={t('confirm')}
+            onConfirm={submit}
+          />
         </DataView>
       </WidgetFrame>
     </>

@@ -200,11 +200,18 @@ export function Workspace({ children }: { children: ReactNode }) {
             <ActionLink href={`/workspace/${role}/verification`}>{t('verification')}</ActionLink>
           )}
         </>
+      ) : section === 'earnings' && role === 'entity_admin' && !session.activeContext.entityId ? (
+        <EmptyState title={t('restricted')} />
       ) : section === 'wallet' || section === 'earnings' ? (
         <WalletScreen
           key={`${session.userId}:${contextKey(session.activeContext)}:${section}`}
           userId={session.userId}
           provider={section === 'earnings'}
+          entityId={
+            role === 'entity_admin' && section === 'earnings'
+              ? (session.activeContext.entityId ?? undefined)
+              : undefined
+          }
         />
       ) : section === 'ledger' && role === 'platform_admin' ? (
         <LedgerExplorer key={session.userId} userId={session.userId} />

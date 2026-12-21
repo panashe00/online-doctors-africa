@@ -156,3 +156,26 @@ export const Review = {
     );
   },
 };
+
+function RecipientConfirmation() {
+  const [reviewed, setReviewed] = useState(false);
+  return (
+    <ConfirmAction
+      trigger="Review adjustment"
+      title="Confirm adjustment"
+      consequence="Credit the selected account."
+      amount={{ minorUnits: 1000, currency: 'USD' }}
+      details={
+        <SensitiveField
+          label="Account ID"
+          value="12345678-1234-1234-1234-123456789012"
+          onReveal={() => setReviewed(true)}
+        />
+      }
+      confirmDisabled={!reviewed}
+      confirmLabel="Confirm adjustment"
+      onConfirm={() => setReviewed(false)}
+    />
+  );
+}
+export const RecipientReview = { render: () => <RecipientConfirmation /> };

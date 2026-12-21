@@ -3,8 +3,8 @@ import { NextRequest, NextResponse } from 'next/server';
 async function proxy(request: NextRequest, params: Promise<{ path: string[] }>) {
   const { path } = await params;
   const endpoint = path.join('/');
-  const read = /^(wallet|earnings|explorer|journals\/[0-9a-fA-F-]{36})$/;
-  const write = /^(adjustments|internal-funding)$/;
+  const read = /^(wallet|earnings|entity-earnings|explorer|journals\/[0-9a-fA-F-]{36})$/;
+  const write = /^(adjustments|internal-funding|adjustment-recipient-reveal)$/;
   if (!(request.method === 'GET' ? read : write).test(endpoint))
     return new NextResponse(null, { status: 404 });
   const origin = process.env.WEB_ORIGIN ?? 'http://127.0.0.1:3000';

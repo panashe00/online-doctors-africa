@@ -203,3 +203,35 @@ export const NarrowTableEmpty = { render: () => <NarrowTable empty /> };
 export const NarrowTableLoading = { render: () => <NarrowTable state="loading" /> };
 export const NarrowTableError = { render: () => <NarrowTable state="error" /> };
 export const NarrowTableOffline = { render: () => <NarrowTable state="offline" /> };
+
+export const PatientBalance = {
+  render: () => (
+    <BalanceWidget
+      held={{ minorUnits: 500, currency: 'USD' }}
+      available={{ minorUnits: 4200, currency: 'USD' }}
+    />
+  ),
+};
+export const ProviderBalance = {
+  render: () => (
+    <BalanceWidget
+      pending={{ minorUnits: 1250, currency: 'USD' }}
+      available={{ minorUnits: 4200, currency: 'USD' }}
+    />
+  ),
+};
+export const TableWithGuidance = {
+  render: () => (
+    <DataTable
+      compactAtNarrow
+      rows={[] as { id: string }[]}
+      columns={[{ id: 'id', header: 'Reference', cell: (row) => row.id }]}
+      rowKey={(row) => row.id}
+      filterText="Filter by reference"
+      filterValue={(row) => row.id}
+      caption="History"
+      empty={<p>No transactions yet. Complete a service to see earnings.</p>}
+      filteredEmpty={<p>No matching references.</p>}
+    />
+  ),
+};

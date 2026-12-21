@@ -53,10 +53,13 @@ test('wallet, earnings and audited adjustment work by keyboard at 360px', async 
   await navigate(patient, 'Wallet');
   await expect(patient.getByRole('heading', { name: 'Patient wallet' })).toBeVisible();
   await expect(patient.getByText('Transaction history').first()).toBeVisible();
+  await expect(patient.getByText(/withdrawals are not available/i)).toBeVisible();
   await patient.screenshot({ path: 'docs/screenshots/ledger-wallet-360.png', fullPage: true });
   expect((await new AxeBuilder({ page: patient }).analyze()).violations).toEqual([]);
   await context.setOffline(true);
   await expect(patient.getByRole('main').getByText('You are offline')).toBeVisible();
+  await expect(patient.getByText(/last updated/i)).toBeVisible();
+  await expect(patient.getByText('Transaction history').first()).toBeVisible();
   await context.setOffline(false);
 
   const providerContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
@@ -65,6 +68,7 @@ test('wallet, earnings and audited adjustment work by keyboard at 360px', async 
   await switchRole(provider, 'Doctor and allied health');
   await navigate(provider, 'Earnings');
   await expect(provider.getByRole('heading', { name: 'Provider earnings' })).toBeVisible();
+  await expect(provider.getByText('Pending', { exact: true }).first()).toBeVisible();
   await provider.screenshot({ path: 'docs/screenshots/ledger-earnings-360.png', fullPage: true });
 
   const adminContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
@@ -78,6 +82,10 @@ test('wallet, earnings and audited adjustment work by keyboard at 360px', async 
   await enter(admin, admin.getByLabel('Reason'), 'Demo correction');
   await activate(admin, admin.getByRole('button', { name: 'Review adjustment' }));
   await expect(admin.getByRole('dialog')).toBeVisible();
+  await activate(admin, admin.getByRole('button', { name: 'Reveal Patient account ID' }));
+  await expect(admin.getByRole('dialog').getByText(new RegExp(userId))).toBeVisible();
+  await expect(admin.getByRole('dialog').getByText(/credit patient account/i)).toBeVisible();
+  expect((await new AxeBuilder({ page: admin }).analyze()).violations).toEqual([]);
   await admin.screenshot({ path: 'docs/screenshots/ledger-adjustment-360.png' });
   const response = admin.waitForResponse(
     (r) => r.url().endsWith('/ledger/adjustments') && r.status() === 201
@@ -87,5 +95,24 @@ test('wallet, earnings and audited adjustment work by keyboard at 360px', async 
   await expect(admin.getByText('Adjustment recorded.')).toBeVisible();
   await activate(admin, admin.getByRole('button', { name: /^Inspect / }).first());
   await expect(admin.getByRole('heading', { name: 'Journal details' })).toBeVisible();
+  await activate(admin, admin.getByRole('button', { name: 'Back to history' }));
+  await expect(admin.getByRole('heading', { name: 'Transaction history' })).toBeVisible();
   await Promise.all([context.close(), providerContext.close(), adminContext.close()]);
+});
+
+test('entity administrators see their active entity earnings', async ({ browser }) => {
+  test.setTimeout(120000);
+  const context = await browser.newContext({ viewport: { width: 360, height: 800 } });
+  const page = await context.newPage();
+  await signIn(page, 'entity_admin@demo.oda.test');
+  await switchRole(page, 'Entity administrator');
+  await navigate(page, 'Earnings');
+  await expect(page.getByRole('heading', { name: 'Entity earnings' })).toBeVisible();
+  await expect(page.getByText('Pending', { exact: true }).first()).toBeVisible();
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.screenshot({
+    path: 'docs/screenshots/ledger-entity-earnings-360.png',
+    fullPage: true,
+  });
+  await context.close();
 });

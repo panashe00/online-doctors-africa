@@ -295,6 +295,21 @@
     "gateway_clearing": "Gateway clearing",
     "platform_adjustment": "Platform adjustment",
     "platform_deferred": "Deferred commission",
-    "consequenceReason": "This changes the patient wallet and records an audit event. Reason: {reason}"
+    "consequenceReason": "This changes the patient wallet and records an audit event. Reason: {reason}",
+    "finalized": "Finalized",
+    "cancelled": "Cancelled",
+    "earningStatus": "Earning status",
+    "lastUpdated": "Last updated {time}. Information may be out of date.",
+    "walletRule": "Wallet funds are for spending on services. Withdrawals are not available.",
+    "walletEmpty": "Your wallet is empty. Top up when funding is available.",
+    "earningsEmpty": "Earnings appear after a service is captured and become available after completion.",
+    "noMatches": "No transactions match this filter. Try another reference.",
+    "back": "Back to history",
+    "selectJournal": "Select a journal to inspect its entries.",
+    "ownerError": "Enter a valid patient account ID.",
+    "amountError": "Enter a positive whole number of minor units.",
+    "reasonError": "Enter a reason between 3 and 300 characters.",
+    "consequenceDetails": "{direction} patient account. This adjustment will be audited. Reason: {reason}",
+    "entityEarnings": "Entity earnings"
   }
 }

@@ -176,8 +176,8 @@ export function BalanceWidget({
   held,
   available,
 }: {
-  pending: MoneyValue;
-  held: MoneyValue;
+  pending?: MoneyValue;
+  held?: MoneyValue;
   available: MoneyValue;
 }) {
   return <MoneyBreakdown pending={pending} held={held} available={available} />;
@@ -290,6 +290,8 @@ export function DataTable<T>({
   caption,
   state = 'ready',
   onRetry,
+  empty,
+  filteredEmpty,
 }: {
   rows: readonly T[];
   columns: readonly TableColumn<T>[];
@@ -301,6 +303,8 @@ export function DataTable<T>({
   caption: string;
   state?: DataState;
   onRetry?: () => void;
+  empty?: React.ReactNode;
+  filteredEmpty?: React.ReactNode;
 }) {
   const t = useUIStrings();
   const [filter, setFilter] = React.useState('');
@@ -361,6 +365,13 @@ export function DataTable<T>({
                         variant="secondary"
                         aria-pressed={sort?.id === c.id}
                         aria-label={`${t.sortBy} ${c.header}`}
+                        aria-description={
+                          sort?.id === c.id
+                            ? sort.direction === 1
+                              ? t.ascending
+                              : t.descending
+                            : undefined
+                        }
                         onClick={() => changeSort(c.id)}
                       >
                         {c.header}
@@ -460,7 +471,7 @@ export function DataTable<T>({
             </div>
           </>
         ) : (
-          <EmptyState />
+          ((filter ? filteredEmpty : empty) ?? <EmptyState />)
         )}
       </div>
     </DataView>

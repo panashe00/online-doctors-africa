@@ -167,3 +167,23 @@ it('provides labeled records for narrow data tables', () => {
   );
   expect(screen.getByRole('list', { name: 'Transactions' })).toBeTruthy();
 });
+
+it('announces the current narrow sort direction', async () => {
+  const user = userEvent.setup();
+  render(
+    <DataTable
+      compactAtNarrow
+      rows={[{ id: 'a' }, { id: 'b' }]}
+      columns={[{ id: 'id', header: 'ID', cell: (row) => row.id, sortValue: (row) => row.id }]}
+      rowKey={(row) => row.id}
+      filterText="Filter"
+      filterValue={(row) => row.id}
+      caption="Records"
+    />
+  );
+  const sort = screen.getByRole('button', { name: /sort by ID/i });
+  await user.click(sort);
+  expect(sort.getAttribute('aria-description')).toBe('Ascending');
+  await user.click(sort);
+  expect(sort.getAttribute('aria-description')).toBe('Descending');
+});
