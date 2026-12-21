@@ -206,6 +206,7 @@ export class VerificationService {
     }
     const updated = await store.update(id, {
       status,
+      ...(action === 'submit' ? { submittedAt: new Date() } : {}),
       reason: action === 'reject' || action === 'request_info' ? reason!.trim() : null,
     });
     await store.event(record.profileId, userId, action);
@@ -294,7 +295,9 @@ export class VerificationService {
   private describe(record: SubmissionRecord): SubmissionDto {
     return {
       id: record.id,
+      profileId: record.profileId,
       providerTypeId: record.profile.providerTypeId,
+      submittedAt: record.submittedAt?.toISOString() ?? null,
       status: record.status,
       values: record.values as Record<string, unknown>,
       reason: record.reason,

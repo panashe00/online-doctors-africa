@@ -1000,8 +1000,16 @@
           "id": {
             "type": "string"
           },
+          "profileId": {
+            "type": "string"
+          },
           "providerTypeId": {
             "type": "string"
+          },
+          "submittedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
           },
           "status": {
             "type": "string",
@@ -1030,7 +1038,9 @@
         },
         "required": [
           "id",
+          "profileId",
           "providerTypeId",
+          "submittedAt",
           "status",
           "values",
           "documents",

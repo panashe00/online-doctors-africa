@@ -85,7 +85,9 @@ export class DocumentDto {
 }
 export class SubmissionDto {
   @ApiProperty() id!: string;
+  @ApiProperty() profileId!: string;
   @ApiProperty() providerTypeId!: string;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true }) submittedAt!: string | null;
   @ApiProperty({ enum: verificationStatuses }) status!: VerificationStatus;
   @ApiProperty({ type: 'object', additionalProperties: true }) values!: Record<string, unknown>;
   @ApiProperty({ type: [DocumentDto] }) documents!: DocumentDto[];

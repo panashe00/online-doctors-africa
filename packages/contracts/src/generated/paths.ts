@@ -469,7 +469,10 @@ export interface components {
     };
     SubmissionDto: {
       id: string;
+      profileId: string;
       providerTypeId: string;
+      /** Format: date-time */
+      submittedAt: string | null;
       /** @enum {string} */
       status: 'draft' | 'submitted' | 'needs_info' | 'approved' | 'rejected';
       values: {

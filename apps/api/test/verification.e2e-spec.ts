@@ -74,6 +74,7 @@ describe('provider verification (integration)', () => {
       providerTypeId: 'physiotherapist',
       values: {},
     }).expect(201);
+    expect(draft.body.submittedAt).toBeNull();
     expect(draft.body.canPrescribe).toBe(false);
     expect(draft.body.canRequestLabs).toBe(false);
     await write('/verification/submissions/' + draft.body.id + '/submit', provider.cookie).expect(
@@ -100,7 +101,8 @@ describe('provider verification (integration)', () => {
       values: { registration: 'ABC' },
     }).expect(201);
     const base = '/verification/submissions/' + draft.body.id;
-    await write(base + '/submit', provider.cookie).expect(201);
+    const submitted = await write(base + '/submit', provider.cookie).expect(201);
+    expect(Number.isFinite(Date.parse(submitted.body.submittedAt))).toBe(true);
     await write(base + '/request-info', admin.cookie, {}).expect(400);
     const requested = await write(base + '/request-info', admin.cookie, {
       reason: 'Confirm registration',

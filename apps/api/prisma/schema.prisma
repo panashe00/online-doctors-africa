@@ -139,6 +139,7 @@ model VerificationSubmission {
   status VerificationStatus @default(draft)
   values Json
   reason String?
+  submittedAt DateTime?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   profile ProviderProfile @relation(fields: [profileId], references: [id])
