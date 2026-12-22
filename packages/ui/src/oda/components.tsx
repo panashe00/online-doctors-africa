@@ -378,6 +378,24 @@ export function SensitiveField({
     </div>
   );
 }
+export function ActionSummary({
+  amount,
+  consequence,
+}: {
+  amount?: MoneyValue;
+  consequence?: string;
+}) {
+  return (
+    <div className="grid gap-2">
+      {amount && (
+        <p className="text-xl font-semibold">
+          <Money value={amount} />
+        </p>
+      )}
+      {consequence && <p>{consequence}</p>}
+    </div>
+  );
+}
 export function ConfirmAction({
   trigger,
   disabled = false,
@@ -423,11 +441,7 @@ export function ConfirmAction({
       <Dialog.Content>
         <Dialog.Title>{title}</Dialog.Title>
         <Dialog.Description>{consequence}</Dialog.Description>
-        {amount && (
-          <p className="mt-4 text-xl font-semibold">
-            <Money value={amount} />
-          </p>
-        )}
+        {amount && <ActionSummary amount={amount} />}
         {details}
         {failed && (
           <p role="alert" className="mt-3 text-status-danger">

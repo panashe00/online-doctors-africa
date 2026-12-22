@@ -4,6 +4,8 @@ import { defineStatuses } from '../oda/status-definition';
 export default { title: 'Payment flow' };
 const labels = {
   method: 'Payment method',
+  details: 'Payment details',
+  review: 'Review payment',
   next: 'Continue',
   back: 'Back',
   pay: 'Pay now',
@@ -28,6 +30,12 @@ const methods = [
   },
 ];
 const statuses = defineStatuses({
+  processing: {
+    label: 'Processing payment',
+    description: 'Submitting payment',
+    tone: 'pending',
+    icon: 'clock',
+  },
   pending: { label: 'Pending', description: 'Waiting for payment', tone: 'pending', icon: 'clock' },
   requires_confirmation: {
     label: 'Confirmation required',
@@ -55,6 +63,7 @@ const story = (state: PaymentFlowState) => ({
         values={{ scenario: 'Success' }}
         statuses={statuses}
         amount={{ minorUnits: 1250n, currency: 'USD' }}
+        consequence="This adds funds to your wallet."
         onMethod={() => {}}
         onFields={() => {}}
         onNext={() => {}}
@@ -78,3 +87,5 @@ export const Loading = story('loading');
 export const Empty = story('empty');
 export const Error = story('error');
 export const Offline = story('offline');
+
+export const Processing = story('processing');

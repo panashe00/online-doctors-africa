@@ -6,6 +6,8 @@ import { PaymentFlow } from '../src/oda/payment-flow';
 afterEach(cleanup);
 const labels = {
   method: 'Payment method',
+  details: 'Payment details',
+  review: 'Review payment',
   next: 'Continue',
   back: 'Back',
   pay: 'Pay now',
@@ -58,4 +60,53 @@ it('announces the confirmed payment status', () => {
   );
   expect(screen.getByText('Successful')).toBeTruthy();
   expect(screen.getByText(/12.50/)).toBeTruthy();
+});
+
+it('shows the method group name and announces processing', () => {
+  const { rerender } = render(
+    <PaymentFlow
+      state="choose"
+      labels={labels}
+      methods={methods}
+      selected="one"
+      statuses={statuses}
+    />
+  );
+  expect(screen.getByText('Payment method')).toBeTruthy();
+  rerender(
+    <PaymentFlow
+      state="processing"
+      labels={labels}
+      methods={methods}
+      statuses={{
+        ...statuses,
+        processing: {
+          label: 'Processing payment',
+          description: 'Submitting payment',
+          tone: 'pending',
+          icon: 'clock',
+        },
+      }}
+    />
+  );
+  expect(screen.getByRole('status').textContent).toContain('Processing payment');
+});
+it('shows the consequence beside the reviewed amount', () => {
+  render(
+    <PaymentFlow
+      state="review"
+      labels={labels}
+      methods={methods}
+      selected="one"
+      amount={{ minorUnits: 1250n, currency: 'USD' }}
+      statuses={statuses}
+      consequence="This adds funds to your wallet."
+    />
+  );
+  expect(screen.getByText('This adds funds to your wallet.')).toBeTruthy();
+  expect(screen.getByText(/12.50/)).toBeTruthy();
+});
+it('announces payment outcomes', () => {
+  render(<PaymentFlow state="success" labels={labels} methods={methods} statuses={statuses} />);
+  expect(screen.getByRole('status').textContent).toContain('Successful');
 });

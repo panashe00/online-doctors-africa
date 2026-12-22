@@ -5,6 +5,7 @@ for (const state of [
   'choose',
   'details',
   'review',
+  'processing',
   'confirm',
   'pending',
   'success',

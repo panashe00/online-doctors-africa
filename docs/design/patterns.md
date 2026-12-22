@@ -49,6 +49,6 @@ Entity context uses the same earnings screen and balance card as personal provid
 
 ## Stage 4 use
 
-- Payment sheet composes PaymentFlow for method selection, configured details, amount review, confirmation, pending, success and failure. Retry after failure requires a new payment attempt.
+- Payment sheet composes PaymentFlow for method selection, configured details, amount and consequence review, processing, confirmation, pending, success and failure. Retry after failure requires a new payment attempt. Uncertain submissions are checked using the original request reference before a new payment is started.
 - Configured fields render method definitions supplied by the API. Money displays the amount and StatusBadge labels payment state.
-- PaymentFlow covers loading, empty, error and offline through DataView. Payment submission is disabled while offline. Stories cover every flow state.
+- PaymentFlow covers loading, empty, error and offline through DataView. Payment submission is disabled while offline. Status changes are announced and focus moves to the new step or first invalid field. Stories cover every flow state.
