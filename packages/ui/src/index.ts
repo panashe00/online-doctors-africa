@@ -9,3 +9,4 @@ export * from './layout';
 export * from './oda/identity';
 export * from './oda/verification';
 export * from './oda/payment-flow';
+export * from './oda/search-filters';

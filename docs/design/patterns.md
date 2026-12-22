@@ -52,3 +52,9 @@ Entity context uses the same earnings screen and balance card as personal provid
 - Payment sheet composes PaymentFlow for method selection, configured details, amount and consequence review, processing, confirmation, pending, success and failure. Retry after failure requires a new payment attempt. Uncertain submissions are checked using the original request reference before a new payment is started.
 - Configured fields render method definitions supplied by the API. Money displays the amount and StatusBadge labels payment state.
 - PaymentFlow covers loading, empty, error and offline through DataView. Payment submission is disabled while offline. Status changes are announced and focus moves to the new step or first invalid field. Stories cover every flow state.
+
+## Stage 5 use
+
+- Profile cards show approved practitioners, specialties, services and fees. Availability uses StatusBadge and fees use Money. Provider names in result previews use SensitiveField.
+- Search filter panel renders API-configured select, currency and fee range, and boolean controls with explicit apply and reset actions. It supports ready, loading, empty, error and offline states. Labels and controls support keyboard navigation.
+- Configured fields and shared form controls support the provider editor. DataView handles asynchronous states on search, detail and edit screens.

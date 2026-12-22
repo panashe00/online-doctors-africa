@@ -140,3 +140,28 @@ Screenshots are available for [top-up](screenshots/payment-top-up-360.png), [rev
 The design review follow-up adds processing feedback, step focus and field validation, consequence review, and owner-scoped recovery of uncertain submissions using the original request key. Only the opaque request key is stored in browser storage. Pending payments show the last successful status check.
 
 Follow-up verification passed `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test` (40 API unit, 41 API integration, 28 UI and 24 web tests), `pnpm test:e2e` (6 tests), and `pnpm design:check` (87 browser and 4 visual checks).
+
+## Stage 5 — Provider discovery · 2026-12-22
+
+Implemented approved practitioner search, public profiles and owner-scoped profile editing. Search supports full-text relevance, specialty, language, currency-specific fee ranges and online availability. Registered SearchFilter classes supply validation, SQL conditions and UI configuration. Cursor ordering uses availability, an integer search rank and the profile ID.
+
+The forward migrations add the specialty taxonomy, public profiles, service fees, languages, availability, a generated search vector with a GIN index, and discovery audit and idempotency records. Practitioner approval grants the doctor and allied health context in the same transaction. A migration grants that context to previously approved practitioners while preserving revoked contexts.
+
+The seed creates 33 approved demo practitioners across eight specialties. Sign in as `doctor_allied_health@demo.oda.test` and switch to the doctor context to edit the demo profile. Availability is provider-managed in this stage. Live queue metrics and reviews remain outside this stage.
+
+The shared search filter panel has stories for ready, loading, empty, error and offline states. Provider names in result previews use audited SensitiveField reveals. Fees use Money and availability uses StatusBadge.
+
+Verification against Docker Postgres and Redis passed.
+
+```text
+pnpm db:migrate       18 migrations, none pending
+pnpm db:seed          passed; 33 approved demo profiles
+pnpm lint             4 successful
+pnpm typecheck        4 successful
+pnpm test             API 42 unit / 47 integration, UI 28, web 24
+pnpm build            2 successful
+pnpm test:e2e         8 passed
+pnpm design:check     88 browser checks, 4 visual checks passed
+```
+
+The 360px Playwright paths cover keyboard-only search, profile navigation and editing. Screenshots show [search](screenshots/discovery-search-360.png), [profile](screenshots/discovery-profile-360.png) and [editor](screenshots/discovery-editor-360.png).

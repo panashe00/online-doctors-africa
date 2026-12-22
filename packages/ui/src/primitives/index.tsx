@@ -448,3 +448,12 @@ export function Skeleton({ className, ...props }: React.HTMLAttributes<HTMLDivEl
     <div aria-hidden="true" className={cn('rounded-sm bg-surface-muted', className)} {...props} />
   );
 }
+
+export function Stack(props: React.HTMLAttributes<HTMLDivElement>) {
+  const { className, ...rest } = props;
+  return <div className={cn('grid gap-4', className)} {...rest} />;
+}
+export function Inline(props: React.HTMLAttributes<HTMLDivElement>) {
+  const { className, ...rest } = props;
+  return <div className={cn('flex flex-wrap items-center gap-2', className)} {...rest} />;
+}

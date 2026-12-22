@@ -15,6 +15,7 @@ import {
   PageHeader,
   defineWidgets,
 } from '@oda/ui';
+import { DiscoveryDetail, DiscoveryEditor, DiscoverySearch } from './discovery';
 import { LedgerExplorer, WalletScreen } from './ledger';
 import { ProviderVerification, VerificationReview } from './verification';
 import { authApi, type Session } from './auth-client';
@@ -46,6 +47,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       void client.cancelQueries({ queryKey: ['verification'] }).finally(() => {
         client.removeQueries({ queryKey: ['verification'] });
         client.removeQueries({ queryKey: ['ledger'] });
+        client.removeQueries({ queryKey: ['discovery'] });
         client.removeQueries({ queryKey: ['identity'] });
         router.replace('/sign-in');
         router.refresh();
@@ -68,6 +70,7 @@ export function Workspace({ children }: { children: ReactNode }) {
     if (query.error?.message === 'unauthorized') {
       client.removeQueries({ queryKey: ['verification'] });
       client.removeQueries({ queryKey: ['ledger'] });
+      client.removeQueries({ queryKey: ['discovery'] });
       router.replace('/sign-in');
     }
   }, [query.error, router, client]);
@@ -86,6 +89,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       await client.cancelQueries({ queryKey: ['ledger'] });
       client.removeQueries({ queryKey: ['verification'] });
       client.removeQueries({ queryKey: ['ledger'] });
+      client.removeQueries({ queryKey: ['discovery'] });
       client.setQueryData<Session>(['identity', 'session'], data);
       router.replace(`/workspace/${context.role}`);
     } catch {
@@ -104,6 +108,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       await client.cancelQueries({ queryKey: ['ledger'] });
       client.removeQueries({ queryKey: ['verification'] });
       client.removeQueries({ queryKey: ['ledger'] });
+      client.removeQueries({ queryKey: ['discovery'] });
       client.removeQueries({ queryKey: ['identity'] });
       router.replace('/sign-in');
       router.refresh();
@@ -139,9 +144,16 @@ export function Workspace({ children }: { children: ReactNode }) {
     /^[0-9a-f-]{36}$/i.test(extra)
       ? extra
       : undefined;
+  const discoveryId =
+    role === 'patient' &&
+    requestedSection === 'discovery' &&
+    extra &&
+    /^[0-9a-f-]{36}$/i.test(extra)
+      ? extra
+      : undefined;
   const allowedPath =
     (!requestedRole || requestedRole === role) &&
-    (!extra || !!reviewId) &&
+    (!extra || !!reviewId || !!discoveryId) &&
     pathname.split('/').length <= 5;
   const sections = navigationRegistry[role];
   const navigation = Object.fromEntries(
@@ -193,6 +205,17 @@ export function Workspace({ children }: { children: ReactNode }) {
         )}
       {!allowedPath || !sections.includes(section) ? (
         <EmptyState title={t('restricted')} />
+      ) : section === 'discovery' && role === 'patient' ? (
+        discoveryId ? (
+          <DiscoveryDetail id={discoveryId} />
+        ) : (
+          <DiscoverySearch />
+        )
+      ) : section === 'profile' && role === 'doctor_allied_health' ? (
+        <>
+          <DiscoveryEditor key={session.userId} userId={session.userId} />
+          <ActionLink href={`/workspace/${role}/verification`}>{t('verification')}</ActionLink>
+        </>
       ) : section === 'profile' ? (
         <>
           <PageHeader title={t('profile')} />
