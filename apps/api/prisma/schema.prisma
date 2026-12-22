@@ -493,3 +493,93 @@ model DiscoveryAudit {
   @@index([profileId, createdAt])
   @@map("discovery_audit")
 }
+
+enum QueueStatus {
+  waiting
+  ready
+  ringing
+  grace
+  in_progress
+  completed
+  interrupted
+  cancelled
+}
+
+enum ConsultationFormat {
+  video
+  audio
+  chat
+}
+
+model QueueEntry {
+  id String @id @default(uuid()) @db.Uuid
+  doctorId String @db.Uuid
+  patientId String @db.Uuid
+  format ConsultationFormat
+  status QueueStatus
+  currency LedgerCurrency
+  minorUnits BigInt
+  holdId String @unique @db.Uuid
+  earningId String @unique @db.Uuid
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deadline DateTime?
+  attempt Int @default(0)
+  consultation Consultation?
+
+  @@index([doctorId, status, createdAt, id])
+  @@index([patientId, createdAt])
+  @@index([status, deadline])
+  @@map("queue_entries")
+}
+
+model Consultation {
+  id String @id @default(uuid()) @db.Uuid
+  queueEntryId String @unique @db.Uuid
+  status QueueStatus
+  startedAt DateTime?
+  endedAt DateTime?
+  entry QueueEntry @relation(fields: [queueEntryId], references: [id])
+  events ConsultationEvent[]
+  sessions CallSession[]
+
+  @@map("consultations")
+}
+
+model ConsultationEvent {
+  id String @id @default(uuid()) @db.Uuid
+  queueEntryId String @db.Uuid
+  consultationId String? @db.Uuid
+  actorId String? @db.Uuid
+  fromStatus QueueStatus?
+  toStatus QueueStatus
+  reason String
+  createdAt DateTime @default(now())
+  consultation Consultation? @relation(fields: [consultationId], references: [id])
+
+  @@index([queueEntryId, createdAt])
+  @@map("consultation_events")
+}
+
+model CallSession {
+  id String @id @default(uuid()) @db.Uuid
+  consultationId String @db.Uuid
+  attempt Int
+  roomRef String
+  createdAt DateTime @default(now())
+  consultation Consultation @relation(fields: [consultationId], references: [id])
+
+  @@unique([consultationId, attempt])
+  @@map("call_sessions")
+}
+
+model QueueWrite {
+  actorId String @db.Uuid
+  key String
+  fingerprint String
+  response Json
+  createdAt DateTime @default(now())
+
+  @@id([actorId, key])
+  @@map("queue_writes")
+}

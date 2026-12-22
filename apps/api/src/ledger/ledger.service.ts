@@ -177,7 +177,13 @@ export class LedgerService {
       };
     });
   }
-  async placeHold(command: Command, patientId: string, providerId: string, value: Amount) {
+  async placeHold(
+    command: Command,
+    patientId: string,
+    providerId: string,
+    value: Amount,
+    transaction?: Prisma.TransactionClient
+  ) {
     this.amount(value.amount, value.currency);
     if (!(await this.identity.isPatient(patientId)))
       throw new NotFoundException('Patient not found');
@@ -204,56 +210,78 @@ export class LedgerService {
           },
         });
         return { reference: hold.id };
-      }
+      },
+      transaction
     );
   }
-  async captureHold(command: Command, holdId: string, amount: bigint) {
-    const existing = await this.repo.read((store) => store.hold(holdId));
+  async captureHold(
+    command: Command,
+    holdId: string,
+    amount: bigint,
+    transaction?: Prisma.TransactionClient
+  ) {
+    const existing = transaction
+      ? await transaction.ledgerHold.findUnique({ where: { id: holdId } })
+      : await this.repo.read((store) => store.hold(holdId));
     if (!existing) throw new NotFoundException('Hold not found');
     const ownerId = await this.verification.providerOwnerId(existing.providerId);
     if (!ownerId) throw new NotFoundException('Provider not found');
     const type = await this.verification.providerType(existing.providerId);
     if (!type) throw new NotFoundException('Provider not found');
-    return this.write(command, 'capture', { holdId, amount }, undefined, async (store) => {
-      const hold = await store.lockHold(holdId);
-      if (!hold) throw new NotFoundException('Hold not found');
-      this.amount(amount, hold.currency);
-      let next;
-      try {
-        next = capture(hold, amount);
-      } catch {
-        throw new ConflictException('Invalid hold capture');
-      }
-      const from = wallet(hold.patientId, hold.currency),
-        to = pending(ownerId, hold.currency);
-      const deferred = system('platform_deferred', hold.currency);
-      const locked = await store.lockAccounts([from, to, deferred]);
-      const a = locked(from),
-        b = locked(to),
-        d = locked(deferred);
-      await store.db.ledgerHold.update({ where: { id: holdId }, data: next });
-      const basisPoints = await store.policy(type);
-      const fee = this.commission.forType(type).calculate(amount, basisPoints);
-      const earning = await store.db.ledgerEarning.create({
-        data: {
-          holdId,
-          patientId: hold.patientId,
-          providerId: hold.providerId,
-          currency: hold.currency,
-          gross: amount,
-          commission: fee,
-          commissionBps: basisPoints,
-        },
-      });
-      await this.post(
-        store,
-        'capture',
-        earning.id,
-        { currency: hold.currency, amount, from: a.id, to: b.id, deferred: d.id, commission: fee },
-        [a, b, d]
-      );
-      return { reference: earning.id };
-    });
+    return this.write(
+      command,
+      'capture',
+      { holdId, amount },
+      undefined,
+      async (store) => {
+        const hold = await store.lockHold(holdId);
+        if (!hold) throw new NotFoundException('Hold not found');
+        this.amount(amount, hold.currency);
+        let next;
+        try {
+          next = capture(hold, amount);
+        } catch {
+          throw new ConflictException('Invalid hold capture');
+        }
+        const from = wallet(hold.patientId, hold.currency),
+          to = pending(ownerId, hold.currency);
+        const deferred = system('platform_deferred', hold.currency);
+        const locked = await store.lockAccounts([from, to, deferred]);
+        const a = locked(from),
+          b = locked(to),
+          d = locked(deferred);
+        await store.db.ledgerHold.update({ where: { id: holdId }, data: next });
+        const basisPoints = await store.policy(type);
+        const fee = this.commission.forType(type).calculate(amount, basisPoints);
+        const earning = await store.db.ledgerEarning.create({
+          data: {
+            holdId,
+            patientId: hold.patientId,
+            providerId: hold.providerId,
+            currency: hold.currency,
+            gross: amount,
+            commission: fee,
+            commissionBps: basisPoints,
+          },
+        });
+        await this.post(
+          store,
+          'capture',
+          earning.id,
+          {
+            currency: hold.currency,
+            amount,
+            from: a.id,
+            to: b.id,
+            deferred: d.id,
+            commission: fee,
+          },
+          [a, b, d]
+        );
+        return { reference: earning.id };
+      },
+      transaction
+    );
   }
   async releaseHold(command: Command, holdId: string) {
     return this.write(command, 'release', { holdId }, undefined, async (store) => {
@@ -271,78 +299,100 @@ export class LedgerService {
       return { reference: holdId };
     });
   }
-  async finalizeProviderEarnings(command: Command, earningId: string) {
-    return this.write(command, 'finalize', { earningId }, undefined, async (store) => {
-      const earning = await store.lockEarning(earningId);
-      if (!earning) throw new NotFoundException('Earning not found');
-      if (earning.status !== 'pending') throw new ConflictException('Earning is not pending');
-      const ownerId = await this.verification.providerOwnerId(earning.providerId);
-      if (!ownerId) throw new NotFoundException('Provider not found');
-      const from = pending(ownerId, earning.currency),
-        to = available(ownerId, earning.currency);
-      const revenue = system('platform_revenue', earning.currency);
-      const deferred = system('platform_deferred', earning.currency);
-      const locked = await store.lockAccounts([from, to, revenue, deferred]);
-      const a = locked(from),
-        b = locked(to),
-        c = locked(revenue),
-        d = locked(deferred);
-      const reference = await this.post(
-        store,
-        'finalize',
-        earningId,
-        {
-          currency: earning.currency,
-          amount: earning.gross,
-          from: a.id,
-          to: b.id,
-          revenue: c.id,
-          deferred: d.id,
-          commission: earning.commission,
-        },
-        [a, b, c, d]
-      );
-      await store.db.ledgerEarning.update({
-        where: { id: earningId },
-        data: { status: 'finalized' },
-      });
-      return { reference };
-    });
+  async finalizeProviderEarnings(
+    command: Command,
+    earningId: string,
+    transaction?: Prisma.TransactionClient
+  ) {
+    return this.write(
+      command,
+      'finalize',
+      { earningId },
+      undefined,
+      async (store) => {
+        const earning = await store.lockEarning(earningId);
+        if (!earning) throw new NotFoundException('Earning not found');
+        if (earning.status !== 'pending') throw new ConflictException('Earning is not pending');
+        const ownerId = await this.verification.providerOwnerId(earning.providerId);
+        if (!ownerId) throw new NotFoundException('Provider not found');
+        const from = pending(ownerId, earning.currency),
+          to = available(ownerId, earning.currency);
+        const revenue = system('platform_revenue', earning.currency);
+        const deferred = system('platform_deferred', earning.currency);
+        const locked = await store.lockAccounts([from, to, revenue, deferred]);
+        const a = locked(from),
+          b = locked(to),
+          c = locked(revenue),
+          d = locked(deferred);
+        const reference = await this.post(
+          store,
+          'finalize',
+          earningId,
+          {
+            currency: earning.currency,
+            amount: earning.gross,
+            from: a.id,
+            to: b.id,
+            revenue: c.id,
+            deferred: d.id,
+            commission: earning.commission,
+          },
+          [a, b, c, d]
+        );
+        await store.db.ledgerEarning.update({
+          where: { id: earningId },
+          data: { status: 'finalized' },
+        });
+        return { reference };
+      },
+      transaction
+    );
   }
-  async cancelProviderEarnings(command: Command, earningId: string) {
-    return this.write(command, 'cancel', { earningId }, undefined, async (store) => {
-      const earning = await store.lockEarning(earningId);
-      if (!earning) throw new NotFoundException('Earning not found');
-      if (earning.status !== 'pending') throw new ConflictException('Earning is not pending');
-      const ownerId = await this.verification.providerOwnerId(earning.providerId);
-      if (!ownerId) throw new NotFoundException('Provider not found');
-      const from = pending(ownerId, earning.currency),
-        to = wallet(earning.patientId, earning.currency);
-      const deferred = system('platform_deferred', earning.currency);
-      const locked = await store.lockAccounts([from, to, deferred]);
-      const a = locked(from),
-        b = locked(to),
-        d = locked(deferred);
-      const reference = await this.post(
-        store,
-        'cancel',
-        earningId,
-        {
-          currency: earning.currency,
-          amount: earning.gross,
-          from: a.id,
-          to: b.id,
-          deferred: d.id,
-          commission: earning.commission,
-        },
-        [a, b, d]
-      );
-      await store.db.ledgerEarning.update({
-        where: { id: earningId },
-        data: { status: 'cancelled' },
-      });
-      return { reference };
-    });
+  async cancelProviderEarnings(
+    command: Command,
+    earningId: string,
+    transaction?: Prisma.TransactionClient
+  ) {
+    return this.write(
+      command,
+      'cancel',
+      { earningId },
+      undefined,
+      async (store) => {
+        const earning = await store.lockEarning(earningId);
+        if (!earning) throw new NotFoundException('Earning not found');
+        if (earning.status !== 'pending') throw new ConflictException('Earning is not pending');
+        const ownerId = await this.verification.providerOwnerId(earning.providerId);
+        if (!ownerId) throw new NotFoundException('Provider not found');
+        const from = pending(ownerId, earning.currency),
+          to = wallet(earning.patientId, earning.currency);
+        const deferred = system('platform_deferred', earning.currency);
+        const locked = await store.lockAccounts([from, to, deferred]);
+        const a = locked(from),
+          b = locked(to),
+          d = locked(deferred);
+        const reference = await this.post(
+          store,
+          'cancel',
+          earningId,
+          {
+            currency: earning.currency,
+            amount: earning.gross,
+            from: a.id,
+            to: b.id,
+            deferred: d.id,
+            commission: earning.commission,
+          },
+          [a, b, d]
+        );
+        await store.db.ledgerEarning.update({
+          where: { id: earningId },
+          data: { status: 'cancelled' },
+        });
+        return { reference };
+      },
+      transaction
+    );
   }
   async adjust(
     command: Command,

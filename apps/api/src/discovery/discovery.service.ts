@@ -56,6 +56,26 @@ export class DiscoveryService {
       .getProviders()
       .flatMap((p) => (p.instance instanceof SearchFilter ? [p.instance] : []));
   }
+  async bookingOffer(
+    id: string,
+    name: string,
+    currency: 'USD' | 'ZWG',
+    format: 'video' | 'audio' | 'chat'
+  ) {
+    const approved = await this.verification.approvedProfileIds(practitionerTypes);
+    if (!approved.includes(id)) throw new NotFoundException('Provider unavailable');
+    const profile = await this.repo.get(id);
+    const service = profile?.services.find((s) => s.name === name && s.currency === currency);
+    if (
+      !profile ||
+      profile.availability !== 'online' ||
+      !profile.formats.includes(format) ||
+      !service ||
+      service.minorUnits <= 0n
+    )
+      throw new NotFoundException('Service unavailable');
+    return { amount: service.minorUnits, currency: service.currency };
+  }
   async config() {
     const approved = await this.verification.approvedProfileIds(practitionerTypes);
     const options = await this.repo.options(approved);

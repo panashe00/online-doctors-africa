@@ -10,6 +10,7 @@ import { FeeFilter, LanguageFilter, OnlineFilter, SpecialtyFilter } from './sear
 @Module({
   imports: [NestDiscoveryModule, IdentityModule, VerificationModule],
   controllers: [DiscoveryController],
+  exports: [DiscoveryService],
   providers: [
     DiscoveryRepository,
     DiscoveryService,

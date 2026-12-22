@@ -1,3 +1,4 @@
+import { QueueModule } from './queue/queue.module';
 import { DiscoveryModule as ProviderDiscoveryModule } from './discovery/discovery.module';
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
@@ -49,6 +50,7 @@ import { RedisModule } from './redis/redis.module';
     LedgerModule,
     PaymentsModule,
     ProviderDiscoveryModule,
+    QueueModule,
   ],
 })
 export class AppModule {}
