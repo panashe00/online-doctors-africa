@@ -963,6 +963,212 @@
         },
         "tags": ["ledger"]
       }
+    },
+    "/payments/methods": {
+      "get": {
+        "operationId": "PaymentsController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentMethodsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["payments"]
+      }
+    },
+    "/payments/top-ups": {
+      "post": {
+        "operationId": "PaymentsController_start",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["payments"]
+      }
+    },
+    "/payments/requests/{key}": {
+      "get": {
+        "operationId": "PaymentsController_getByRequest",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["payments"]
+      }
+    },
+    "/payments/{id}": {
+      "get": {
+        "operationId": "PaymentsController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["payments"]
+      }
+    },
+    "/payments/{id}/confirm": {
+      "post": {
+        "operationId": "PaymentsController_confirm",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["payments"]
+      }
+    },
+    "/payments/{id}/cancel": {
+      "post": {
+        "operationId": "PaymentsController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["payments"]
+      }
+    },
+    "/payments/webhooks/{provider}": {
+      "post": {
+        "operationId": "PaymentsController_webhook",
+        "parameters": [
+          {
+            "name": "provider",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["payments"]
+      }
     }
   },
   "info": {
@@ -1582,6 +1788,136 @@
           }
         },
         "required": ["ownerId", "currency", "minorUnits", "reason"]
+      },
+      "PaymentFieldOptionDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          }
+        },
+        "required": ["value", "labelKey"]
+      },
+      "PaymentFieldDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["select", "text"]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentFieldOptionDto"
+            }
+          }
+        },
+        "required": ["key", "labelKey", "type"]
+      },
+      "PaymentMethodDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "labelKey": {
+            "type": "string"
+          },
+          "flow": {
+            "type": "string",
+            "enum": ["single", "confirm"]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentFieldDto"
+            }
+          },
+          "supportsAuthCapture": {
+            "type": "boolean"
+          },
+          "supportsPayout": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "labelKey", "flow", "fields", "supportsAuthCapture", "supportsPayout"]
+      },
+      "PaymentMethodsDto": {
+        "type": "object",
+        "properties": {
+          "methods": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentMethodDto"
+            }
+          }
+        },
+        "required": ["methods"]
+      },
+      "StartPaymentDto": {
+        "type": "object",
+        "properties": {
+          "method": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            }
+          }
+        },
+        "required": ["method", "currency", "minorUnits", "fields"]
+      },
+      "PaymentIntentDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "created",
+              "pending",
+              "requires_confirmation",
+              "succeeded",
+              "failed",
+              "cancelled",
+              "expired"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "status", "currency", "minorUnits", "method", "expiresAt"]
       }
     }
   }

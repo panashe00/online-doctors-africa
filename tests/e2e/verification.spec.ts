@@ -51,8 +51,18 @@ test('provider submits credentials, admin approves, and provider sees approval',
   const type = provider.getByRole('combobox', { name: 'Provider type' });
   await tabTo(provider, type);
   await provider.keyboard.press('Space');
-  await provider.keyboard.type('Physiotherapist');
+  const options = provider.getByRole('option');
+  const labels = await options.allTextContents();
+  const index = labels.findIndex((label) => label.trim() === 'Physiotherapist');
+  expect(index).toBeGreaterThanOrEqual(0);
+  await provider.keyboard.press('Home');
+  await expect(options.nth(0)).toBeFocused();
+  for (let i = 1; i <= index; i++) {
+    await provider.keyboard.press('ArrowDown');
+    await expect(options.nth(i)).toBeFocused();
+  }
   await provider.keyboard.press('Enter');
+  await expect(type).toHaveText('Physiotherapist');
   await activate(provider, provider.getByRole('button', { name: 'Continue' }));
   await enterText(provider, provider.getByLabel('License number'), 'TEST-123');
   await enterText(provider, provider.getByLabel('Years of experience'), '3');

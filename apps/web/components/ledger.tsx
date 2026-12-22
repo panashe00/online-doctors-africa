@@ -26,6 +26,7 @@ import {
   defineStatuses,
   defineWidgets,
 } from '@oda/ui';
+import { PaymentTopUp } from './payment-top-up';
 import { authApi } from './auth-client';
 import { notifySessionExpired } from './session-expiry';
 
@@ -281,7 +282,12 @@ export function WalletScreen({
         registry={registry}
         widgets={balances.map((b) => ({ id: b.currency }))}
       />
-      {!provider && <p>{t('walletRule')}</p>}
+      {!provider && (
+        <>
+          <p>{t('walletRule')}</p>
+          <PaymentTopUp userId={userId} />
+        </>
+      )}
       <WidgetFrame title={t('history')}>
         <History
           provider={provider}

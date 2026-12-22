@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { type LedgerCurrency } from '@prisma/client';
+import { type LedgerCurrency, type Prisma } from '@prisma/client';
 import { createHash, randomUUID } from 'node:crypto';
 import { IdentityService } from '../identity/identity.service';
 import { VerificationService } from '../verification/verification.service';
@@ -56,7 +56,8 @@ export class LedgerService {
     operation: string,
     input: object,
     reason: string | undefined,
-    fn: (store: LedgerStore) => Promise<{ reference: string }>
+    fn: (store: LedgerStore) => Promise<{ reference: string }>,
+    transaction?: Prisma.TransactionClient
   ) {
     if (!/^[a-zA-Z0-9_-]{8,128}$/.test(command.key ?? ''))
       throw new BadRequestException('A valid idempotency key is required');
@@ -70,7 +71,15 @@ export class LedgerService {
         })
       )
       .digest('hex');
-    return this.repo.write(command.actor, command.key, fingerprint, operation, reason, fn);
+    return this.repo.write(
+      command.actor,
+      command.key,
+      fingerprint,
+      operation,
+      reason,
+      fn,
+      transaction
+    );
   }
   private amount(amount: bigint, currency: LedgerCurrency) {
     if (amount <= 0n || amount > 9223372036854775807n || !currencies.includes(currency))
@@ -110,25 +119,38 @@ export class LedgerService {
       return { reference: ownerId };
     });
   }
-  async topUp(command: Command, ownerId: string, value: Amount, reason: string) {
+  async topUp(
+    command: Command,
+    ownerId: string,
+    value: Amount,
+    reason: string,
+    transaction?: Prisma.TransactionClient
+  ) {
     this.amount(value.amount, value.currency);
     if (!(await this.identity.isPatient(ownerId))) throw new NotFoundException('Patient not found');
-    return this.write(command, 'top_up', { ownerId, ...value, reason }, reason, async (store) => {
-      const from = system('gateway_clearing', value.currency),
-        to = wallet(ownerId, value.currency);
-      const locked = await store.lockAccounts([from, to]);
-      const a = locked(from),
-        b = locked(to);
-      return {
-        reference: await this.post(
-          store,
-          'top_up',
-          randomUUID(),
-          { ...value, from: a.id, to: b.id },
-          [a, b]
-        ),
-      };
-    });
+    return this.write(
+      command,
+      'top_up',
+      { ownerId, ...value, reason },
+      reason,
+      async (store) => {
+        const from = system('gateway_clearing', value.currency),
+          to = wallet(ownerId, value.currency);
+        const locked = await store.lockAccounts([from, to]);
+        const a = locked(from),
+          b = locked(to);
+        return {
+          reference: await this.post(
+            store,
+            'top_up',
+            randomUUID(),
+            { ...value, from: a.id, to: b.id },
+            [a, b]
+          ),
+        };
+      },
+      transaction
+    );
   }
   async transfer(command: Command, fromId: string, toId: string, value: Amount) {
     this.amount(value.amount, value.currency);
