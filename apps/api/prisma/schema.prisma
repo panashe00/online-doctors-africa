@@ -129,6 +129,7 @@ model ProviderProfile {
   canRequestLabs Boolean @default(false)
   providerType ProviderType @relation(fields: [providerTypeId], references: [id])
   submission VerificationSubmission?
+  discoveryProfile DiscoveryProfile?
   @@unique([userId, providerTypeId])
   @@map("provider_profiles")
 }
@@ -419,4 +420,76 @@ model PaymentAudit {
   @@unique([actor, key])
   @@index([reference, createdAt])
   @@map("payment_audit")
+}
+
+enum DiscoveryAvailability {
+  online
+  offline
+  paused
+}
+
+model Specialty {
+  id String @id @default(uuid()) @db.Uuid
+  slug String @unique
+  label String
+  profiles DiscoveryProfile[]
+  @@map("specialties")
+}
+
+model DiscoveryProfile {
+  profileId String @id @db.Uuid
+  displayName String
+  bio String
+  specialtyId String @db.Uuid
+  availability DiscoveryAvailability @default(offline)
+  formats String[]
+  searchText String @default("")
+  searchVector Unsupported("tsvector")? @default(dbgenerated())
+  provider ProviderProfile @relation(fields: [profileId], references: [id])
+  specialty Specialty @relation(fields: [specialtyId], references: [id])
+  services ProviderService[]
+  languages ProviderLanguage[]
+  @@index([specialtyId])
+  @@index([availability, profileId])
+  @@map("discovery_profiles")
+}
+
+model ProviderService {
+  id String @id @default(uuid()) @db.Uuid
+  profileId String @db.Uuid
+  name String
+  minorUnits BigInt
+  currency LedgerCurrency
+  profile DiscoveryProfile @relation(fields: [profileId], references: [profileId], onDelete: Cascade)
+  @@index([profileId, currency, minorUnits])
+  @@map("provider_services")
+}
+
+model ProviderLanguage {
+  profileId String @db.Uuid
+  language String
+  profile DiscoveryProfile @relation(fields: [profileId], references: [profileId], onDelete: Cascade)
+  @@id([profileId, language])
+  @@index([language, profileId])
+  @@map("provider_languages")
+}
+
+model DiscoveryWrite {
+  actorId String @db.Uuid
+  key String
+  fingerprint String
+  response Json
+  createdAt DateTime @default(now())
+  @@id([actorId, key])
+  @@map("discovery_writes")
+}
+
+model DiscoveryAudit {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String @db.Uuid
+  profileId String @db.Uuid
+  action String
+  createdAt DateTime @default(now())
+  @@index([profileId, createdAt])
+  @@map("discovery_audit")
 }

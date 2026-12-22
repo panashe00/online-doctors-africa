@@ -135,10 +135,22 @@ export function IdentityLayout({
   );
 }
 
-export function ActionLink({ href, children }: { href: string; children: React.ReactNode }) {
+export function ActionLink({
+  href,
+  children,
+  accessibleName,
+  onClick,
+}: {
+  href: string;
+  children: React.ReactNode;
+  accessibleName?: string;
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>;
+}) {
   return (
     <a
       href={href}
+      aria-label={accessibleName}
+      onClick={onClick}
       className="inline-flex min-h-touch items-center font-semibold text-action underline"
     >
       {children}

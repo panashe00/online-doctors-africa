@@ -15,6 +15,17 @@ import { defineStatuses } from '../src/oda/status-definition';
 afterEach(cleanup);
 
 describe('ODA interactions', () => {
+  it('distinguishes reveal controls using their context', () => {
+    render(
+      <SensitiveField
+        label="Provider name"
+        value="Example"
+        context="Result 2"
+        onReveal={() => undefined}
+      />
+    );
+    expect(screen.getByRole('button', { name: 'Reveal Provider name, Result 2' })).toBeTruthy();
+  });
   it('masks sensitive values and invokes the audit hook on reveal', async () => {
     const reveal = vi.fn();
     const user = userEvent.setup();

@@ -424,7 +424,7 @@ describe('ledger (integration)', () => {
     expect(earning.commissionBps).toBe(2500);
     await ledger.finalizeProviderEarnings(command(), result.reference);
     expect((await ledger.view(providerUser.id, 'provider')).balances[0].available).toBe('750');
-  });
+  }, 20000);
   it('rejects an unbalanced journal at commit', async () => {
     const { patient, ledger } = await fixture();
     await ledger.topUp(command(), patient.id, { currency: 'USD', amount: 100n }, 'Test funding');

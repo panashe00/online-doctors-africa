@@ -7,6 +7,8 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { IdentityService } from '../identity/identity.service';
+import { practitionerTypes } from './practitioner-types';
 import { createHash, randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { FILE_STORAGE, type FileStorage } from './file-storage';
@@ -43,9 +45,16 @@ const configSchema = z.object({
 export class VerificationService {
   constructor(
     private readonly repo: VerificationRepository,
+    private readonly identity: IdentityService,
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     @Inject(NOTIFICATION_CHANNEL) private readonly channels: NotificationChannel[]
   ) {}
+  async approvedProfileIds(types: string[]) {
+    return this.repo.read(async (store) => (await store.approvedProfiles(types)).map((p) => p.id));
+  }
+  async practitionerProfiles(userId: string, types: string[]) {
+    return this.repo.read((store) => store.practitionerProfiles(userId, types));
+  }
   async providerType(id: string) {
     return this.repo.read(async (store) => (await store.providerProfile(id))?.providerTypeId);
   }
@@ -218,6 +227,9 @@ export class VerificationService {
       ...(action === 'submit' ? { submittedAt: new Date() } : {}),
       reason: action === 'reject' || action === 'request_info' ? reason!.trim() : null,
     });
+    if (action === 'approve' && practitionerTypes.includes(record.profile.providerTypeId)) {
+      await this.identity.grantPractitioner(store.transaction, record.profile.userId);
+    }
     await store.event(record.profileId, userId, action);
     for (const channel of this.channels)
       await channel.send(store, record.profile.userId, id, status);

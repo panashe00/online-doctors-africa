@@ -2,6 +2,7 @@ import type { Context } from './auth-client';
 
 export type Role = Context['role'];
 export type Section =
+  | 'discovery'
   | 'dashboard'
   | 'channels'
   | 'bookings'
@@ -16,7 +17,16 @@ export type Section =
   | 'administration';
 
 export const navigationRegistry: Record<Role, readonly Section[]> = {
-  patient: ['dashboard', 'channels', 'bookings', 'records', 'wallet', 'profile', 'verification'],
+  patient: [
+    'dashboard',
+    'discovery',
+    'channels',
+    'bookings',
+    'records',
+    'wallet',
+    'profile',
+    'verification',
+  ],
   doctor_allied_health: ['dashboard', 'queue', 'channels', 'earnings', 'profile', 'verification'],
   nurse: ['dashboard', 'bookings', 'channels', 'earnings', 'profile', 'verification'],
   entity_admin: ['dashboard', 'team', 'bookings', 'channels', 'earnings', 'profile'],
