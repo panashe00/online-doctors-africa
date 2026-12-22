@@ -93,3 +93,21 @@ Verification passed on 2026-12-21.
 - `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build` passed. API tests passed 15 unit and 15 integration checks, UI passed 21 tests, and web passed 10 tests.
 - `pnpm test:e2e` passed 3 tests. The 360px verification path used keyboard navigation for the wizard, context switch and review. File inputs were populated through Playwright.
 - `pnpm design:check` passed contrast, bundle budget, Storybook, 49 browser checks and 4 visual checks.
+
+## Stage 3 — Ledger and wallet · 2026-12-21
+
+Implemented multi-currency double-entry journals, immutable accounts and lines, balance projections, holds, partial capture, cancellation, finalization, commission policies and audited adjustments. Account creation and spending are serialized with database locks. Idempotency keys replay equivalent requests and reject conflicting inputs.
+
+The wallet, provider earnings and administrator ledger explorer use the generated client and shared UI. The shared data table now presents labeled records at narrow widths. Internal funding requires administrator permission. Gateway integration and payouts remain outside this stage. Ledger accounts now use polymorphic user, entity and platform ownership. Entity administrators can view the active entity’s earnings through a registered permission. Practitioner earnings remain in the practitioner’s personal account. The entity withdrawal permission is registered for future payout work.
+
+Verification passed against Docker Postgres and Redis.
+
+- `pnpm lint`, `pnpm typecheck` and `pnpm build` passed.
+- `pnpm test` passed 25 API unit tests, 33 API integration tests, 23 UI tests and 19 web tests.
+- `pnpm test:e2e` passed 5 tests, including keyboard-only ledger flows and entity earnings at 360px.
+- `pnpm design:check` passed contrast and bundle checks, Storybook, 63 browser checks and 4 visual checks.
+- `pnpm db:migrate` and `pnpm db:seed` passed. The ownership migration preserves journal lines and stops if existing provider accounts require consolidation.
+
+Screenshots are available for [wallet](screenshots/ledger-wallet-360.png), [provider earnings](screenshots/ledger-earnings-360.png), [entity earnings](screenshots/ledger-entity-earnings-360.png) and [adjustment confirmation](screenshots/ledger-adjustment-360.png).
+
+The posting, commission and hold transition tests were observed failing before their initial implementations. Some service orchestration tests were added after the initial implementation. Later concurrency, ownership and account immutability fixes were tested before implementation.

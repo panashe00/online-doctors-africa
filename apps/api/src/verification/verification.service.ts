@@ -46,6 +46,15 @@ export class VerificationService {
     @Inject(FILE_STORAGE) private readonly storage: FileStorage,
     @Inject(NOTIFICATION_CHANNEL) private readonly channels: NotificationChannel[]
   ) {}
+  async providerType(id: string) {
+    return this.repo.read(async (store) => (await store.providerProfile(id))?.providerTypeId);
+  }
+  async providerOwnerId(id: string) {
+    return this.repo.read(async (store) => (await store.providerProfile(id))?.userId);
+  }
+  async profileIds(userId: string) {
+    return this.repo.read(async (store) => (await store.profilesForUser(userId)).map((p) => p.id));
+  }
   async types() {
     return this.repo.read(async (store) => ({
       items: (await store.types())

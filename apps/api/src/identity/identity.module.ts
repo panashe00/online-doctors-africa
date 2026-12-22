@@ -30,6 +30,15 @@ import { TokenService } from './token.service';
     SessionAuthGuard,
     OriginGuard,
   ],
-  exports: [TokenService, IdentityRepository, IdentityService, SessionAuthGuard, RolesGuard, PermissionsGuard, PermissionRegistry],
+  exports: [
+    TokenService,
+    IdentityRepository,
+    IdentityService,
+    SessionAuthGuard,
+    OriginGuard,
+    RolesGuard,
+    PermissionsGuard,
+    PermissionRegistry,
+  ],
 })
 export class IdentityModule {}

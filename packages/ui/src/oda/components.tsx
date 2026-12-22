@@ -65,17 +65,19 @@ export function MoneyBreakdown({
   available,
   labels,
 }: {
-  pending: MoneyValue;
-  held: MoneyValue;
+  pending?: MoneyValue;
+  held?: MoneyValue;
   available: MoneyValue;
   labels?: { pending: string; held: string; available: string };
 }) {
   const t = useUIStrings();
-  const items = [
-    [labels?.pending ?? t.pending, pending],
-    [labels?.held ?? t.held, held],
-    [labels?.available ?? t.available, available],
-  ] as const;
+  const items: [string, MoneyValue][] = (
+    [
+      [labels?.pending ?? t.pending, pending],
+      [labels?.held ?? t.held, held],
+      [labels?.available ?? t.available, available],
+    ] as [string, MoneyValue | undefined][]
+  ).filter((item): item is [string, MoneyValue] => item[1] !== undefined);
   return (
     <dl className="grid gap-3">
       {items.map(([label, value]) => (
@@ -378,6 +380,9 @@ export function SensitiveField({
 }
 export function ConfirmAction({
   trigger,
+  disabled = false,
+  confirmDisabled = false,
+  details,
   title,
   consequence,
   amount,
@@ -385,6 +390,9 @@ export function ConfirmAction({
   onConfirm,
 }: {
   trigger: string;
+  disabled?: boolean;
+  confirmDisabled?: boolean;
+  details?: React.ReactNode;
   title: string;
   consequence: string;
   amount?: MoneyValue;
@@ -410,7 +418,7 @@ export function ConfirmAction({
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
-        <Button>{trigger}</Button>
+        <Button disabled={disabled}>{trigger}</Button>
       </Dialog.Trigger>
       <Dialog.Content>
         <Dialog.Title>{title}</Dialog.Title>
@@ -420,13 +428,18 @@ export function ConfirmAction({
             <Money value={amount} />
           </p>
         )}
+        {details}
         {failed && (
           <p role="alert" className="mt-3 text-status-danger">
             {t.errorTitle}
           </p>
         )}
         <div className="mt-4 flex flex-wrap gap-2">
-          <Button variant="danger" disabled={busy} onClick={() => void confirm()}>
+          <Button
+            variant="danger"
+            disabled={busy || confirmDisabled}
+            onClick={() => void confirm()}
+          >
             {busy ? t.loading : confirmLabel}
           </Button>
           <Dialog.Close asChild>

@@ -5,6 +5,7 @@ import {
   Button,
   DashboardLayout,
   DataTable,
+  Money,
   ReviewQueue,
   StatusBadge,
   defineStatuses,
@@ -162,6 +163,75 @@ export const ReviewQueueEmpty = {
       onSelect={() => {}}
       detailLabel="Request details"
       detail={<p>Select a request to review.</p>}
+    />
+  ),
+};
+
+const transactionRows = [
+  { id: '1', name: 'Capture', amount: 10000 },
+  { id: '2', name: 'Top-up', amount: 20000 },
+];
+function NarrowTable({
+  state = 'ready',
+  empty = false,
+}: {
+  state?: 'ready' | 'loading' | 'error' | 'offline' | 'empty';
+  empty?: boolean;
+}) {
+  return (
+    <DataTable
+      compactAtNarrow
+      rows={empty ? [] : transactionRows}
+      state={state}
+      columns={[
+        { id: 'name', header: 'Type', cell: (row) => row.name, sortValue: (row) => row.name },
+        {
+          id: 'amount',
+          header: 'Amount',
+          cell: (row) => <Money value={{ minorUnits: row.amount, currency: 'USD' }} />,
+        },
+      ]}
+      rowKey={(row) => row.id}
+      filterText="Filter transactions"
+      filterValue={(row) => row.name}
+      caption="Transactions"
+    />
+  );
+}
+export const NarrowTableReady = { render: () => <NarrowTable /> };
+export const NarrowTableEmpty = { render: () => <NarrowTable empty /> };
+export const NarrowTableLoading = { render: () => <NarrowTable state="loading" /> };
+export const NarrowTableError = { render: () => <NarrowTable state="error" /> };
+export const NarrowTableOffline = { render: () => <NarrowTable state="offline" /> };
+
+export const PatientBalance = {
+  render: () => (
+    <BalanceWidget
+      held={{ minorUnits: 500, currency: 'USD' }}
+      available={{ minorUnits: 4200, currency: 'USD' }}
+    />
+  ),
+};
+export const ProviderBalance = {
+  render: () => (
+    <BalanceWidget
+      pending={{ minorUnits: 1250, currency: 'USD' }}
+      available={{ minorUnits: 4200, currency: 'USD' }}
+    />
+  ),
+};
+export const TableWithGuidance = {
+  render: () => (
+    <DataTable
+      compactAtNarrow
+      rows={[] as { id: string }[]}
+      columns={[{ id: 'id', header: 'Reference', cell: (row) => row.id }]}
+      rowKey={(row) => row.id}
+      filterText="Filter by reference"
+      filterValue={(row) => row.id}
+      caption="History"
+      empty={<p>No transactions yet. Complete a service to see earnings.</p>}
+      filteredEmpty={<p>No matching references.</p>}
     />
   ),
 };

@@ -745,6 +745,224 @@
         },
         "tags": ["verification"]
       }
+    },
+    "/ledger/wallet": {
+      "get": {
+        "operationId": "LedgerController_wallet",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletViewDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ledger"]
+      }
+    },
+    "/ledger/earnings": {
+      "get": {
+        "operationId": "LedgerController_earnings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletViewDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ledger"]
+      }
+    },
+    "/ledger/entity-earnings": {
+      "get": {
+        "operationId": "LedgerController_entityEarnings",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletViewDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ledger"]
+      }
+    },
+    "/ledger/explorer": {
+      "get": {
+        "operationId": "LedgerController_explorer",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerExplorerDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ledger"]
+      }
+    },
+    "/ledger/journals/{id}": {
+      "get": {
+        "operationId": "LedgerController_journal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JournalDetailDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ledger"]
+      }
+    },
+    "/ledger/adjustment-recipient-reveal": {
+      "post": {
+        "operationId": "LedgerController_revealRecipient",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecipientRevealDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ledger"]
+      }
+    },
+    "/ledger/adjustments": {
+      "post": {
+        "operationId": "LedgerController_adjust",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdjustmentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ledger"]
+      }
+    },
+    "/ledger/internal-funding": {
+      "post": {
+        "operationId": "LedgerController_fund",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LedgerWriteDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LedgerResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ledger"]
+      }
     }
   },
   "info": {
@@ -1170,6 +1388,200 @@
           }
         },
         "required": ["canPrescribe", "canRequestLabs"]
+      },
+      "BalanceDto": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "available": {
+            "type": "string"
+          },
+          "held": {
+            "type": "string"
+          },
+          "pending": {
+            "type": "string"
+          }
+        },
+        "required": ["currency", "available", "held", "pending"]
+      },
+      "LedgerHistoryDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "finalized", "cancelled"]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "commissionMinorUnits": {
+            "type": "string"
+          },
+          "grossMinorUnits": {
+            "type": "string"
+          }
+        },
+        "required": ["reference", "kind", "createdAt", "currency", "minorUnits"]
+      },
+      "WalletViewDto": {
+        "type": "object",
+        "properties": {
+          "balances": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BalanceDto"
+            }
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerHistoryDto"
+            }
+          }
+        },
+        "required": ["balances", "history"]
+      },
+      "LedgerExplorerDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerHistoryDto"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "JournalLineDto": {
+        "type": "object",
+        "properties": {
+          "accountType": {
+            "type": "string"
+          },
+          "minorUnits": {
+            "type": "string"
+          }
+        },
+        "required": ["accountType", "minorUnits"]
+      },
+      "JournalDetailDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "finalized", "cancelled"]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "commissionMinorUnits": {
+            "type": "string"
+          },
+          "grossMinorUnits": {
+            "type": "string"
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/JournalLineDto"
+            }
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["reference", "kind", "createdAt", "currency", "minorUnits", "lines"]
+      },
+      "RecipientRevealDto": {
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": "string"
+          }
+        },
+        "required": ["ownerId"]
+      },
+      "LedgerResultDto": {
+        "type": "object",
+        "properties": {
+          "reference": {
+            "type": "string"
+          }
+        },
+        "required": ["reference"]
+      },
+      "AdjustmentDto": {
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "direction": {
+            "type": "string",
+            "enum": ["credit", "debit"]
+          }
+        },
+        "required": ["ownerId", "currency", "minorUnits", "reason", "direction"]
+      },
+      "LedgerWriteDto": {
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "required": ["ownerId", "currency", "minorUnits", "reason"]
       }
     }
   }

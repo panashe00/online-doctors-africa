@@ -9,16 +9,18 @@ export type Section =
   | 'profile'
   | 'verification'
   | 'queue'
+  | 'wallet'
+  | 'ledger'
   | 'earnings'
   | 'team'
   | 'administration';
 
 export const navigationRegistry: Record<Role, readonly Section[]> = {
-  patient: ['dashboard', 'channels', 'bookings', 'records', 'profile', 'verification'],
+  patient: ['dashboard', 'channels', 'bookings', 'records', 'wallet', 'profile', 'verification'],
   doctor_allied_health: ['dashboard', 'queue', 'channels', 'earnings', 'profile', 'verification'],
-  nurse: ['dashboard', 'bookings', 'channels', 'profile', 'verification'],
-  entity_admin: ['dashboard', 'team', 'bookings', 'channels', 'profile'],
-  platform_admin: ['dashboard', 'administration', 'profile'],
+  nurse: ['dashboard', 'bookings', 'channels', 'earnings', 'profile', 'verification'],
+  entity_admin: ['dashboard', 'team', 'bookings', 'channels', 'earnings', 'profile'],
+  platform_admin: ['dashboard', 'administration', 'ledger', 'profile'],
 };
 
 export function contextKey(context: Context) {

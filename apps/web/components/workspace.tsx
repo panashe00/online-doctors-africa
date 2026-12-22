@@ -15,6 +15,7 @@ import {
   PageHeader,
   defineWidgets,
 } from '@oda/ui';
+import { LedgerExplorer, WalletScreen } from './ledger';
 import { ProviderVerification, VerificationReview } from './verification';
 import { authApi, type Session } from './auth-client';
 import { sessionExpiredEvent } from './session-expiry';
@@ -44,6 +45,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       setSignedOut(true);
       void client.cancelQueries({ queryKey: ['verification'] }).finally(() => {
         client.removeQueries({ queryKey: ['verification'] });
+        client.removeQueries({ queryKey: ['ledger'] });
         client.removeQueries({ queryKey: ['identity'] });
         router.replace('/sign-in');
         router.refresh();
@@ -65,6 +67,7 @@ export function Workspace({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (query.error?.message === 'unauthorized') {
       client.removeQueries({ queryKey: ['verification'] });
+      client.removeQueries({ queryKey: ['ledger'] });
       router.replace('/sign-in');
     }
   }, [query.error, router, client]);
@@ -80,7 +83,9 @@ export function Workspace({ children }: { children: ReactNode }) {
       });
       if (!data) throw new Error('switch failed');
       await client.cancelQueries({ queryKey: ['verification'] });
+      await client.cancelQueries({ queryKey: ['ledger'] });
       client.removeQueries({ queryKey: ['verification'] });
+      client.removeQueries({ queryKey: ['ledger'] });
       client.setQueryData<Session>(['identity', 'session'], data);
       router.replace(`/workspace/${context.role}`);
     } catch {
@@ -96,7 +101,9 @@ export function Workspace({ children }: { children: ReactNode }) {
     if (response.ok) {
       setSignedOut(true);
       await client.cancelQueries({ queryKey: ['verification'] });
+      await client.cancelQueries({ queryKey: ['ledger'] });
       client.removeQueries({ queryKey: ['verification'] });
+      client.removeQueries({ queryKey: ['ledger'] });
       client.removeQueries({ queryKey: ['identity'] });
       router.replace('/sign-in');
       router.refresh();
@@ -178,11 +185,12 @@ export function Workspace({ children }: { children: ReactNode }) {
       }
       emergency={<ActionLink href="/emergency">{t('emergency')}</ActionLink>}
     >
-      {!online && section !== 'verification' && section !== 'administration' && (
-        <DataView state="offline" onRetry={() => void query.refetch()}>
-          {null}
-        </DataView>
-      )}
+      {!online &&
+        !['verification', 'administration', 'wallet', 'earnings', 'ledger'].includes(section) && (
+          <DataView state="offline" onRetry={() => void query.refetch()}>
+            {null}
+          </DataView>
+        )}
       {!allowedPath || !sections.includes(section) ? (
         <EmptyState title={t('restricted')} />
       ) : section === 'profile' ? (
@@ -192,6 +200,21 @@ export function Workspace({ children }: { children: ReactNode }) {
             <ActionLink href={`/workspace/${role}/verification`}>{t('verification')}</ActionLink>
           )}
         </>
+      ) : section === 'earnings' && role === 'entity_admin' && !session.activeContext.entityId ? (
+        <EmptyState title={t('restricted')} />
+      ) : section === 'wallet' || section === 'earnings' ? (
+        <WalletScreen
+          key={`${session.userId}:${contextKey(session.activeContext)}:${section}`}
+          userId={session.userId}
+          provider={section === 'earnings'}
+          entityId={
+            role === 'entity_admin' && section === 'earnings'
+              ? (session.activeContext.entityId ?? undefined)
+              : undefined
+          }
+        />
+      ) : section === 'ledger' && role === 'platform_admin' ? (
+        <LedgerExplorer key={session.userId} userId={session.userId} />
       ) : section === 'verification' ? (
         <ProviderVerification
           key={`${session.userId}:${contextKey(session.activeContext)}`}

@@ -30,3 +30,19 @@ Feature screens supply permission decisions and domain transitions. Restricted c
 | -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ | ----------------------------------------------------------------- |
 | Configured fields          | Render supported field types from a requirement set.                                                                                                                                                        | Do not branch on provider type.            | Editing, validation error, disabled.                              |
 | Verification decision form | Select an explicit review action using a radio group, collect a reason where required, and confirm the consequence. Approval requires opening the credentials and submitted documents in the review screen. | Do not decide when selecting a queue item. | Approve, reject, request information, validation error, disabled. |
+
+## Stage 3 use
+
+- Balance cards show available and held amounts for patients, and available and pending amounts for providers, separately for each currency.
+- Data table shows wallet history, provider earnings and journal references. Money values use Money.
+- Confirmation reviews the recipient, direction, amount and reason for an administrator adjustment. Recipient identifiers are revealed through an audited SensitiveField before confirmation. Status badges show the current earning state separately from transaction type.
+- Journal inspection uses ListDetail with a back action on narrow screens and a selected record indicator. Cached balances and history remain visible with a last-updated notice when offline or refresh fails.
+- Sensitive field remains the required pattern for personal identifiers. The explorer shows journal references without patient identifiers.
+
+The shared DataTable also supports the narrow layout described below.
+
+- Narrow data table uses `DataTable` with `compactAtNarrow` to show labeled records on small screens and a table on wider screens. It preserves keyboard sorting and actions. States cover ready, loading, empty, error, offline and filtered. Empty and filtered states accept contextual guidance. Narrow sorting announces its direction.
+
+## Entity earnings
+
+Entity context uses the same earnings screen and balance card as personal providers. Entity accounts use entity ownership and remain separate from practitioner accounts. Only an active entity administrator with the registered view permission can read the active entity's earnings.

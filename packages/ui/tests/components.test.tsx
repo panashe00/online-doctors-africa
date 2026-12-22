@@ -152,3 +152,38 @@ it('keeps dialog focus within the confirmation and restores it on escape', async
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   expect(document.activeElement).toBe(trigger);
 });
+
+it('provides labeled records for narrow data tables', () => {
+  render(
+    <DataTable
+      compactAtNarrow
+      rows={[{ id: '1', amount: 'USD 10.00' }]}
+      columns={[{ id: 'amount', header: 'Amount', cell: (row) => row.amount }]}
+      rowKey={(row) => row.id}
+      filterText="Filter"
+      filterValue={(row) => row.id}
+      caption="Transactions"
+    />
+  );
+  expect(screen.getByRole('list', { name: 'Transactions' })).toBeTruthy();
+});
+
+it('announces the current narrow sort direction', async () => {
+  const user = userEvent.setup();
+  render(
+    <DataTable
+      compactAtNarrow
+      rows={[{ id: 'a' }, { id: 'b' }]}
+      columns={[{ id: 'id', header: 'ID', cell: (row) => row.id, sortValue: (row) => row.id }]}
+      rowKey={(row) => row.id}
+      filterText="Filter"
+      filterValue={(row) => row.id}
+      caption="Records"
+    />
+  );
+  const sort = screen.getByRole('button', { name: /sort by ID/i });
+  await user.click(sort);
+  expect(sort.getAttribute('aria-description')).toBe('Ascending');
+  await user.click(sort);
+  expect(sort.getAttribute('aria-description')).toBe('Descending');
+});

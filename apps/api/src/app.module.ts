@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
 import { ConfigModule } from './config/config.module';
+import { LedgerModule } from './ledger/ledger.module';
 import { HealthModule } from './health/health.module';
 import { IdentityModule } from './identity/identity.module';
 import { VerificationModule } from './verification/verification.module';
@@ -43,6 +44,7 @@ import { RedisModule } from './redis/redis.module';
     HealthModule,
     IdentityModule,
     VerificationModule,
+    LedgerModule,
   ],
 })
 export class AppModule {}

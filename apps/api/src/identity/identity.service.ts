@@ -23,6 +23,10 @@ export class IdentityService {
     @Inject(RedisService) private readonly redis: RedisService
   ) {}
 
+  async isPatient(userId: string) {
+    return !!(await this.repository.hasPatientRole(userId));
+  }
+
   async requestOtp(raw: string, intent: AuthIntent, ip: string) {
     const identifier = raw.trim().toLowerCase();
     if (
