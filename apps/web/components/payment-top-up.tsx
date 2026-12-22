@@ -1,11 +1,12 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   Button,
   DataView,
+  EmptyState,
   FormField,
   Input,
   PaymentFlow,
@@ -21,6 +22,24 @@ import { notifySessionExpired } from './session-expiry';
 
 type Intent = paths['/payments/{id}']['get']['responses'][200]['content']['application/json'];
 type Currency = Intent['currency'];
+type Recovery = 'checking' | 'missing' | 'unavailable' | null;
+const storageKey = (userId: string) => 'oda:payment:pending:' + userId;
+function savedRequest(userId: string) {
+  try {
+    const value = localStorage.getItem(storageKey(userId));
+    return value && /^[a-zA-Z0-9_-]{8,128}$/.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+function saveRequest(userId: string, key: string | null) {
+  try {
+    if (key) localStorage.setItem(storageKey(userId), key);
+    else localStorage.removeItem(storageKey(userId));
+  } catch {
+    /* Storage may be unavailable in private browsing. */
+  }
+}
 function subscribe(callback: () => void) {
   window.addEventListener('online', callback);
   window.addEventListener('offline', callback);
@@ -31,6 +50,7 @@ function subscribe(callback: () => void) {
 }
 export function PaymentTopUp({ userId }: { userId: string }) {
   const t = useTranslations('payments');
+  const format = useFormatter();
   const client = useQueryClient();
   const online = useSyncExternalStore(
     subscribe,
@@ -47,6 +67,10 @@ export function PaymentTopUp({ userId }: { userId: string }) {
   const [intent, setIntent] = useState<Intent | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [recovery, setRecovery] = useState<Recovery>(null);
+  const [checkedAt, setCheckedAt] = useState<number | null>(null);
+  const [validateFields, setValidateFields] = useState(false);
+  const recoveredKey = useRef(false);
   const key = useRef('');
   const confirmationKey = useRef('');
   const retryAction = useRef<() => void>(() => {});
@@ -64,7 +88,11 @@ export function PaymentTopUp({ userId }: { userId: string }) {
   });
   const poll = useQuery({
     queryKey: ['payment', userId, intent?.id],
-    enabled: open && online && intent?.status === 'pending',
+    enabled:
+      open &&
+      online &&
+      !!intent &&
+      ['created', 'pending', 'requires_confirmation'].includes(intent.status),
     queryFn: async () => {
       const { data, response } = await authApi.GET('/payments/{id}', {
         params: { path: { id: intent!.id } },
@@ -77,8 +105,20 @@ export function PaymentTopUp({ userId }: { userId: string }) {
     retry: false,
   });
   useEffect(() => {
-    if (poll.data) setIntent(poll.data);
-  }, [poll.data]);
+    if (poll.data) {
+      const latest = poll.data;
+      setIntent((current) => {
+        if (current && ['succeeded', 'failed', 'cancelled', 'expired'].includes(current.status))
+          return current;
+        return latest;
+      });
+      setCheckedAt(poll.dataUpdatedAt);
+    }
+  }, [poll.data, poll.dataUpdatedAt]);
+  useEffect(() => {
+    if (intent && ['succeeded', 'failed', 'cancelled', 'expired'].includes(intent.status))
+      saveRequest(userId, null);
+  }, [intent, userId]);
   useEffect(() => {
     if (!intent || intent.status !== 'succeeded' || invalidated.current === intent.id) return;
     invalidated.current = intent.id;
@@ -110,7 +150,8 @@ export function PaymentTopUp({ userId }: { userId: string }) {
         )
       )
     );
-    key.current = '';
+    if (!recoveredKey.current) key.current = '';
+    setValidateFields(false);
   }
   useEffect(() => {
     if (!method && methodsQuery.data?.length) {
@@ -126,6 +167,12 @@ export function PaymentTopUp({ userId }: { userId: string }) {
     }
   }, [method, methodsQuery.data]);
   const statuses = defineStatuses({
+    processing: {
+      label: t('processing'),
+      description: t('processing'),
+      tone: 'pending',
+      icon: 'clock',
+    },
     created: { label: t('created'), description: t('created'), tone: 'pending', icon: 'clock' },
     pending: { label: t('pending'), description: t('pending'), tone: 'pending', icon: 'clock' },
     requires_confirmation: {
@@ -156,6 +203,11 @@ export function PaymentTopUp({ userId }: { userId: string }) {
     setCurrency('USD');
     setAmountError(false);
     setError(false);
+    setRecovery(null);
+    setCheckedAt(null);
+    setValidateFields(false);
+    recoveredKey.current = false;
+    saveRequest(userId, null);
     key.current = '';
     confirmationKey.current = '';
     setMethod('');
@@ -166,7 +218,53 @@ export function PaymentTopUp({ userId }: { userId: string }) {
       const valid = /^[1-9][0-9]{0,17}$/.test(amount);
       setAmountError(!valid);
       if (valid) setStep('details');
-    } else if (step === 'details') setStep('review');
+    } else if (step === 'details') {
+      const selected = methods.find((item) => item.id === method);
+      const invalid = (selected?.fields ?? []).find(
+        (field) =>
+          typeof fields[field.key] !== 'string' ||
+          !(fields[field.key] as string).trim() ||
+          (field.kind === 'select' && !field.options?.includes(fields[field.key] as string))
+      );
+      setValidateFields(true);
+      if (!invalid) {
+        setValidateFields(false);
+        setStep('review');
+      }
+    }
+  }
+  async function recover(requestKey: string) {
+    key.current = requestKey;
+    recoveredKey.current = true;
+    setRecovery('checking');
+    setError(false);
+    try {
+      const { data, response } = await authApi.GET('/payments/requests/{key}', {
+        params: { path: { key: requestKey } },
+      });
+      if (response.status === 401) notifySessionExpired();
+      if (data) {
+        setIntent(data);
+        setCheckedAt(Date.now());
+        setRecovery(null);
+      } else setRecovery(response.status === 404 ? 'missing' : 'unavailable');
+    } catch {
+      setRecovery('unavailable');
+    }
+  }
+  function changeOpen(nextOpen: boolean) {
+    setOpen(nextOpen);
+    if (nextOpen && !intent && !key.current) {
+      const saved = savedRequest(userId);
+      if (saved) {
+        if (online) void recover(saved);
+        else {
+          key.current = saved;
+          recoveredKey.current = true;
+          setRecovery('unavailable');
+        }
+      }
+    }
   }
   async function submit(confirm = false) {
     if (busy || !online) return;
@@ -174,7 +272,10 @@ export function PaymentTopUp({ userId }: { userId: string }) {
     setError(false);
     retryAction.current = () => void submit(confirm);
     try {
+      if (confirm && intent)
+        await client.cancelQueries({ queryKey: ['payment', userId, intent.id] });
       if (!key.current) key.current = crypto.randomUUID();
+      saveRequest(userId, key.current);
       if (confirm && !confirmationKey.current) confirmationKey.current = crypto.randomUUID();
       const result = confirm
         ? await authApi.POST('/payments/{id}/confirm', {
@@ -195,6 +296,7 @@ export function PaymentTopUp({ userId }: { userId: string }) {
       if (result.response.status === 401) notifySessionExpired();
       if (!result.data) throw new Error('Payment unavailable');
       setIntent(result.data);
+      setCheckedAt(Date.now());
     } catch {
       setError(true);
     } finally {
@@ -222,18 +324,51 @@ export function PaymentTopUp({ userId }: { userId: string }) {
   return (
     <PaymentSheet
       open={open}
-      onOpenChange={setOpen}
+      onOpenChange={changeOpen}
       trigger={<Button>{t('topUpWallet')}</Button>}
       title={t('title')}
       description={t('description')}
     >
-      {error ? (
-        <DataView state="error" error={t('loadError')} onRetry={() => retryAction.current()}>
-          {null}
+      {recovery ? (
+        <DataView
+          state={!online ? 'offline' : recovery === 'checking' ? 'loading' : 'ready'}
+          onRetry={() => void recover(key.current)}
+        >
+          {recovery !== 'checking' && online && (
+            <>
+              <p role="status">{t(recovery === 'missing' ? 'missing' : 'recoveryError')}</p>
+              <Button onClick={() => void recover(key.current)}>{t('check')}</Button>
+              {recovery === 'missing' && (
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setRecovery(null);
+                    setIntent(null);
+                    setStep('choose');
+                  }}
+                >
+                  {t('resume')}
+                </Button>
+              )}
+            </>
+          )}
         </DataView>
+      ) : error ? (
+        <>
+          {!online && <DataView state="offline">{null}</DataView>}
+          <DataView state="error" error={t('uncertain')}>
+            {null}
+          </DataView>
+          <Button disabled={!online} onClick={() => void recover(key.current)}>
+            {t('check')}
+          </Button>
+          <Button variant="secondary" disabled={!online} onClick={() => retryAction.current()}>
+            {t('retrySame')}
+          </Button>
+        </>
       ) : !intent && loadingState ? (
         loadingState === 'empty' ? (
-          <DataView state="empty" empty={<p>{t('empty')}</p>}>
+          <DataView state="empty" empty={<EmptyState title={t('empty')} />}>
             {null}
           </DataView>
         ) : (
@@ -247,20 +382,53 @@ export function PaymentTopUp({ userId }: { userId: string }) {
         )
       ) : (
         <>
-          {poll.isError && intent?.status === 'pending' && (
-            <DataView state="error" error={t('loadError')} onRetry={() => void poll.refetch()}>
-              {null}
-            </DataView>
-          )}
+          {poll.isError &&
+            online &&
+            intent &&
+            ['created', 'pending', 'requires_confirmation'].includes(intent.status) && (
+              <DataView state="error" error={t('loadError')} onRetry={() => void poll.refetch()}>
+                {null}
+              </DataView>
+            )}
           {!online && <DataView state="offline">{null}</DataView>}
+          {checkedAt &&
+            intent &&
+            ['created', 'pending', 'requires_confirmation'].includes(intent.status) && (
+              <p>
+                {t('lastChecked', {
+                  time: format.dateTime(new Date(checkedAt), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }),
+                })}
+              </p>
+            )}
           <PaymentFlow
-            state={flowState}
+            state={busy ? 'processing' : flowState}
             methods={methods}
             selected={method}
             values={fields}
             amount={
-              /^[1-9][0-9]{0,17}$/.test(amount)
-                ? { minorUnits: BigInt(amount), currency }
+              intent
+                ? { minorUnits: BigInt(intent.minorUnits), currency: intent.currency }
+                : /^[1-9][0-9]{0,17}$/.test(amount)
+                  ? { minorUnits: BigInt(amount), currency }
+                  : undefined
+            }
+            consequence={t('consequence')}
+            fieldErrors={
+              validateFields
+                ? Object.fromEntries(
+                    (methods.find((item) => item.id === method)?.fields ?? [])
+                      .filter(
+                        (field) =>
+                          typeof fields[field.key] !== 'string' ||
+                          !(fields[field.key] as string).trim() ||
+                          (field.kind === 'select' &&
+                            !field.options?.includes(fields[field.key] as string))
+                      )
+                      .map((field) => [field.key, t('required')])
+                  )
                 : undefined
             }
             statuses={statuses}
@@ -268,6 +436,8 @@ export function PaymentTopUp({ userId }: { userId: string }) {
             disabled={busy || !online}
             labels={{
               method: t('method'),
+              details: t('details'),
+              review: t('review'),
               next: t('next'),
               back: t('back'),
               pay: t('pay'),
@@ -276,16 +446,20 @@ export function PaymentTopUp({ userId }: { userId: string }) {
               done: t('done'),
             }}
             onMethod={selectMethod}
-            onFields={setFields}
+            onFields={(values) => setFields(values)}
             onNext={next}
             onBack={() => {
-              key.current = '';
+              if (!recoveredKey.current) key.current = '';
+              setValidateFields(false);
               setStep(step === 'review' ? 'details' : 'choose');
             }}
             onPay={() => void submit()}
             onConfirm={() => void submit(true)}
             onRetry={() => {
               setIntent(null);
+              setCheckedAt(null);
+              recoveredKey.current = false;
+              saveRequest(userId, null);
               key.current = '';
               confirmationKey.current = '';
               setStep('choose');

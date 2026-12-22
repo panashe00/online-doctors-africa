@@ -347,6 +347,17 @@
     "loadError": "Unable to load or update payment.",
     "empty": "No payment methods are available.",
     "processing": "Processing payment",
-    "review": "Review payment"
+    "review": "Review payment",
+    "details": "Payment details",
+    "consequence": "Your wallet will be credited after the payment is confirmed.",
+    "required": "This field is required.",
+    "lastChecked": "Last checked {time}.",
+    "uncertain": "We could not confirm whether the payment was submitted. Check its status before paying again.",
+    "check": "Check payment status",
+    "retrySame": "Retry the same payment",
+    "checking": "Checking payment status…",
+    "missing": "No payment was found yet. Check again or resume using the same reference.",
+    "resume": "Resume with the same reference",
+    "recoveryError": "Payment status could not be checked. Reconnect and try again."
   }
 }

@@ -4,7 +4,7 @@ async function proxy(request: NextRequest, params: Promise<{ path: string[] }>) 
   const { path } = await params;
   const endpoint = path.join('/');
   const uuid = '[0-9a-fA-F-]{36}';
-  const read = new RegExp('^(methods|' + uuid + ')$');
+  const read = new RegExp('^(methods|' + uuid + '|requests/[a-zA-Z0-9_-]{8,128})$');
   const write = new RegExp('^(top-ups|' + uuid + '/(confirm|cancel))$');
   if (!(request.method === 'GET' ? read : write).test(endpoint))
     return new NextResponse(null, { status: 404 });

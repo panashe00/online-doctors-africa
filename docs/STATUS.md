@@ -136,3 +136,7 @@ BullMQ schedules              poll 5000 ms, expire 30000 ms
 The payment Playwright test covers keyboard-only top-up and confirmation at 360px with an axe scan. The verification test now waits for each keyboard focus change in the provider selector after an intermittent selection failure.
 
 Screenshots are available for [top-up](screenshots/payment-top-up-360.png), [review](screenshots/payment-review-360.png) and [success](screenshots/payment-success-360.png).
+
+The design review follow-up adds processing feedback, step focus and field validation, consequence review, and owner-scoped recovery of uncertain submissions using the original request key. Only the opaque request key is stored in browser storage. Pending payments show the last successful status check.
+
+Follow-up verification passed `pnpm lint`, `pnpm typecheck`, `pnpm build`, `pnpm test` (40 API unit, 41 API integration, 28 UI and 24 web tests), `pnpm test:e2e` (6 tests), and `pnpm design:check` (87 browser and 4 visual checks).

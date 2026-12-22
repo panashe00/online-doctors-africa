@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 vi.mock('./auth-client', () => ({ authApi: { GET: mocks.get, POST: mocks.post } }));
 afterEach(() => {
   cleanup();
+  localStorage.clear();
   vi.resetAllMocks();
 });
 it('reviews the configured payment and refreshes the wallet after success', async () => {
@@ -69,4 +70,70 @@ it('reviews the configured payment and refreshes the wallet after success', asyn
     fields: { scenario: 'success' },
   });
   await waitFor(() => expect(invalidate).toHaveBeenCalled());
+});
+
+it('recovers a previously submitted payment without sending another charge', async () => {
+  localStorage.setItem('oda:payment:pending:patient', 'original-request-key');
+  mocks.get.mockImplementation((path: string) => {
+    if (path === '/payments/requests/{key}' || path === '/payments/{id}')
+      return Promise.resolve({
+        data: {
+          id: '10000000-0000-4000-8000-000000000001',
+          status: 'pending',
+          currency: 'USD',
+          minorUnits: '1250',
+          method: 'fake_single',
+          expiresAt: '2030-01-01T00:00:00Z',
+        },
+        response: { status: 200 },
+      });
+    return Promise.resolve({ data: { methods: [] }, response: { status: 200 } });
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <QueryClientProvider client={client}>
+        <PaymentTopUp userId="patient" />
+      </QueryClientProvider>
+    </NextIntlClientProvider>
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Top up wallet' }));
+  await screen.findByText('Payment pending');
+  expect(mocks.post).not.toHaveBeenCalled();
+  expect(screen.getByText(/last checked/i)).toBeTruthy();
+});
+
+it('keeps required method details editable when they are missing', async () => {
+  mocks.get.mockResolvedValue({
+    data: {
+      methods: [
+        {
+          id: 'bank',
+          labelKey: 'unknownMethod',
+          flow: 'single',
+          fields: [{ key: 'reference', labelKey: 'unknownField', type: 'text' }],
+          supportsAuthCapture: false,
+          supportsPayout: false,
+        },
+      ],
+    },
+    response: { status: 200 },
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <NextIntlClientProvider locale="en" messages={messages} timeZone="UTC">
+      <QueryClientProvider client={client}>
+        <PaymentTopUp userId="patient" />
+      </QueryClientProvider>
+    </NextIntlClientProvider>
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'Top up wallet' }));
+  await screen.findByRole('radio', { name: 'Payment method' });
+  await userEvent.type(screen.getByLabelText('Amount in minor units'), '1250');
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Continue' }));
+  expect(screen.getByText('This field is required.')).toBeTruthy();
+  expect(document.activeElement).toBe(screen.getByRole('textbox', { name: 'Payment details' }));
+  expect(screen.getByLabelText('Payment details')).toBeTruthy();
+  expect(mocks.post).not.toHaveBeenCalled();
 });
