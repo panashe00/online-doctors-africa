@@ -184,3 +184,33 @@ pnpm design:check   88 browser checks, 4 visual checks passed
 ```
 
 The 360px discovery tests cover keyboard navigation, offline results, filter restoration and clearing, and offline draft retention. Screenshots show [search](screenshots/discovery-search-360.png), [profile](screenshots/discovery-profile-360.png) and [editor](screenshots/discovery-editor-360.png).
+
+## Stage 6 — Doctor queue and consultation lifecycle · 2026-12-22
+
+Implemented a shared queue across video, audio and chat formats. Joining captures the full fee immediately, as specified in §5 and §17b. Earnings and commission remain pending until completion. Interruption cancels the pending split and refunds the full fee to the patient wallet. Patients can rejoin with the same doctor or search for a provider at the same fee.
+
+Postgres owns ordering and state. Redis sorted sets are rebuilt from Postgres when read, including after key loss. BullMQ schedules deadlines and periodically recovers overdue entries. The in-app doctor alert appears when an online doctor has a ready patient. Socket.IO authenticates sessions and authorizes queue subscriptions.
+
+The queue transition table covers waiting, ready, ringing, grace, in progress, completed, interrupted and cancelled. Consultation events are append-only. Writes and ledger changes share a transaction and use idempotency keys. The fake realtime provider creates placeholder sessions only.
+
+The initial windows are 30 seconds to answer, 15 seconds of grace, one 30-second retry, 5 minutes for a ready patient, 30 minutes waiting and a 2-hour maximum active session. Expired entries receive a full wallet refund. These defaults live in `queue-time.ts` and can be adjusted there.
+
+The demo seed enables the doctor context for `doctor_allied_health@demo.oda.test` and an online profile. The seeded patient wallet can be used to join from provider discovery.
+
+### Verification
+
+```text
+pnpm db:migrate      passed; 19 migrations
+pnpm db:seed         passed
+pnpm lint            4 successful
+pnpm typecheck       4 successful
+pnpm test            API 111 unit / 54 integration, UI 34, web 24
+pnpm build           2 successful
+pnpm test:e2e        9 passed
+pnpm design:check    contrast, budget, Storybook, 91 browser and 4 visual checks passed
+Queue Playwright     5 consecutive runs passed
+```
+
+Integration tests cover concurrent joins, double acceptance, Redis key loss, offline doctors, retry expiry, abandoned sessions, refunds and access control. The two-context Playwright test verifies a Socket.IO update, keyboard actions, axe checks and 360px layouts. Each run uses isolated synthetic accounts.
+
+Screenshots show [patient queue](screenshots/queue-patient-360.png), [doctor queue](screenshots/queue-doctor-360.png) and [placeholder room](screenshots/queue-room-360.png).
