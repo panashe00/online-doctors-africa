@@ -336,3 +336,87 @@ model LedgerAudit {
   @@index([createdAt])
   @@map("ledger_audit")
 }
+
+enum PaymentStatus {
+  created
+  pending
+  requires_confirmation
+  succeeded
+  failed
+  cancelled
+  expired
+}
+
+model PaymentIntent {
+  id             String        @id @default(uuid()) @db.Uuid
+  ownerId        String        @db.Uuid
+  purpose        String
+  amount         BigInt
+  currency       LedgerCurrency
+  status         PaymentStatus @default(created)
+  method         String
+  idempotencyKey String
+  fingerprint    String
+  expiresAt      DateTime
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  attempts       PaymentAttempt[]
+
+  @@unique([ownerId, idempotencyKey])
+  @@index([status, expiresAt])
+  @@map("payment_intents")
+}
+
+model PaymentAttempt {
+  id             String   @id @default(uuid()) @db.Uuid
+  intentId       String   @db.Uuid
+  orderReference String   @unique @db.Uuid
+  provider       String
+  scenario       String
+  confirmedAt    DateTime?
+  createdAt      DateTime @default(now())
+  intent         PaymentIntent @relation(fields: [intentId], references: [id])
+
+  @@index([intentId])
+  @@map("payment_attempts")
+}
+
+model WebhookEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  provider       String
+  eventKey       String
+  orderReference String?  @db.Uuid
+  rawPayload     String
+  outcome        String
+  createdAt      DateTime @default(now())
+
+  @@unique([provider, eventKey])
+  @@index([orderReference])
+  @@map("webhook_events")
+}
+
+model PaymentMethodConfig {
+  id          String  @id
+  provider    String
+  labelKey    String
+  fields      Json
+  flow        String
+  enabled     Boolean @default(true)
+  sortOrder   Int
+
+  @@map("payment_method_configs")
+}
+
+model PaymentAudit {
+  id          String   @id @default(uuid()) @db.Uuid
+  actor       String
+  operation   String
+  reference   String   @db.Uuid
+  key         String?
+  fingerprint String?
+  createdAt   DateTime @default(now())
+
+  @@unique([actor, key])
+  @@index([reference, createdAt])
+  @@map("payment_audit")
+}

@@ -1,5 +1,6 @@
 import { PrismaClient, Role } from '@prisma/client';
 import { addDemoRole } from './seed-helpers';
+import { seedPaymentMethods } from './payment-seed';
 import { seedLedger } from './ledger-seed';
 import { seedVerification } from './verification-seed';
 
@@ -9,6 +10,7 @@ const demoEntityId = '10000000-0000-4000-8000-000000000001';
 
 async function main(): Promise<void> {
   await seedVerification(db);
+  await seedPaymentMethods(db);
   const users = new Map<Role, string>();
   for (const role of demoRoles) {
     const email = `${role}@demo.oda.test`;
