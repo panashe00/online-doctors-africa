@@ -2741,6 +2741,9 @@
       "QueueListDto": {
         "type": "object",
         "properties": {
+          "wakeUp": {
+            "type": "boolean"
+          },
           "items": {
             "type": "array",
             "items": {

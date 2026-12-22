@@ -1218,6 +1218,7 @@ export interface components {
       deadline: string | null;
     };
     QueueListDto: {
+      wakeUp?: boolean;
       items: components['schemas']['QueueEntryDto'][];
     };
   };

@@ -65,7 +65,10 @@ export class QueueRepository {
   }
   due(now: Date) {
     return this.db.queueEntry.findMany({
-      where: { status: { in: ['waiting', 'ready', 'ringing', 'grace'] }, deadline: { lte: now } },
+      where: {
+        status: { in: ['waiting', 'ready', 'ringing', 'grace', 'in_progress'] },
+        deadline: { lte: now },
+      },
       select: { id: true },
     });
   }
@@ -74,7 +77,7 @@ export class QueueRepository {
       where: {
         doctorId,
         deadline: { not: null },
-        status: { in: ['waiting', 'ready', 'ringing', 'grace'] },
+        status: { in: ['waiting', 'ready', 'ringing', 'grace', 'in_progress'] },
       },
       select: { id: true, deadline: true, attempt: true, status: true },
     });

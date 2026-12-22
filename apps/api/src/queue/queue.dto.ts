@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsString, IsUUID, MaxLength } from 'class-validator';
 import { queueStatuses, type QueueStatus, type ConsultationFormat } from '@oda/contracts/queue';
 
@@ -24,5 +24,6 @@ export class QueueEntryDto {
   @ApiProperty({ type: String, nullable: true }) deadline!: string | null;
 }
 export class QueueListDto {
+  @ApiPropertyOptional() wakeUp?: boolean;
   @ApiProperty({ type: [QueueEntryDto] }) items!: QueueEntryDto[];
 }

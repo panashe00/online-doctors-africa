@@ -5,6 +5,7 @@ import type { QueueUpdate } from '@oda/contracts/queue';
 import { QueueRepository } from './queue.repository';
 import { QueueService } from './queue.service';
 import { QueueUpdates } from './queue-updates';
+import { QueueClock } from './queue-time';
 
 @Injectable()
 export class QueueJobs implements OnModuleInit, OnModuleDestroy {
@@ -20,7 +21,8 @@ export class QueueJobs implements OnModuleInit, OnModuleDestroy {
     private readonly config: ConfigService,
     private readonly service: QueueService,
     private readonly repo: QueueRepository,
-    private readonly updates: QueueUpdates
+    private readonly updates: QueueUpdates,
+    private readonly clock: QueueClock
   ) {}
   async onModuleInit() {
     if (this.config.get('NODE_ENV') === 'test') return;
@@ -58,7 +60,7 @@ export class QueueJobs implements OnModuleInit, OnModuleDestroy {
         { id: entry.id },
         {
           jobId: entry.id + '-' + time,
-          delay: Math.max(0, time - Date.now()),
+          delay: Math.max(0, time - this.clock.now().getTime()),
           removeOnComplete: true,
           removeOnFail: 1000,
         }

@@ -56,6 +56,11 @@ export class DiscoveryService {
       .getProviders()
       .flatMap((p) => (p.instance instanceof SearchFilter ? [p.instance] : []));
   }
+  async availableForQueue(id: string) {
+    const approved = await this.verification.approvedProfileIds(practitionerTypes);
+    if (!approved.includes(id)) return false;
+    return (await this.repo.get(id))?.availability === 'online';
+  }
   async bookingOffer(
     id: string,
     name: string,

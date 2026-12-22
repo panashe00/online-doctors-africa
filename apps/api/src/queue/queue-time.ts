@@ -17,8 +17,14 @@ export function nextDeadlineAction(
   if (!deadline || now < deadline) return null;
   if (status === 'ringing') return attempt === 1 ? 'grace' : 'interrupted';
   if (status === 'grace') return 'ringing';
-  if (status === 'ready' || status === 'waiting') return 'interrupted';
+  if (status === 'ready' || status === 'waiting' || status === 'in_progress') return 'interrupted';
   return null;
 }
 
-export const queueWindows = { ring: 30000, grace: 15000, ready: 300000, waiting: 1800000 } as const;
+export const queueWindows = {
+  ring: 30000,
+  grace: 15000,
+  ready: 300000,
+  waiting: 1800000,
+  session: 7200000,
+} as const;

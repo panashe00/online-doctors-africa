@@ -198,6 +198,8 @@ export class QueueService {
         if (entry.deadline && entry.deadline <= this.clock.now())
           throw new ConflictException('Response window expired');
         if (action === 'accept') {
+          if (!(await this.discovery.availableForQueue(entry.doctorId)))
+            throw new ConflictException('Doctor is offline');
           if (entry.status !== 'ready') throw new ConflictException('Queue entry is not ready');
           const consultation = await tx.consultation.create({
             data: { queueEntryId: id, status: 'ringing' },
@@ -217,7 +219,14 @@ export class QueueService {
           );
         } else if (action === 'start') {
           if (entry.status !== 'ringing') throw new ConflictException('Call is not ringing');
-          await this.move(tx, entry, 'in_progress', 'patient.answered', principal.userId);
+          await this.move(
+            tx,
+            entry,
+            'in_progress',
+            'patient.answered',
+            principal.userId,
+            new Date(this.clock.now().getTime() + queueWindows.session)
+          );
         } else if (action === 'complete') {
           if (entry.status !== 'in_progress')
             throw new ConflictException('Consultation is not active');
@@ -366,7 +375,18 @@ export class QueueService {
     if (principal.role === 'doctor_allied_health') {
       const ids = await this.verification.profileIds(principal.userId);
       const lists = await Promise.all(ids.map((id) => this.list(principal, id)));
-      return { items: lists.flatMap((l) => l.items) };
+      return {
+        items: lists.flatMap((l) => l.items),
+        wakeUp: (
+          await Promise.all(
+            ids.map(
+              async (id) =>
+                lists[ids.indexOf(id)].items.some((e) => e.status === 'ready') &&
+                (await this.discovery.availableForQueue(id))
+            )
+          )
+        ).some(Boolean),
+      };
     }
     throw new ForbiddenException();
   }

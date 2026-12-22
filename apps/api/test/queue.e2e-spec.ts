@@ -8,6 +8,8 @@ import { TokenService } from '../src/identity/token.service';
 import { LedgerService } from '../src/ledger/ledger.service';
 import { QueueService } from '../src/queue/queue.service';
 import { QueueClock } from '../src/queue/queue-time';
+import { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
 
 describe('consultation queue (integration)', () => {
   let app: INestApplication;
@@ -187,5 +189,97 @@ describe('consultation queue (integration)', () => {
     await post('/queue/entries/' + joined.body.id + '/cancel', patient.cookie, randomUUID()).expect(
       201
     );
+  });
+  it('refunds an abandoned active consultation and rejects late completion', async () => {
+    const joined = await post('/queue/join', patient.cookie, randomUUID(), {
+      doctorId,
+      serviceName: 'Consult',
+      currency: 'USD',
+      format: 'chat',
+    }).expect(201);
+    const id = joined.body.id as string;
+    await post('/queue/entries/' + id + '/accept', doctor.cookie, randomUUID()).expect(201);
+    await post('/queue/entries/' + id + '/start', patient.cookie, randomUUID()).expect(201);
+    const entry = await db.queueEntry.findUniqueOrThrow({ where: { id } });
+    const spy = jest.spyOn(app.get(QueueClock), 'now').mockReturnValue(entry.deadline!);
+    try {
+      await app.get(QueueService).expire(id);
+      expect(
+        (await db.ledgerEarning.findUniqueOrThrow({ where: { id: entry.earningId } })).status
+      ).toBe('cancelled');
+      await post('/queue/entries/' + id + '/complete', doctor.cookie, randomUUID()).expect(409);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('orders concurrent patients and rebuilds the Redis projection after key loss', async () => {
+    const second = await principal(Role.patient);
+    await app
+      .get(LedgerService)
+      .topUp(
+        { actor: 'queue-test', key: randomUUID() },
+        second.id,
+        { amount: 1000n, currency: 'USD' },
+        'Test'
+      );
+    const body = { doctorId, serviceName: 'Consult', currency: 'USD', format: 'chat' };
+    const joins = await Promise.all([
+      post('/queue/join', patient.cookie, randomUUID(), body),
+      post('/queue/join', second.cookie, randomUUID(), body),
+    ]);
+    expect(joins.map((r) => r.status)).toEqual([201, 201]);
+    expect(joins.map((r) => r.body.position).sort()).toEqual([1, 2]);
+    const redis = new Redis(app.get(ConfigService).getOrThrow<string>('REDIS_URL'));
+    try {
+      await redis.del('oda:queue:' + doctorId);
+      const listed = await request(app.getHttpServer())
+        .get('/queue/doctors/' + doctorId)
+        .set('Cookie', doctor.cookie)
+        .expect(200);
+      expect(listed.body.items.map((e: { position: number }) => e.position)).toEqual([1, 2]);
+      expect(await redis.zcard('oda:queue:' + doctorId)).toBe(2);
+    } finally {
+      await redis.quit();
+    }
+    await post(
+      '/queue/entries/' + joins[0].body.id + '/cancel',
+      patient.cookie,
+      randomUUID()
+    ).expect(201);
+    await post(
+      '/queue/entries/' + joins[1].body.id + '/cancel',
+      second.cookie,
+      randomUUID()
+    ).expect(201);
+  });
+  it('does not let an offline doctor accept a waiting patient', async () => {
+    const joined = await post('/queue/join', patient.cookie, randomUUID(), {
+      doctorId,
+      serviceName: 'Consult',
+      currency: 'USD',
+      format: 'chat',
+    }).expect(201);
+    await db.discoveryProfile.update({
+      where: { profileId: doctorId },
+      data: { availability: 'offline' },
+    });
+    try {
+      await post(
+        '/queue/entries/' + joined.body.id + '/accept',
+        doctor.cookie,
+        randomUUID()
+      ).expect(409);
+    } finally {
+      await db.discoveryProfile.update({
+        where: { profileId: doctorId },
+        data: { availability: 'online' },
+      });
+      await post(
+        '/queue/entries/' + joined.body.id + '/cancel',
+        patient.cookie,
+        randomUUID()
+      ).expect(201);
+    }
   });
 });
