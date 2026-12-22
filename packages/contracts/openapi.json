@@ -1021,6 +1021,34 @@
         "tags": ["payments"]
       }
     },
+    "/payments/requests/{key}": {
+      "get": {
+        "operationId": "PaymentsController_getByRequest",
+        "parameters": [
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentIntentDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["payments"]
+      }
+    },
     "/payments/{id}": {
       "get": {
         "operationId": "PaymentsController_get",

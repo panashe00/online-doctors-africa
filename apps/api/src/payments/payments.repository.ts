@@ -60,6 +60,13 @@ export class PaymentsRepository {
   find(id: string) {
     return this.db.paymentIntent.findUnique({ where: { id }, include: { attempts: true } });
   }
+  async byRequest(ownerId: string, key: string) {
+    const audit = await this.db.paymentAudit.findUnique({
+      where: { actor_key: { actor: ownerId, key } },
+    });
+    if (!audit || audit.operation !== 'start_top_up') return null;
+    return this.db.paymentIntent.findFirst({ where: { id: audit.reference, ownerId } });
+  }
   byReference(reference: string) {
     return this.db.paymentAttempt.findUnique({ where: { orderReference: reference } });
   }

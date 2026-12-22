@@ -124,6 +124,39 @@ describe('payments (integration)', () => {
     ).toBe('expired');
     expect(await balance()).toBe('0');
   });
+  it('recovers a payment by its original key for its owner only', async () => {
+    const key = randomUUID();
+    const started = await start('timeout', 'fake_single', key).expect(201);
+    const recovered = await request(app.getHttpServer())
+      .get('/payments/requests/' + key)
+      .set('Cookie', cookie)
+      .expect(200);
+    expect(recovered.body.id).toBe(started.body.id);
+    expect(recovered.body.status).toBe('pending');
+    await request(app.getHttpServer())
+      .get('/payments/requests/' + randomUUID())
+      .set('Cookie', cookie)
+      .expect(404);
+    const other = await db.user.create({ data: { email: randomUUID() + '@example.test' } });
+    await db.userRole.create({ data: { userId: other.id, role: Role.patient } });
+    const session = await db.session.create({
+      data: {
+        userId: other.id,
+        activeRole: Role.patient,
+        expiresAt: new Date(Date.now() + 3600000),
+      },
+    });
+    const token = app.get(TokenService).issue({
+      userId: other.id,
+      sessionId: session.id,
+      role: Role.patient,
+      entityId: null,
+    });
+    await request(app.getHttpServer())
+      .get('/payments/requests/' + key)
+      .set('Cookie', 'oda_access=' + token)
+      .expect(404);
+  });
   it('replays equivalent requests and rejects conflicting idempotency keys', async () => {
     const key = randomUUID();
     const first = await start('success', 'fake_single', key).expect(201);

@@ -118,6 +118,12 @@ export class PaymentsService {
     if (!intent || intent.ownerId !== ownerId) throw new NotFoundException('Payment not found');
     return intent;
   }
+  async getByRequest(ownerId: string, key: string) {
+    keyCheck(key);
+    const intent = await this.repo.byRequest(ownerId, key);
+    if (!intent) throw new NotFoundException('Payment not found');
+    return view(intent);
+  }
   async get(ownerId: string, id: string) {
     return view(await this.owned(ownerId, id));
   }

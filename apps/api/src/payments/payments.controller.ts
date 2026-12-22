@@ -44,6 +44,13 @@ export class PaymentsController {
     return this.payments.startTopUp(req.principal!.userId, key, body);
   }
 
+  @Get('requests/:key')
+  @Roles(Role.patient)
+  @ApiOkResponse({ type: PaymentIntentDto })
+  getByRequest(@Req() req: AuthRequest, @Param('key') key: string) {
+    return this.payments.getByRequest(req.principal!.userId, key);
+  }
+
   @Get(':id')
   @Roles(Role.patient)
   @ApiOkResponse({ type: PaymentIntentDto })
