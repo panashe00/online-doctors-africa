@@ -24,6 +24,8 @@ const labels = {
   currency: 'Currency',
   min: 'Minimum fee in minor units',
   max: 'Maximum fee in minor units',
+  currencyRequired: 'Choose a currency for the fee range.',
+  invalidRange: 'Enter a valid fee range.',
 };
 const states: DataState[] = ['ready', 'loading', 'empty', 'error', 'offline'];
 export const States = {

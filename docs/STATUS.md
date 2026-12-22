@@ -165,3 +165,22 @@ pnpm design:check     88 browser checks, 4 visual checks passed
 ```
 
 The 360px Playwright paths cover keyboard-only search, profile navigation and editing. Screenshots show [search](screenshots/discovery-search-360.png), [profile](screenshots/discovery-profile-360.png) and [editor](screenshots/discovery-editor-360.png).
+
+## Stage 5 discovery design fixes · 2026-12-22
+
+Search filters now omit cleared values and validate fee ranges before submission. Search state survives profile navigation through the URL. Previously loaded results and profiles remain visible offline with their last-loaded time.
+
+The editor retains drafts across profile switches and connection loss, identifies invalid fields, and disables saving offline. Shared configured fields replace the local select wrapper. Result actions have distinct accessible names and fees appear beside service names.
+
+Verification passed locally.
+
+```text
+pnpm lint           4 successful
+pnpm typecheck      4 successful
+pnpm test           API 42 unit / 47 integration, UI 31, web 24
+pnpm build          2 successful
+pnpm test:e2e       8 passed
+pnpm design:check   88 browser checks, 4 visual checks passed
+```
+
+The 360px discovery tests cover keyboard navigation, offline results, filter restoration and clearing, and offline draft retention. Screenshots show [search](screenshots/discovery-search-360.png), [profile](screenshots/discovery-profile-360.png) and [editor](screenshots/discovery-editor-360.png).

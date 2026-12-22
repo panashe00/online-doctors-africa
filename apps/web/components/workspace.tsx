@@ -198,7 +198,10 @@ export function Workspace({ children }: { children: ReactNode }) {
       emergency={<ActionLink href="/emergency">{t('emergency')}</ActionLink>}
     >
       {!online &&
-        !['verification', 'administration', 'wallet', 'earnings', 'ledger'].includes(section) && (
+        !['verification', 'administration', 'wallet', 'earnings', 'ledger', 'discovery'].includes(
+          section
+        ) &&
+        !(section === 'profile' && role === 'doctor_allied_health') && (
           <DataView state="offline" onRetry={() => void query.refetch()}>
             {null}
           </DataView>

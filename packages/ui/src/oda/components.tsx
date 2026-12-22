@@ -329,10 +329,12 @@ export function SensitiveField({
   label,
   value,
   onReveal,
+  context,
 }: {
   label: string;
   value: string;
   onReveal: () => void | Promise<void>;
+  context?: string;
 }) {
   const t = useUIStrings();
   const [revealedValue, setRevealedValue] = React.useState<string | null>(null);
@@ -363,7 +365,7 @@ export function SensitiveField({
       </div>
       <Button
         variant="secondary"
-        aria-label={`${revealed ? t.hide : t.reveal} ${label}`}
+        aria-label={`${revealed ? t.hide : t.reveal} ${label}${context ? `, ${context}` : ''}`}
         disabled={busy}
         onClick={() => void toggle()}
       >

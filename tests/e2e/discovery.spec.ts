@@ -44,7 +44,7 @@ test('patient filters providers and opens a profile with the keyboard at 360px',
   await focus(page, page.getByRole('checkbox', { name: 'Online now' }));
   await page.keyboard.press('Space');
   await activate(page, page.getByRole('button', { name: 'Apply filters' }));
-  const link = page.getByRole('link', { name: 'View profile' }).first();
+  const link = page.getByRole('link', { name: /View profile/ }).first();
   await expect(link).toBeVisible();
   await focus(page, link);
   await page.screenshot({ path: 'docs/screenshots/discovery-search-360.png', fullPage: true });
@@ -55,11 +55,26 @@ test('patient filters providers and opens a profile with the keyboard at 360px',
         .analyze()
     ).violations
   ).toEqual([]);
-  await page.keyboard.press('Enter');
+  await page.context().setOffline(true);
+  await expect(page.getByText(/Showing information last loaded at/)).toBeVisible();
+  await expect(link).toBeVisible();
+  await page.context().setOffline(false);
+  await activate(page, link);
+  await expect(page).toHaveURL(/\/workspace\/patient\/discovery\/[0-9a-f-]+/);
   await expect(page.getByText('Cardiology', { exact: true })).toBeVisible();
   await expect(page.getByText('Verified', { exact: true })).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/discovery-profile-360.png', fullPage: true });
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await page.getByRole('link', { name: 'Back to search' }).click();
+  await expect(page.getByLabel('Search providers')).toHaveValue('cardiology');
+  const online = page.getByRole('checkbox', { name: 'Online now' });
+  await expect(online).toBeChecked();
+  await online.click();
+  const response = page.waitForResponse(
+    (r) => r.url().includes('/discovery/providers?') && r.request().method() === 'GET'
+  );
+  await page.getByRole('button', { name: 'Apply filters' }).click();
+  expect((await response).status()).toBe(200);
 });
 
 test('provider edits their own public profile at 360px', async ({ page }) => {
@@ -79,6 +94,14 @@ test('provider edits their own public profile at 360px', async ({ page }) => {
   await activate(page, page.getByRole('link', { name: 'Profile', exact: true }).last());
   await expect(page.getByLabel('Public display name')).toBeVisible();
   await page.screenshot({ path: 'docs/screenshots/discovery-editor-360.png', fullPage: true });
+  const name = page.getByLabel('Public display name');
+  const originalName = await name.inputValue();
+  await name.fill(originalName + ' draft');
+  await page.context().setOffline(true);
+  await expect(name).toHaveValue(originalName + ' draft');
+  await expect(page.getByRole('button', { name: 'Save profile' })).toBeDisabled();
+  await page.context().setOffline(false);
+  await name.fill(originalName);
   await activate(page, page.getByRole('button', { name: 'Save profile' }));
   await expect(page.getByText('Profile saved.')).toBeVisible();
 });

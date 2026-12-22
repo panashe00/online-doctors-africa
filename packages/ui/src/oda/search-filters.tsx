@@ -1,5 +1,5 @@
 'use client';
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Button, Checkbox, FormField, Input, Select } from '../primitives';
 import { DataView, type DataState } from './components';
 
@@ -27,16 +27,39 @@ export function SearchFilterPanel({
     currency: string;
     min: string;
     max: string;
+    currencyRequired: string;
+    invalidRange: string;
   };
   state?: DataState;
   onApply: (values: Record<string, string>) => void;
   onRetry?: () => void;
 }) {
   const [values, setValues] = useState(initial);
-  const change = (key: string, value: string) => setValues((v) => ({ ...v, [key]: value }));
+  const [error, setError] = useState<'currency' | 'range' | null>(null);
+  const form = useRef<HTMLFormElement>(null);
+  function focusField(id: string) {
+    requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('#' + id)?.focus());
+  }
+  const change = (key: string, value: string) => {
+    setError(null);
+    setValues((v) => ({ ...v, [key]: value }));
+  };
   function submit(event: FormEvent) {
     event.preventDefault();
-    onApply(values);
+    if ((values.minFee || values.maxFee) && !values.currency) {
+      setError('currency');
+      focusField('filter-currency');
+      return;
+    }
+    if (
+      [values.minFee, values.maxFee].some((v) => v && !/^[0-9]{1,15}$/.test(v)) ||
+      (values.minFee && values.maxFee && BigInt(values.minFee) > BigInt(values.maxFee))
+    ) {
+      setError('range');
+      focusField('filter-minFee');
+      return;
+    }
+    onApply(Object.fromEntries(Object.entries(values).filter(([, value]) => value.trim() !== '')));
   }
   function select(
     key: string,
@@ -67,7 +90,7 @@ export function SearchFilterPanel({
   }
   return (
     <DataView state={state} onRetry={onRetry}>
-      <form onSubmit={submit} className="grid gap-4 rounded-md border bg-surface p-4">
+      <form ref={form} onSubmit={submit} className="grid gap-4 rounded-md border bg-surface p-4">
         <FormField id="filter-query" label={labels.search}>
           <Input
             value={values.q ?? ''}
@@ -91,6 +114,7 @@ export function SearchFilterPanel({
             <fieldset key={f.key} className="grid gap-2">
               <legend className="font-semibold">{f.label}</legend>
               {select('currency', labels.currency, f.options, true)}
+              {error === 'currency' && <p role="alert">{labels.currencyRequired}</p>}
               {(['minFee', 'maxFee'] as const).map((key, i) => (
                 <FormField key={key} id={'filter-' + key} label={i ? labels.max : labels.min}>
                   <Input
@@ -101,6 +125,7 @@ export function SearchFilterPanel({
                   />
                 </FormField>
               ))}
+              {error === 'range' && <p role="alert">{labels.invalidRange}</p>}
             </fieldset>
           );
         })}
@@ -110,6 +135,7 @@ export function SearchFilterPanel({
             variant="secondary"
             onClick={() => {
               setValues({});
+              setError(null);
               onApply({});
             }}
           >

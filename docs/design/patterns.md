@@ -58,3 +58,5 @@ Entity context uses the same earnings screen and balance card as personal provid
 - Profile cards show approved practitioners, specialties, services and fees. Availability uses StatusBadge and fees use Money. Provider names in result previews use SensitiveField.
 - Search filter panel renders API-configured select, currency and fee range, and boolean controls with explicit apply and reset actions. It supports ready, loading, empty, error and offline states. Labels and controls support keyboard navigation.
 - Configured fields and shared form controls support the provider editor. DataView handles asynchronous states on search, detail and edit screens.
+- Discovery preserves filters in the search URL and retains cached results with a last-loaded notice when offline. Filter validation omits cleared values and explains invalid fee ranges. Result actions include a distinct accessible context, and service fees appear beside their service names.
+- The editor retains drafts while switching profiles or losing connectivity. Field errors identify the invalid input, and saving is disabled offline.
