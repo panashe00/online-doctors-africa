@@ -10,6 +10,15 @@ export type RoleContext = { role: Role; entityId: string | null };
 export class IdentityRepository {
   constructor(@Inject(PrismaService) private readonly db: PrismaService) {}
 
+  async grantPractitioner(tx: Transaction, userId: string) {
+    const result = await tx.userRole.createMany({
+      data: [{ userId, role: Role.doctor_allied_health, entityId: null }],
+      skipDuplicates: true,
+    });
+    if (result.count)
+      await tx.identityAudit.create({ data: { userId, action: 'role.practitioner.granted' } });
+  }
+
   hasPatientRole(userId: string) {
     return this.db.userRole.findFirst({
       where: { userId, role: Role.patient, status: 'active' },

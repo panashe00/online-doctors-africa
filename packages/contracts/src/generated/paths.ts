@@ -628,6 +628,102 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/discovery/filters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DiscoveryController_filters'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/discovery/providers': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DiscoveryController_search'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/discovery/providers/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DiscoveryController_profile'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/discovery/providers/{id}/reveal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['DiscoveryController_reveal'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/discovery/me/profiles': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['DiscoveryController_mine'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/discovery/me/profiles/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['DiscoveryController_update'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -881,6 +977,69 @@ export interface components {
       minorUnits: string;
       method: string;
       expiresAt: string;
+    };
+    FilterOptionDto: {
+      value: string;
+      label: string;
+    };
+    SearchFilterDto: {
+      key: string;
+      /** @enum {string} */
+      kind: 'select' | 'moneyRange' | 'boolean';
+      options: components['schemas']['FilterOptionDto'][];
+    };
+    DiscoveryFiltersDto: {
+      filters: components['schemas']['SearchFilterDto'][];
+    };
+    DiscoveryMoneyDto: {
+      minorUnits: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+    };
+    DiscoveryServiceDto: {
+      name: string;
+      fee: components['schemas']['DiscoveryMoneyDto'];
+    };
+    DiscoveryProfileDto: {
+      id: string;
+      displayName: string;
+      bio: string;
+      specialtyId: string;
+      specialtyLabel: string;
+      /** @enum {string} */
+      availability: 'online' | 'offline' | 'paused';
+      languages: string[];
+      formats: ('video' | 'audio' | 'chat' | 'inPerson')[];
+      services: components['schemas']['DiscoveryServiceDto'][];
+    };
+    DiscoveryPageDto: {
+      items: components['schemas']['DiscoveryProfileDto'][];
+      nextCursor: string | null;
+    };
+    DiscoveryRevealDto: {
+      ok: boolean;
+    };
+    OwnedDiscoveryProfileDto: {
+      id: string;
+      providerTypeId: string;
+      profile: components['schemas']['DiscoveryProfileDto'] | null;
+    };
+    OwnedDiscoveryProfilesDto: {
+      items: components['schemas']['OwnedDiscoveryProfileDto'][];
+    };
+    EditDiscoveryServiceDto: {
+      name: string;
+      fee: components['schemas']['DiscoveryMoneyDto'];
+    };
+    UpdateDiscoveryProfileDto: {
+      displayName: string;
+      bio: string;
+      specialtyId: string;
+      /** @enum {string} */
+      availability: 'online' | 'offline' | 'paused';
+      languages: string[];
+      formats: ('video' | 'audio' | 'chat' | 'inPerson')[];
+      services: components['schemas']['EditDiscoveryServiceDto'][];
     };
   };
   responses: never;
@@ -1753,6 +1912,142 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  DiscoveryController_filters: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoveryFiltersDto'];
+        };
+      };
+    };
+  };
+  DiscoveryController_search: {
+    parameters: {
+      query?: {
+        q?: string;
+        specialty?: string;
+        language?: string;
+        minFee?: string;
+        maxFee?: string;
+        currency?: string;
+        online?: string;
+        cursor?: string;
+        limit?: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoveryPageDto'];
+        };
+      };
+    };
+  };
+  DiscoveryController_profile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoveryProfileDto'];
+        };
+      };
+    };
+  };
+  DiscoveryController_reveal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoveryRevealDto'];
+        };
+      };
+    };
+  };
+  DiscoveryController_mine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OwnedDiscoveryProfilesDto'];
+        };
+      };
+    };
+  };
+  DiscoveryController_update: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateDiscoveryProfileDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DiscoveryProfileDto'];
+        };
       };
     };
   };

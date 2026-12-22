@@ -146,6 +146,11 @@ describe('provider verification (integration)', () => {
       },
     }).expect(201);
     const id = draft.body.id as string;
+    expect(
+      await db.userRole.findFirst({
+        where: { userId: provider.userId, role: 'doctor_allied_health' },
+      })
+    ).toBeNull();
     for (const requirementKey of ['license', 'identity']) {
       const content = Buffer.from('%PDF-1.4 test credential');
       const ticket = await write('/verification/submissions/' + id + '/uploads', provider.cookie, {
@@ -191,6 +196,16 @@ describe('provider verification (integration)', () => {
     ).expect(201);
     expect(approved.body.status).toBe('approved');
     expect(approved.body.canPrescribe).toBe(false);
+    expect(
+      await db.userRole.findFirst({
+        where: {
+          userId: provider.userId,
+          role: 'doctor_allied_health',
+          status: 'active',
+          entityId: null,
+        },
+      })
+    ).toBeTruthy();
     const current = await request(app.getHttpServer())
       .get('/verification/submissions/' + id)
       .set('Cookie', provider.cookie)
@@ -227,5 +242,24 @@ describe('provider verification (integration)', () => {
         },
       })
     ).toBeGreaterThanOrEqual(5);
+    const switched = await request(app.getHttpServer())
+      .post('/auth/switch-context')
+      .set('Origin', origin)
+      .set('Cookie', provider.cookie)
+      .send({ role: 'doctor_allied_health' })
+      .expect(200);
+    expect(switched.body.activeContext.role).toBe('doctor_allied_health');
+    const access = (switched.headers['set-cookie'] as unknown as string[])
+      .map((v) => v.split(';')[0])
+      .join('; ');
+    const profiles = await request(app.getHttpServer())
+      .get('/discovery/me/profiles')
+      .set('Cookie', access)
+      .expect(200);
+    expect(
+      profiles.body.items.some(
+        (p: { providerTypeId: string }) => p.providerTypeId === 'physiotherapist'
+      )
+    ).toBe(true);
   });
 });

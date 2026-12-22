@@ -10,8 +10,23 @@ export type SubmissionRecord = Prisma.VerificationSubmissionGetPayload<{ include
 
 export class VerificationStore {
   constructor(private readonly db: Prisma.TransactionClient) {}
+  get transaction() {
+    return this.db;
+  }
   providerProfile(id: string) {
     return this.db.providerProfile.findUnique({ where: { id } });
+  }
+  approvedProfiles(types: string[]) {
+    return this.db.providerProfile.findMany({
+      where: { providerTypeId: { in: types }, submission: { status: 'approved' } },
+      select: { id: true },
+    });
+  }
+  practitionerProfiles(userId: string, types: string[]) {
+    return this.db.providerProfile.findMany({
+      where: { userId, providerTypeId: { in: types } },
+      select: { id: true, providerTypeId: true },
+    });
   }
   profilesForUser(userId: string) {
     return this.db.providerProfile.findMany({ where: { userId } });

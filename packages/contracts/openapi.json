@@ -1169,6 +1169,238 @@
         },
         "tags": ["payments"]
       }
+    },
+    "/discovery/filters": {
+      "get": {
+        "operationId": "DiscoveryController_filters",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryFiltersDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["discovery"]
+      }
+    },
+    "/discovery/providers": {
+      "get": {
+        "operationId": "DiscoveryController_search",
+        "parameters": [
+          {
+            "required": false,
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "specialty",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "language",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "minFee",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "maxFee",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "currency",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "online",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "required": false,
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryPageDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["discovery"]
+      }
+    },
+    "/discovery/providers/{id}": {
+      "get": {
+        "operationId": "DiscoveryController_profile",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["discovery"]
+      }
+    },
+    "/discovery/providers/{id}/reveal": {
+      "post": {
+        "operationId": "DiscoveryController_reveal",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryRevealDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["discovery"]
+      }
+    },
+    "/discovery/me/profiles": {
+      "get": {
+        "operationId": "DiscoveryController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedDiscoveryProfilesDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["discovery"]
+      }
+    },
+    "/discovery/me/profiles/{id}": {
+      "patch": {
+        "operationId": "DiscoveryController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateDiscoveryProfileDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscoveryProfileDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["discovery"]
+      }
     }
   },
   "info": {
@@ -1918,6 +2150,244 @@
           }
         },
         "required": ["id", "status", "currency", "minorUnits", "method", "expiresAt"]
+      },
+      "FilterOptionDto": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": ["value", "label"]
+      },
+      "SearchFilterDto": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["select", "moneyRange", "boolean"]
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FilterOptionDto"
+            }
+          }
+        },
+        "required": ["key", "kind", "options"]
+      },
+      "DiscoveryFiltersDto": {
+        "type": "object",
+        "properties": {
+          "filters": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchFilterDto"
+            }
+          }
+        },
+        "required": ["filters"]
+      },
+      "DiscoveryMoneyDto": {
+        "type": "object",
+        "properties": {
+          "minorUnits": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          }
+        },
+        "required": ["minorUnits", "currency"]
+      },
+      "DiscoveryServiceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/DiscoveryMoneyDto"
+          }
+        },
+        "required": ["name", "fee"]
+      },
+      "DiscoveryProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "specialtyId": {
+            "type": "string"
+          },
+          "specialtyLabel": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "string",
+            "enum": ["online", "offline", "paused"]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["video", "audio", "chat", "inPerson"]
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryServiceDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "displayName",
+          "bio",
+          "specialtyId",
+          "specialtyLabel",
+          "availability",
+          "languages",
+          "formats",
+          "services"
+        ]
+      },
+      "DiscoveryPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscoveryProfileDto"
+            }
+          },
+          "nextCursor": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["items", "nextCursor"]
+      },
+      "DiscoveryRevealDto": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          }
+        },
+        "required": ["ok"]
+      },
+      "OwnedDiscoveryProfileDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "providerTypeId": {
+            "type": "string"
+          },
+          "profile": {
+            "nullable": true,
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DiscoveryProfileDto"
+              }
+            ]
+          }
+        },
+        "required": ["id", "providerTypeId", "profile"]
+      },
+      "OwnedDiscoveryProfilesDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnedDiscoveryProfileDto"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "EditDiscoveryServiceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "fee": {
+            "$ref": "#/components/schemas/DiscoveryMoneyDto"
+          }
+        },
+        "required": ["name", "fee"]
+      },
+      "UpdateDiscoveryProfileDto": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "bio": {
+            "type": "string"
+          },
+          "specialtyId": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "string",
+            "enum": ["online", "offline", "paused"]
+          },
+          "languages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "formats": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["video", "audio", "chat", "inPerson"]
+            }
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EditDiscoveryServiceDto"
+            }
+          }
+        },
+        "required": [
+          "displayName",
+          "bio",
+          "specialtyId",
+          "availability",
+          "languages",
+          "formats",
+          "services"
+        ]
       }
     }
   }

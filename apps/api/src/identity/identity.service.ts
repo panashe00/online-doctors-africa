@@ -7,6 +7,7 @@ import {
   HttpStatus,
   UnauthorizedException,
 } from '@nestjs/common';
+import type { Prisma } from '@prisma/client';
 import { randomInt, randomUUID } from 'node:crypto';
 import { RedisService } from '../redis/redis.service';
 import { AuthIntent, SwitchContextDto } from './identity.dto';
@@ -22,6 +23,10 @@ export class IdentityService {
     @Inject(OTP_SENDER) private readonly sender: OtpSender,
     @Inject(RedisService) private readonly redis: RedisService
   ) {}
+
+  grantPractitioner(tx: Prisma.TransactionClient, userId: string) {
+    return this.repository.grantPractitioner(tx, userId);
+  }
 
   async isPatient(userId: string) {
     return !!(await this.repository.hasPatientRole(userId));

@@ -1,3 +1,4 @@
+import { DiscoveryModule as ProviderDiscoveryModule } from './discovery/discovery.module';
 import { Module } from '@nestjs/common';
 import { LoggerModule } from 'nestjs-pino';
 import { randomUUID } from 'node:crypto';
@@ -47,6 +48,7 @@ import { RedisModule } from './redis/redis.module';
     VerificationModule,
     LedgerModule,
     PaymentsModule,
+    ProviderDiscoveryModule,
   ],
 })
 export class AppModule {}
