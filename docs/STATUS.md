@@ -111,3 +111,28 @@ Verification passed against Docker Postgres and Redis.
 Screenshots are available for [wallet](screenshots/ledger-wallet-360.png), [provider earnings](screenshots/ledger-earnings-360.png), [entity earnings](screenshots/ledger-entity-earnings-360.png) and [adjustment confirmation](screenshots/ledger-adjustment-360.png).
 
 The posting, commission and hold transition tests were observed failing before their initial implementations. Some service orchestration tests were added after the initial implementation. Later concurrency, ownership and account immutability fixes were tested before implementation.
+
+## Stage 4 — Payments and Payment Sheet · 2026-12-22
+
+Implemented gateway registration and capabilities, configured payment methods, deterministic fake payments, explicit intent transitions, encrypted webhook payload storage and deduplication, BullMQ polling and expiry, and atomic ledger top-ups. Provider success results must match the intent reference, amount and currency. Late success after expiry is recorded for review without crediting the wallet.
+
+The shared Payment Sheet supports method selection, configured details, review, confirmation, pending, success and failure. The wallet uses the generated client and refreshes balances after success. The fake provider is unavailable in production.
+
+Smile & Pay remains unimplemented because the official API reference is absent. [The integration stub](vendor/smile-and-pay-stub.md) lists the vendor questions and identifies the unverified notes. Production top-ups require the official integration details.
+
+Verification passed locally against Docker Postgres and Redis.
+
+```text
+pnpm db:migrate / pnpm db:seed  passed
+pnpm lint                     4 successful
+pnpm typecheck                4 successful
+pnpm test                     API 40 unit / 40 integration, UI 25, web 22
+pnpm build                    2 successful
+pnpm test:e2e                 6 passed
+pnpm design:check             85 browser checks, 4 visual checks passed
+BullMQ schedules              poll 5000 ms, expire 30000 ms
+```
+
+The payment Playwright test covers keyboard-only top-up and confirmation at 360px with an axe scan. The verification test now waits for each keyboard focus change in the provider selector after an intermittent selection failure.
+
+Screenshots are available for [top-up](screenshots/payment-top-up-360.png), [review](screenshots/payment-review-360.png) and [success](screenshots/payment-success-360.png).
