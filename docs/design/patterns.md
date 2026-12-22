@@ -60,3 +60,10 @@ Entity context uses the same earnings screen and balance card as personal provid
 - Configured fields and shared form controls support the provider editor. DataView handles asynchronous states on search, detail and edit screens.
 - Discovery preserves filters in the search URL and retains cached results with a last-loaded notice when offline. Filter validation omits cleared values and explains invalid fee ranges. Result actions include a distinct accessible context, and service fees appear beside their service names.
 - The editor retains drafts while switching profiles or losing connectivity. Field errors identify the invalid input, and saving is disabled offline.
+
+## Stage 6 use
+
+- Service rail queue uses the shared queue tracker, list and detail composition, and status badges. Patient identifiers are omitted from queue previews. The administrator view is read-only.
+- Countdown notice shows the response or retry window. Its timer has an accessible label and does not announce every second. Expiry is announced once.
+- Consultation room provides a labeled placeholder for the selected format and explicit completion controls. Ready, loading, empty, error and offline states have stories.
+- Money displays the captured fee. Confirmation explains capture on joining and refund on interruption. Status timelines use the queue transition configuration.
