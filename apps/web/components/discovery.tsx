@@ -27,6 +27,7 @@ import {
   defineStatuses,
 } from '@oda/ui';
 import { authApi } from './auth-client';
+import { QueueJoinOptions } from './queue';
 
 type Profile =
   paths['/discovery/providers/{id}']['get']['responses'][200]['content']['application/json'];
@@ -323,6 +324,7 @@ export function DiscoveryDetail({ id }: { id: string }) {
             <>
               <PageHeader title={query.data.displayName} description={query.data.specialtyLabel} />
               <ProfileContents profile={query.data} />
+              {online && <QueueJoinOptions profile={query.data} />}
             </>
           )}
           {query.isSuccess && !query.data && <EmptyState title={t('missingProfile')} />}

@@ -15,6 +15,7 @@ import {
   PageHeader,
   defineWidgets,
 } from '@oda/ui';
+import { DoctorWakeUp, QueueScreen } from './queue';
 import { DiscoveryDetail, DiscoveryEditor, DiscoverySearch } from './discovery';
 import { LedgerExplorer, WalletScreen } from './ledger';
 import { ProviderVerification, VerificationReview } from './verification';
@@ -197,10 +198,20 @@ export function Workspace({ children }: { children: ReactNode }) {
       }
       emergency={<ActionLink href="/emergency">{t('emergency')}</ActionLink>}
     >
+      {role === 'doctor_allied_health' && section !== 'queue' && (
+        <DoctorWakeUp userId={session.userId} />
+      )}
       {!online &&
-        !['verification', 'administration', 'wallet', 'earnings', 'ledger', 'discovery'].includes(
-          section
-        ) &&
+        ![
+          'verification',
+          'administration',
+          'wallet',
+          'earnings',
+          'ledger',
+          'discovery',
+          'queue',
+          'bookings',
+        ].includes(section) &&
         !(section === 'profile' && role === 'doctor_allied_health') && (
           <DataView state="offline" onRetry={() => void query.refetch()}>
             {null}
@@ -214,6 +225,13 @@ export function Workspace({ children }: { children: ReactNode }) {
         ) : (
           <DiscoverySearch />
         )
+      ) : (section === 'bookings' && role === 'patient') ||
+        (section === 'queue' && (role === 'doctor_allied_health' || role === 'platform_admin')) ? (
+        <QueueScreen
+          key={session.userId + role}
+          userId={session.userId}
+          mode={role === 'patient' ? 'patient' : role === 'platform_admin' ? 'admin' : 'doctor'}
+        />
       ) : section === 'profile' && role === 'doctor_allied_health' ? (
         <>
           <DiscoveryEditor key={session.userId} userId={session.userId} />
