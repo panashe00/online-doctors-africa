@@ -157,30 +157,31 @@ export class LedgerRepository {
     fingerprint: string,
     operation: string,
     reason: string | undefined,
-    fn: (store: LedgerStore) => Promise<T>
+    fn: (store: LedgerStore) => Promise<T>,
+    transaction?: Prisma.TransactionClient
   ): Promise<T> {
-    return this.db.$transaction(
-      async (tx) => {
-        await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify([actor, key])}, 0))::text`;
-        const previous = await tx.ledgerIdempotencyKey.findUnique({
-          where: { actor_key: { actor, key } },
-        });
-        if (previous) {
-          if (previous.fingerprint !== fingerprint)
-            throw new ConflictException('Idempotency key reused');
-          return previous.response as T;
-        }
-        const result = await fn(new LedgerStore(tx));
-        await tx.ledgerIdempotencyKey.create({
-          data: { actor, key, fingerprint, response: result },
-        });
-        await tx.ledgerAudit.create({
-          data: { actor, operation, reference: result.reference, reason },
-        });
-        return result;
-      },
-      { maxWait: 10000, timeout: 15000 }
-    );
+    const execute = async (tx: Prisma.TransactionClient): Promise<T> => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify([actor, key])}, 0))::text`;
+      const previous = await tx.ledgerIdempotencyKey.findUnique({
+        where: { actor_key: { actor, key } },
+      });
+      if (previous) {
+        if (previous.fingerprint !== fingerprint)
+          throw new ConflictException('Idempotency key reused');
+        return previous.response as T;
+      }
+      const result = await fn(new LedgerStore(tx));
+      await tx.ledgerIdempotencyKey.create({
+        data: { actor, key, fingerprint, response: result },
+      });
+      await tx.ledgerAudit.create({
+        data: { actor, operation, reference: result.reference, reason },
+      });
+      return result;
+    };
+    return transaction
+      ? execute(transaction)
+      : this.db.$transaction(execute, { maxWait: 10000, timeout: 15000 });
   }
   async reconcile() {
     return this.db.$queryRaw<{ id: string; balance: bigint; posted: bigint }[]>`

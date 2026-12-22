@@ -8,4 +8,5 @@ allowBuilds:
   '@scarf/scarf': false
   '@swc/core': false
   esbuild: true
+  msgpackr-extract: false
   prisma: true
