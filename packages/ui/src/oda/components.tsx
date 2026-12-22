@@ -574,14 +574,18 @@ export function PaymentSheet({
   title,
   description,
   children,
+  open,
+  onOpenChange,
 }: {
   trigger: React.ReactNode;
   title: string;
   description: string;
   children: React.ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <Drawer.Root>
+    <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Trigger asChild>{trigger}</Drawer.Trigger>
       <Drawer.Content>
         <Drawer.Title>{title}</Drawer.Title>

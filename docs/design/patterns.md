@@ -46,3 +46,9 @@ The shared DataTable also supports the narrow layout described below.
 ## Entity earnings
 
 Entity context uses the same earnings screen and balance card as personal providers. Entity accounts use entity ownership and remain separate from practitioner accounts. Only an active entity administrator with the registered view permission can read the active entity's earnings.
+
+## Stage 4 use
+
+- Payment sheet composes PaymentFlow for method selection, configured details, amount review, confirmation, pending, success and failure. Retry after failure requires a new payment attempt.
+- Configured fields render method definitions supplied by the API. Money displays the amount and StatusBadge labels payment state.
+- PaymentFlow covers loading, empty, error and offline through DataView. Payment submission is disabled while offline. Stories cover every flow state.
