@@ -1,8 +1,8 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
 import { io } from 'socket.io-client';
 import { queueEventNames, type ConsultationFormat } from '@oda/contracts/queue';
@@ -10,7 +10,10 @@ import {
   ActionLink,
   Button,
   ConfirmAction,
-  ConsultationRoom,
+  WidgetFrame,
+  OfflineBanner,
+  ErrorState,
+  Inline,
   CountdownNotice,
   DataView,
   EmptyState,
@@ -32,6 +35,11 @@ type Profile =
   paths['/discovery/providers/{id}']['get']['responses'][200]['content']['application/json'];
 type Mode = 'patient' | 'doctor' | 'admin';
 type Action = 'accept' | 'start' | 'complete' | 'cancel';
+function problemMessage(problem: unknown) {
+  return problem && typeof problem === 'object' && 'message' in problem
+    ? String(problem.message)
+    : '';
+}
 function subscribe(callback: () => void) {
   window.addEventListener('online', callback);
   window.addEventListener('offline', callback);
@@ -83,13 +91,23 @@ function useStatuses() {
 function useLiveQueue(doctorIds: string[], enabled: boolean) {
   const client = useQueryClient();
   const ids = [...new Set(doctorIds)].sort().join(',');
+  const [disconnected, setDisconnected] = useState(false);
   useEffect(() => {
-    if (!enabled || !ids) return;
+    if (!enabled || !ids) {
+      setDisconnected(false);
+      return;
+    }
     const socket = io(
       (process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://127.0.0.1:4000') + '/queue',
       { withCredentials: true }
     );
+    socket.on('connect_error', () => setDisconnected(true));
+    socket.on('disconnect', () => {
+      setDisconnected(true);
+      void client.invalidateQueries({ queryKey: ['queue'] });
+    });
     socket.on('connect', () => {
+      setDisconnected(false);
       for (const doctorId of ids.split(',')) socket.emit(queueEventNames.subscribe, { doctorId });
       void client.invalidateQueries({ queryKey: ['queue'] });
     });
@@ -98,6 +116,7 @@ function useLiveQueue(doctorIds: string[], enabled: boolean) {
       socket.disconnect();
     };
   }, [ids, enabled, client]);
+  return disconnected;
 }
 function Countdown({ deadline }: { deadline: string }) {
   const t = useTranslations('queue');
@@ -122,24 +141,42 @@ function JoinService({
   service: Profile['services'][number];
 }) {
   const t = useTranslations('queue');
+  const fieldId = useId();
   const router = useRouter();
   const client = useQueryClient();
   const online = useOnline();
   const formats = profile.formats.filter((f): f is ConsultationFormat => f !== 'inPerson');
   const [format, setFormat] = useState<ConsultationFormat>(formats[0] ?? 'chat');
   const key = useRef<string | null>(null);
+  const [joinFailure, setJoinFailure] = useState<'funds' | 'conflict' | 'uncertain' | null>(null);
   async function join() {
     key.current ??= crypto.randomUUID();
-    const { data, response } = await authApi.POST('/queue/join', {
-      params: { header: { 'idempotency-key': key.current } },
-      body: {
-        doctorId: profile.id,
-        serviceName: service.name,
-        currency: service.fee.currency,
-        format,
-      },
-    });
-    if (!data || !response.ok) throw new Error('join');
+    setJoinFailure(null);
+    try {
+      const { data, response, error } = await authApi.POST('/queue/join', {
+        params: { header: { 'idempotency-key': key.current } },
+        body: {
+          doctorId: profile.id,
+          serviceName: service.name,
+          currency: service.fee.currency,
+          format,
+        },
+      });
+      if (!data || !response.ok) {
+        const message = problemMessage(error);
+        setJoinFailure(
+          message.includes('Insufficient available funds')
+            ? 'funds'
+            : response.status === 409
+              ? 'conflict'
+              : 'uncertain'
+        );
+        throw new Error('join');
+      }
+    } catch (error) {
+      if (!(error instanceof Error && error.message === 'join')) setJoinFailure('uncertain');
+      throw error;
+    }
     key.current = null;
     await client.invalidateQueries({ queryKey: ['queue'] });
     router.push('/workspace/patient/bookings');
@@ -148,19 +185,20 @@ function JoinService({
     return null;
   return (
     <Stack>
-      <p>{service.name}</p>
+      <Inline>{service.name}</Inline>
       <Money
         value={{ minorUnits: BigInt(service.fee.minorUnits), currency: service.fee.currency }}
       />
-      <FormField id={'queue-format-' + service.name.replace(/\W/g, '')} label={t('format')}>
+      <FormField id={fieldId} label={t('serviceFormat', { service: service.name })}>
         <Select.Root
           value={format}
           onValueChange={(v) => {
             setFormat(v as ConsultationFormat);
             key.current = null;
+            setJoinFailure(null);
           }}
         >
-          <Select.Trigger aria-label={t('format')}>
+          <Select.Trigger aria-label={t('serviceFormat', { service: service.name })}>
             <Select.Value />
           </Select.Trigger>
           <Select.Content>
@@ -173,10 +211,22 @@ function JoinService({
         </Select.Root>
       </FormField>
       <ConfirmAction
-        trigger={t('join')}
+        trigger={t('joinService', { service: service.name })}
         title={t('joinTitle')}
         consequence={t('joinConsequence')}
+        details={
+          <Stack>
+            <Inline>{service.name}</Inline>
+            <Inline>{t('format_' + format)}</Inline>
+          </Stack>
+        }
         amount={{ minorUnits: BigInt(service.fee.minorUnits), currency: service.fee.currency }}
+        errorMessage={joinFailure ? t('joinFailure_' + joinFailure) : undefined}
+        errorAction={
+          joinFailure === 'funds' ? (
+            <ActionLink href="/workspace/patient/wallet">{t('openWallet')}</ActionLink>
+          ) : undefined
+        }
         confirmLabel={t('confirmJoin')}
         disabled={!online}
         onConfirm={join}
@@ -197,7 +247,7 @@ export function DoctorWakeUp({ userId }: { userId: string }) {
   const t = useTranslations('queue');
   const online = useOnline();
   const query = useQuery({
-    queryKey: ['queue', userId, 'doctor'],
+    queryKey: ['queue', userId, 'wake'],
     enabled: online,
     refetchInterval: online ? 5000 : false,
     queryFn: async () => {
@@ -207,26 +257,31 @@ export function DoctorWakeUp({ userId }: { userId: string }) {
     },
   });
   const items = query.data?.items ?? [];
-  useLiveQueue(
+  const disconnected = useLiveQueue(
     items.map((e) => e.doctorId),
     online
   );
-  if (!online || !query.data?.wakeUp) return null;
+  if (!online || disconnected)
+    return <OfflineBanner title={t('liveUnavailable')} description={t('wakeUnavailable')} />;
+  if (query.isError)
+    return <ErrorState description={t('wakeUnavailable')} onRetry={() => void query.refetch()} />;
+  if (!query.data?.wakeUp) return null;
   return (
-    <div role="status">
-      <p>{t('wakeUp')}</p>
+    <Inline role="status">
+      {t('wakeUp')}
       <ActionLink href="/workspace/doctor_allied_health/queue">{t('openQueue')}</ActionLink>
-    </div>
+    </Inline>
   );
 }
 export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
   const t = useTranslations('queue');
   const statuses = useStatuses();
+  const format = useFormatter();
   const client = useQueryClient();
   const online = useOnline();
   const [selected, setSelected] = useState<string>();
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<'conflict' | 'uncertain' | null>(null);
   const actionKeys = useRef<Record<string, string>>({});
   const query = useQuery({
     queryKey: ['queue', userId, mode],
@@ -240,16 +295,40 @@ export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
     },
   });
   const items = query.data ?? [];
-  useLiveQueue(
+  const disconnected = useLiveQueue(
     items.map((e) => e.doctorId),
     online
   );
+  const stale = !online || disconnected || query.isError;
+  const queueNumbers = new Map(
+    [...new Set(items.map((e) => e.doctorId))].sort().map((id, i) => [id, i + 1])
+  );
+  const paymentStatuses = defineStatuses({
+    pending: {
+      label: t('paymentPending'),
+      description: t('paymentPending'),
+      tone: 'pending',
+      icon: 'clock',
+    },
+    finalized: {
+      label: t('paymentFinalized'),
+      description: t('paymentFinalized'),
+      tone: 'success',
+      icon: 'check',
+    },
+    refunded: {
+      label: t('paymentRefunded'),
+      description: t('paymentRefunded'),
+      tone: 'info',
+      icon: 'arrow',
+    },
+  });
   const entry = items.find((e) => e.id === selected) ?? items[0];
   async function act(id: string, action: Action) {
     const name = id + '-' + action;
     actionKeys.current[name] ??= crypto.randomUUID();
     setBusy(true);
-    setFailed(false);
+    setFailure(null);
     try {
       const result = await authApi.POST(
         ('/queue/entries/{id}/' + action) as '/queue/entries/{id}/accept',
@@ -257,11 +336,14 @@ export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
           params: { path: { id }, header: { 'idempotency-key': actionKeys.current[name] } },
         }
       );
-      if (!result.data || !result.response.ok) throw new Error('action');
+      if (!result.data || !result.response.ok) {
+        setFailure(result.response.status === 409 ? 'conflict' : 'uncertain');
+        throw new Error('action');
+      }
       delete actionKeys.current[name];
       await client.invalidateQueries({ queryKey: ['queue'] });
-    } catch {
-      setFailed(true);
+    } catch (error) {
+      if (!(error instanceof Error && error.message === 'action')) setFailure('uncertain');
       throw new Error('action');
     } finally {
       setBusy(false);
@@ -273,37 +355,49 @@ export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
   function detail(e: Entry) {
     return (
       <Stack>
-        <StatusBadge definitions={statuses} status={e.status} />
+        <Inline>
+          {!(mode === 'patient' && e.position !== null) && (
+            <StatusBadge definitions={statuses} status={e.status} />
+          )}
+          <StatusBadge
+            definitions={paymentStatuses}
+            status={
+              e.status === 'completed'
+                ? 'finalized'
+                : ['interrupted', 'cancelled'].includes(e.status)
+                  ? 'refunded'
+                  : 'pending'
+            }
+          />
+        </Inline>
         <Money value={{ minorUnits: BigInt(e.fee.minorUnits), currency: e.fee.currency }} />
         {e.deadline && (e.status === 'ringing' || e.status === 'grace') && (
           <Countdown deadline={e.deadline} />
         )}
         {e.status === 'in_progress' && (
-          <ConsultationRoom
-            title={t('room')}
-            description={t('placeholder')}
-            state={online ? 'ready' : 'offline'}
-          >
+          <WidgetFrame title={t('room')}>
+            <Inline>{t('placeholder_' + e.format)}</Inline>
             {mode === 'doctor' && (
               <ConfirmAction
                 trigger={t('complete')}
                 title={t('complete')}
                 consequence={t('completeConsequence')}
+                errorMessage={failure ? t('actionFailure_' + failure) : undefined}
                 confirmLabel={t('confirmComplete')}
-                disabled={!online || busy}
+                disabled={stale || busy}
                 onConfirm={() => act(e.id, 'complete')}
               />
             )}
-          </ConsultationRoom>
+          </WidgetFrame>
         )}
         {mode === 'doctor' && e.status === 'ready' && (
-          <Button disabled={!online || busy} onClick={safeAction(e.id, 'accept')}>
-            {t('callNext')}
+          <Button disabled={stale || busy} onClick={safeAction(e.id, 'accept')}>
+            {t(e.format === 'chat' ? 'startChat' : 'callNext')}
           </Button>
         )}
         {mode === 'patient' && e.status === 'ringing' && (
-          <Button disabled={!online || busy} onClick={safeAction(e.id, 'start')}>
-            {t('answer')}
+          <Button disabled={stale || busy} onClick={safeAction(e.id, 'start')}>
+            {t(e.format === 'chat' ? 'joinChat' : 'answer')}
           </Button>
         )}
         {mode === 'patient' &&
@@ -312,14 +406,15 @@ export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
               trigger={t('cancel')}
               title={t('cancel')}
               consequence={t('cancelConsequence')}
+              errorMessage={failure ? t('actionFailure_' + failure) : undefined}
               confirmLabel={t('confirmCancel')}
-              disabled={!online || busy}
+              disabled={stale || busy}
               onConfirm={() => act(e.id, 'cancel')}
             />
           )}
         {mode === 'patient' && ['interrupted', 'cancelled'].includes(e.status) && (
           <>
-            <p>{t('refunded')}</p>
+            <Inline>{t('refunded')}</Inline>
             <ActionLink href={'/workspace/patient/discovery/' + e.doctorId}>
               {t('sameDoctor')}
             </ActionLink>
@@ -341,15 +436,33 @@ export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
       </Stack>
     );
   }
-  const state = !online
-    ? 'offline'
-    : query.isPending
-      ? 'loading'
-      : query.isError
-        ? 'error'
-        : !items.length
-          ? 'empty'
-          : 'ready';
+  const state =
+    !query.data && !online
+      ? 'offline'
+      : !query.data && query.isPending
+        ? 'loading'
+        : !query.data && query.isError
+          ? 'error'
+          : !items.length
+            ? 'empty'
+            : 'ready';
+  const empty = (
+    <EmptyState
+      title={t(mode === 'patient' ? 'patientEmpty' : mode === 'doctor' ? 'empty' : 'adminEmpty')}
+      description={t(
+        mode === 'patient'
+          ? 'patientEmptyHelp'
+          : mode === 'doctor'
+            ? 'doctorEmptyHelp'
+            : 'adminEmptyHelp'
+      )}
+      action={
+        mode === 'patient' ? (
+          <ActionLink href="/workspace/patient/discovery">{t('findProvider')}</ActionLink>
+        ) : undefined
+      }
+    />
+  );
   return (
     <Stack>
       <PageHeader
@@ -357,12 +470,40 @@ export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
           mode === 'patient' ? 'patientTitle' : mode === 'doctor' ? 'doctorTitle' : 'adminTitle'
         )}
       />
-      {failed && <p role="alert">{t('actionFailed')}</p>}
-      <DataView
-        state={state}
-        onRetry={() => void query.refetch()}
-        empty={<EmptyState title={t('empty')} />}
-      >
+      {failure && (
+        <ErrorState
+          description={t('actionFailure_' + failure)}
+          onRetry={() => {
+            setFailure(null);
+            void query.refetch();
+          }}
+        />
+      )}
+      {stale && query.data && (
+        <Stack>
+          {!online || disconnected ? (
+            <OfflineBanner
+              title={!online ? undefined : t('liveUnavailable')}
+              description={t('queueDisconnected')}
+              onRetry={() => void query.refetch()}
+            />
+          ) : (
+            <ErrorState
+              description={t('queueRefreshFailed')}
+              onRetry={() => void query.refetch()}
+            />
+          )}
+          <Inline role="status">
+            {t('lastUpdated', {
+              time: format.dateTime(query.dataUpdatedAt, {
+                dateStyle: 'medium',
+                timeStyle: 'short',
+              }),
+            })}
+          </Inline>
+        </Stack>
+      )}
+      <DataView state={state} onRetry={() => void query.refetch()} empty={empty}>
         {mode === 'patient' && entry ? (
           <>
             {entry.position !== null && (
@@ -383,6 +524,10 @@ export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
             items={items.map((e) => ({
               id: e.id,
               title: t('position', { position: e.position ?? 0 }),
+              subtitle:
+                queueNumbers.size > 1 || mode === 'admin'
+                  ? t('doctorQueue', { number: queueNumbers.get(e.doctorId) ?? 0 })
+                  : undefined,
               status: <StatusBadge definitions={statuses} status={e.status} />,
               timing: t('format_' + e.format),
             }))}

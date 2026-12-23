@@ -100,7 +100,13 @@ function useFilterLabels(filters: Filters) {
     label: t.has('filter_' + f.key) ? t('filter_' + f.key) : f.key,
   }));
 }
-function ProfileContents({ profile }: { profile: Profile }) {
+function ProfileContents({
+  profile,
+  bookingAvailable = false,
+}: {
+  profile: Profile;
+  bookingAvailable?: boolean;
+}) {
   const t = useTranslations('discovery');
   const statuses = useAvailability();
   return (
@@ -118,12 +124,14 @@ function ProfileContents({ profile }: { profile: Profile }) {
         {profile.formats.map((f) => t('format_' + f)).join(', ') || t('notSpecified')}
       </p>
       {!profile.services.length && <p>{t('noServices')}</p>}
-      {profile.services.map((s, i) => (
-        <Inline key={i}>
-          <span>{s.name}</span>
-          <Money value={{ minorUnits: BigInt(s.fee.minorUnits), currency: s.fee.currency }} />
-        </Inline>
-      ))}
+      {profile.services
+        .filter((s) => !bookingAvailable || BigInt(s.fee.minorUnits) <= 0n)
+        .map((s, i) => (
+          <Inline key={i}>
+            <span>{s.name}</span>
+            <Money value={{ minorUnits: BigInt(s.fee.minorUnits), currency: s.fee.currency }} />
+          </Inline>
+        ))}
     </Stack>
   );
 }
@@ -323,7 +331,14 @@ export function DiscoveryDetail({ id }: { id: string }) {
           {query.data && (
             <>
               <PageHeader title={query.data.displayName} description={query.data.specialtyLabel} />
-              <ProfileContents profile={query.data} />
+              <ProfileContents
+                profile={query.data}
+                bookingAvailable={
+                  online &&
+                  query.data.availability === 'online' &&
+                  query.data.formats.some((f) => f !== 'inPerson')
+                }
+              />
               {online && <QueueJoinOptions profile={query.data} />}
             </>
           )}

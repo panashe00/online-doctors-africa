@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import { ConsultationRoom, CountdownNotice } from '../src/oda/consultation';
+import { CountdownNotice } from '../src/oda/consultation';
+import { WidgetFrame } from '../src/layout';
 
 afterEach(cleanup);
 
@@ -16,9 +17,13 @@ describe('consultation accessibility', () => {
     expect(screen.getByRole('status').textContent).toBe('Expired');
   });
   it('names the room and handles offline state', () => {
-    const { rerender } = render(<ConsultationRoom title="Room" description="Placeholder" />);
-    expect(screen.getByRole('region', { name: 'Room' })).toBeTruthy();
-    rerender(<ConsultationRoom title="Room" description="Placeholder" state="offline" />);
-    expect(screen.queryByRole('region', { name: 'Room' })).toBeNull();
+    const { rerender } = render(<WidgetFrame title="Room">Placeholder</WidgetFrame>);
+    expect(screen.getByRole('heading', { name: 'Room' })).toBeTruthy();
+    rerender(
+      <WidgetFrame title="Room" state="offline">
+        Placeholder
+      </WidgetFrame>
+    );
+    expect(screen.queryByText('Placeholder')).toBeNull();
   });
 });

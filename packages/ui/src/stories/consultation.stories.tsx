@@ -1,4 +1,5 @@
-import { CountdownNotice, ConsultationRoom } from '../oda/consultation';
+import { CountdownNotice } from '../oda/consultation';
+import { WidgetFrame } from '../layout';
 import type { DataState } from '../oda/components';
 
 export default { title: 'Consultation' };
@@ -23,17 +24,13 @@ export const RoomStates = {
   render: () => (
     <div className="grid gap-4">
       {(['ready', 'loading', 'empty', 'error', 'offline'] as DataState[]).map((state) => (
-        <ConsultationRoom
-          key={state}
-          title="Consultation room"
-          description="Placeholder session"
-          state={state}
-        />
+        <WidgetFrame key={state} title="Consultation room" state={state}>
+          Placeholder session
+        </WidgetFrame>
       ))}
     </div>
   ),
   play: async ({ canvasElement }: { canvasElement: HTMLElement }) => {
-    if (!canvasElement.querySelector('section[aria-label="Consultation room"]'))
-      throw new Error('Room needs a name');
+    if (!canvasElement.querySelector('section h2')) throw new Error('Room needs a name');
   },
 };

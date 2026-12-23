@@ -62,8 +62,13 @@ test('patient and doctor complete a captured consultation at 360px', async ({ br
       .getByRole('link', { name: /View profile/ })
       .first()
       .click();
-    await expect(patient.getByRole('button', { name: 'Join queue' }).first()).toBeVisible();
-    await activate(patient, patient.getByRole('button', { name: 'Join queue' }).first());
+    await expect(
+      patient.getByRole('button', { name: 'Join queue for Consultation' }).first()
+    ).toBeVisible();
+    await activate(
+      patient,
+      patient.getByRole('button', { name: 'Join queue for Consultation' }).first()
+    );
     const joinResponse = patient.waitForResponse(
       (r) => r.url().endsWith('/api/queue/join') && r.request().method() === 'POST'
     );
@@ -74,6 +79,16 @@ test('patient and doctor complete a captured consultation at 360px', async ({ br
     await patient.screenshot({ path: 'docs/screenshots/queue-patient-360.png', fullPage: true });
     await expect(patient).toHaveTitle('Online Doctors Africa');
     expect((await new AxeBuilder({ page: patient }).analyze()).violations).toEqual([]);
+    const cancel = patient.getByRole('button', { name: 'Cancel queue entry' });
+    const target = await cancel.boundingBox();
+    expect(target?.height).toBeGreaterThanOrEqual(44);
+    await patientContext.setOffline(true);
+    await expect(patient.getByText(/last updated/i)).toBeVisible();
+    await expect(patient.getByText('Queue position 1')).toBeVisible();
+    await expect(cancel).toBeDisabled();
+    expect((await new AxeBuilder({ page: patient }).analyze()).violations).toEqual([]);
+    await patientContext.setOffline(false);
+    await expect(cancel).toBeEnabled();
     const socketOpened = doctor.waitForEvent('websocket', { timeout: 15000 });
     await doctor.goto('/workspace/doctor_allied_health/queue');
     const socket = await socketOpened;
@@ -90,6 +105,7 @@ test('patient and doctor complete a captured consultation at 360px', async ({ br
     await expect(patient.getByRole('button', { name: 'Answer call' })).toBeVisible();
     await activate(patient, patient.getByRole('button', { name: 'Answer call' }));
     await expect(doctor.getByRole('button', { name: 'Complete consultation' })).toBeVisible();
+    expect((await new AxeBuilder({ page: doctor }).analyze()).violations).toEqual([]);
     await doctor.screenshot({ path: 'docs/screenshots/queue-room-360.png', fullPage: true });
     await activate(doctor, doctor.getByRole('button', { name: 'Complete consultation' }));
     await activate(doctor, doctor.getByRole('button', { name: 'Confirm completion' }));
