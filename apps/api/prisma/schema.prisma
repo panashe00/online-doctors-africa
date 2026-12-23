@@ -583,3 +583,135 @@ model QueueWrite {
   @@id([actorId, key])
   @@map("queue_writes")
 }
+
+model Encounter {
+  id String @id @default(uuid()) @db.Uuid
+  consultationId String @unique @db.Uuid
+  patientId String @db.Uuid
+  doctorProfileId String @db.Uuid
+  createdAt DateTime @default(now())
+  notes ClinicalNote[]
+  vitals Vital[]
+  attachments EhrAttachment[]
+  grants AccessGrant[]
+  prescriptions Prescription[]
+  @@index([patientId, createdAt])
+  @@index([doctorProfileId, patientId])
+  @@map("encounters")
+}
+
+model ClinicalNote {
+  id String @id @default(uuid()) @db.Uuid
+  kind String @default("note")
+  encounterId String @db.Uuid
+  authorId String @db.Uuid
+  content String
+  createdAt DateTime @default(now())
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+  @@index([encounterId, createdAt])
+  @@map("clinical_notes")
+}
+
+model Vital {
+  id String @id @default(uuid()) @db.Uuid
+  encounterId String @db.Uuid
+  authorId String @db.Uuid
+  content String
+  createdAt DateTime @default(now())
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+  @@index([encounterId, createdAt])
+  @@map("vitals")
+}
+
+model EhrAttachment {
+  id String @id @default(uuid()) @db.Uuid
+  encounterId String @db.Uuid
+  authorId String @db.Uuid
+  objectKey String @unique
+  metadata String
+  createdAt DateTime @default(now())
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+  @@index([encounterId, createdAt])
+  @@map("attachments")
+}
+
+model AccessGrant {
+  id String @id @default(uuid()) @db.Uuid
+  encounterId String @db.Uuid
+  nurseId String @db.Uuid
+  grantedBy String @db.Uuid
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+  @@unique([encounterId, nurseId])
+  @@index([nurseId])
+  @@map("access_grants")
+}
+
+model EhrAuditLog {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String @db.Uuid
+  patientId String? @db.Uuid
+  action String
+  reason String
+  outcome String
+  targetId String? @db.Uuid
+  createdAt DateTime @default(now())
+  @@index([patientId, createdAt])
+  @@index([actorId, createdAt])
+  @@map("ehr_audit_log")
+}
+
+model FormularyItem {
+  id String @id @default(uuid()) @db.Uuid
+  code String @unique
+  name String
+  active Boolean @default(true)
+  items PrescriptionItem[]
+  @@index([name])
+  @@map("formulary_items")
+}
+
+model Prescription {
+  id String @id @default(uuid()) @db.Uuid
+  encounterId String @db.Uuid
+  prescriberId String @db.Uuid
+  instructions String
+  createdAt DateTime @default(now())
+  encounter Encounter @relation(fields: [encounterId], references: [id])
+  items PrescriptionItem[]
+  quotes PharmacyQuote[]
+  @@index([encounterId, createdAt])
+  @@map("prescriptions")
+}
+
+model PrescriptionItem {
+  id String @id @default(uuid()) @db.Uuid
+  prescriptionId String @db.Uuid
+  formularyItemId String @db.Uuid
+  instructions String
+  prescription Prescription @relation(fields: [prescriptionId], references: [id])
+  formularyItem FormularyItem @relation(fields: [formularyItemId], references: [id])
+  @@index([prescriptionId])
+  @@map("prescription_items")
+}
+
+model PharmacyQuote {
+  id String @id @default(uuid()) @db.Uuid
+  prescriptionId String @db.Uuid
+  pharmacyId String? @db.Uuid
+  createdAt DateTime @default(now())
+  prescription Prescription @relation(fields: [prescriptionId], references: [id])
+  @@index([prescriptionId])
+  @@map("pharmacy_quotes")
+}
+
+model EhrWriteRequest {
+  actorId String @db.Uuid
+  key String
+  fingerprint String
+  referenceId String @db.Uuid
+  createdAt DateTime @default(now())
+  @@id([actorId, key])
+  @@map("ehr_write_requests")
+}

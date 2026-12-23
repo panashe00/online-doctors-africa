@@ -3,6 +3,7 @@ import { addDemoRole } from './seed-helpers';
 import { seedPaymentMethods } from './payment-seed';
 import { seedLedger } from './ledger-seed';
 import { seedDiscovery } from './discovery-seed';
+import { seedEhr } from './ehr-seed';
 import { seedVerification } from './verification-seed';
 
 const db = new PrismaClient();
@@ -13,6 +14,7 @@ async function main(): Promise<void> {
   await seedVerification(db);
   await seedPaymentMethods(db);
   await seedDiscovery(db);
+  await seedEhr(db);
   const users = new Map<Role, string>();
   for (const role of demoRoles) {
     const email = `${role}@demo.oda.test`;
