@@ -1,0 +1,36 @@
+export const ehrActions = [
+  'record.read', 'vital.read', 'vital.create', 'note.create', 'attachment.create',
+  'attachment.read', 'prescription.read', 'prescription.create', 'grant.create',
+] as const;
+export type EhrAction = (typeof ehrActions)[number];
+export type PolicyFacts = {
+  role: string;
+  action: string;
+  ownRecord: boolean;
+  treating: boolean;
+  assigned: boolean;
+  canPrescribe: boolean;
+};
+type Rule = (facts: PolicyFacts) => boolean;
+const owner: Rule = (f) => f.ownRecord;
+const treating: Rule = (f) => f.treating;
+const assigned: Rule = (f) => f.assigned;
+const prescribe: Rule = (f) => f.treating && f.canPrescribe;
+
+const rules: Record<string, Partial<Record<EhrAction, Rule>>> = {
+  patient: {
+    'record.read': owner, 'vital.read': owner, 'attachment.read': owner,
+    'attachment.create': owner, 'prescription.read': owner, 'grant.create': owner,
+  },
+  doctor_allied_health: {
+    'record.read': treating, 'vital.read': treating, 'vital.create': treating,
+    'note.create': treating, 'attachment.read': treating,
+    'prescription.read': treating, 'prescription.create': prescribe,
+  },
+  nurse: { 'vital.read': assigned, 'vital.create': assigned },
+};
+
+export function allows(facts: PolicyFacts): boolean {
+  if (!ehrActions.includes(facts.action as EhrAction)) return false;
+  return rules[facts.role]?.[facts.action as EhrAction]?.(facts) ?? false;
+}
