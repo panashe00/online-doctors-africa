@@ -15,6 +15,7 @@ import {
   PageHeader,
   defineWidgets,
 } from '@oda/ui';
+import { HealthRecords } from './ehr';
 import { DoctorWakeUp, QueueScreen } from './queue';
 import { DiscoveryDetail, DiscoveryEditor, DiscoverySearch } from './discovery';
 import { LedgerExplorer, WalletScreen } from './ledger';
@@ -49,6 +50,7 @@ export function Workspace({ children }: { children: ReactNode }) {
         client.removeQueries({ queryKey: ['verification'] });
         client.removeQueries({ queryKey: ['ledger'] });
         client.removeQueries({ queryKey: ['discovery'] });
+        client.removeQueries({ queryKey: ['ehr'] });
         client.removeQueries({ queryKey: ['identity'] });
         router.replace('/sign-in');
         router.refresh();
@@ -72,6 +74,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       client.removeQueries({ queryKey: ['verification'] });
       client.removeQueries({ queryKey: ['ledger'] });
       client.removeQueries({ queryKey: ['discovery'] });
+      client.removeQueries({ queryKey: ['ehr'] });
       router.replace('/sign-in');
     }
   }, [query.error, router, client]);
@@ -91,6 +94,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       client.removeQueries({ queryKey: ['verification'] });
       client.removeQueries({ queryKey: ['ledger'] });
       client.removeQueries({ queryKey: ['discovery'] });
+      client.removeQueries({ queryKey: ['ehr'] });
       client.setQueryData<Session>(['identity', 'session'], data);
       router.replace(`/workspace/${context.role}`);
     } catch {
@@ -110,6 +114,7 @@ export function Workspace({ children }: { children: ReactNode }) {
       client.removeQueries({ queryKey: ['verification'] });
       client.removeQueries({ queryKey: ['ledger'] });
       client.removeQueries({ queryKey: ['discovery'] });
+      client.removeQueries({ queryKey: ['ehr'] });
       client.removeQueries({ queryKey: ['identity'] });
       router.replace('/sign-in');
       router.refresh();
@@ -211,6 +216,7 @@ export function Workspace({ children }: { children: ReactNode }) {
           'discovery',
           'queue',
           'bookings',
+          'records',
         ].includes(section) &&
         !(section === 'profile' && role === 'doctor_allied_health') && (
           <DataView state="offline" onRetry={() => void query.refetch()}>
@@ -219,6 +225,12 @@ export function Workspace({ children }: { children: ReactNode }) {
         )}
       {!allowedPath || !sections.includes(section) ? (
         <EmptyState title={t('restricted')} />
+      ) : section === 'records' && (role === 'patient' || role === 'nurse') ? (
+        <HealthRecords
+          key={session.userId + role}
+          userId={session.userId}
+          nurse={role === 'nurse'}
+        />
       ) : section === 'discovery' && role === 'patient' ? (
         discoveryId ? (
           <DiscoveryDetail id={discoveryId} />

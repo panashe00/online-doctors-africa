@@ -68,3 +68,11 @@ Entity context uses the same earnings screen and balance card as personal provid
 - The consultation room composes WidgetFrame with a format-specific placeholder and explicit completion controls. WidgetFrame covers ready, loading, empty, error and offline states.
 - Money displays the captured fee alongside a badge for pending, finalized or refunded payment. Confirmation explains capture on joining and refund on interruption. Queue status badges use the queue status definitions.
 - Queue views retain last-confirmed data during connection failures, label its update time and disable actions. Service-specific controls identify the service in their accessible names. Admin queue numbers distinguish queues within the current snapshot.
+
+## Stage 7 use
+
+- Sensitive field masks clinical previews until an audited record refresh succeeds. Data tables and shared list/detail layouts organize patient records.
+- Service rail queue and the consultation frame host the clinician workspace. Status badges use the existing consultation status definitions.
+- Clinical entry form provides labeled note and measurement fields, required-field feedback, submission state and shared data states. Use it for encounter entries. Preserve drafts on failed submissions.
+- Formulary selector provides a labeled search combobox with keyboard selection, loading, empty, error and offline states. Confirm the prescription before issuance.
+- Configured fields and confirmation reuse shared controls. Every record view uses DataView and keeps clinical data out of persistent browser storage.
