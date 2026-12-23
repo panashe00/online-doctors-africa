@@ -1,6 +1,7 @@
 {
   "ehr": {
     "title": "My health records",
+    "historyTitle": "Consultation records",
     "assignedTitle": "Assigned encounter vitals",
     "back": "Back to records",
     "encounterNumber": "Encounter {number}",

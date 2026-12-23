@@ -6,6 +6,7 @@ import { PrismaClient } from '@prisma/client';
 import { createQueueDoctor } from '../../apps/api/prisma/queue-e2e-fixture';
 
 async function focus(page: Page, target: Locator) {
+  await expect(target).toBeVisible({ timeout: 10000 });
   for (let i = 0; i < 250; i++) {
     if (await target.evaluate((element) => element === document.activeElement)) return;
     await page.keyboard.press('Tab');
@@ -34,11 +35,24 @@ async function login(page: Page, email: string, signup = false) {
 test('clinical record and prescription at 360px with keyboard navigation', async ({ browser }) => {
   test.setTimeout(180000);
   const fixture = await createQueueDoctor();
+  const nurseEmail = 'ehr-nurse-' + randomUUID() + '@example.test';
+  let nurseId: string;
   const db = new PrismaClient();
   try {
     await db.providerProfile.update({
       where: { id: fixture.profileId },
       data: { canPrescribe: true },
+    });
+    const nurseUser = await db.user.create({
+      data: { email: nurseEmail, roles: { create: [{ role: 'patient' }, { role: 'nurse' }] } },
+    });
+    nurseId = nurseUser.id;
+    await db.providerProfile.create({
+      data: {
+        userId: nurseId,
+        providerTypeId: 'nurse',
+        submission: { create: { status: 'approved', values: {} } },
+      },
     });
     await db.formularyItem.upsert({
       where: { code: 'E2E-EHR' },
@@ -50,6 +64,8 @@ test('clinical record and prescription at 360px with keyboard navigation', async
   }
   const patientContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
   const doctorContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
+  const nurseContext = await browser.newContext({ viewport: { width: 360, height: 800 } });
+  const nurse = await nurseContext.newPage();
   const patient = await patientContext.newPage();
   const doctor = await doctorContext.newPage();
   try {
@@ -97,6 +113,26 @@ test('clinical record and prescription at 360px with keyboard navigation', async
     await fill(doctor, doctor.getByRole('textbox', { name: 'Value' }), '37');
     await fill(doctor, doctor.getByRole('textbox', { name: 'Unit' }), 'C');
     await activate(doctor, doctor.getByRole('button', { name: 'Save vital' }));
+    await fill(doctor, doctor.getByRole('textbox', { name: 'Nurse account ID' }).first(), nurseId);
+    await activate(doctor, doctor.getByRole('button', { name: 'Grant vitals access' }));
+    await login(nurse, nurseEmail);
+    const nurseSwitcher = nurse.getByRole('combobox', { name: 'Switch account context' });
+    await focus(nurse, nurseSwitcher);
+    await nurse.keyboard.press('Space');
+    await nurse.getByRole('option', { name: 'Nurse', exact: true }).waitFor();
+    await nurse.getByRole('option', { name: 'Nurse', exact: true }).focus();
+    await nurse.keyboard.press('Enter');
+    await expect(nurse.getByRole('heading', { name: 'Nurse', exact: true })).toBeVisible();
+    await nurse.goto('/workspace/nurse/records');
+    await activate(nurse, nurse.getByRole('button', { name: 'Encounter 1' }));
+    await expect(nurse.getByRole('button', { name: 'Save vital' })).toBeVisible();
+    await expect(nurse.getByRole('button', { name: 'Save note' })).toHaveCount(0);
+    await expect(nurse.getByRole('combobox', { name: 'Medication' })).toHaveCount(0);
+    expect((await new AxeBuilder({ page: nurse }).analyze()).violations).toEqual([]);
+    await fill(nurse, nurse.getByRole('textbox', { name: 'Measurement' }), 'Pulse');
+    await fill(nurse, nurse.getByRole('textbox', { name: 'Value' }), '70');
+    await fill(nurse, nurse.getByRole('textbox', { name: 'Unit' }), 'bpm');
+    await activate(nurse, nurse.getByRole('button', { name: 'Save vital' }));
     const medication = doctor.getByRole('combobox', { name: 'Medication' });
     await fill(doctor, medication, 'Example formulary');
     await expect(doctor.getByRole('option', { name: 'Example formulary medicine' })).toBeVisible();
@@ -122,10 +158,15 @@ test('clinical record and prescription at 360px with keyboard navigation', async
     const download = patient.waitForEvent('download');
     await activate(patient, patient.getByRole('link', { name: 'Download prescription 1' }));
     expect((await download).suggestedFilename()).toMatch(/prescription-.*\.pdf/);
+    await activate(doctor, doctor.getByRole('button', { name: 'Complete consultation' }));
+    await activate(doctor, doctor.getByRole('button', { name: 'Confirm completion' }));
+    await doctor.goto('/workspace/doctor_allied_health/records');
+    await activate(doctor, doctor.getByRole('button', { name: 'Encounter 1' }));
+    await activate(doctor, doctor.getByRole('button', { name: 'Open clinical record' }));
+    await expect(doctor.getByRole('button', { name: 'Save note' })).toBeVisible();
     await patientContext.setOffline(true);
-    await expect(patient.getByText('You are offline')).toBeVisible();
+    await expect(patient.getByRole('main').getByText('You are offline')).toBeVisible();
   } finally {
-    await patientContext.close();
-    await doctorContext.close();
+    await Promise.allSettled([patientContext.close(), doctorContext.close(), nurseContext.close()]);
   }
 });

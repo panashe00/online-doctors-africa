@@ -46,7 +46,8 @@ test('patient signs up and switches to a seeded nurse context', async ({ page })
   await expect(page.getByLabel('Navigation').first()).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('link', { name: 'Bookings' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Records' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Records' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Discovery' })).toHaveCount(0);
   await page.screenshot({ path: 'test-results/identity-nurse-360.png', fullPage: true });
   await page.goto('/workspace/platform_admin');
   await expect(page.getByText('Access restricted')).toBeVisible();

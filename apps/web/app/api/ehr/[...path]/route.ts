@@ -4,7 +4,7 @@ async function proxy(request: NextRequest, params: Promise<{ path: string[] }>) 
   const endpoint = (await params).path.join('/');
   const uuid = '[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}';
   const read = new RegExp(
-    '^(records|assigned|formulary|encounters/' +
+    '^(records|assigned|treating|formulary|encounters/' +
       uuid +
       '(/vitals|/attachments/' +
       uuid +

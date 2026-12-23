@@ -151,7 +151,7 @@ function RecordContents({ userId, id }: { userId: string; id: string }) {
                     href={'/api/ehr/encounters/' + id + '/prescriptions/' + rx.id + '/pdf'}
                     accessibleName={t('downloadPrescription', { number: index + 1 })}
                   >
-                    {t('downloadPdf')}
+                    {t('downloadPrescription', { number: index + 1 })}
                   </ActionLink>
                 </Stack>
               ))
@@ -172,7 +172,7 @@ function RecordContents({ userId, id }: { userId: string; id: string }) {
                     href={'/api/ehr/encounters/' + id + '/attachments/' + attachment.id}
                     accessibleName={t('downloadAttachment', { number: index + 1 })}
                   >
-                    {t('download')}
+                    {t('downloadAttachment', { number: index + 1 })}
                   </ActionLink>
                 </Stack>
               ))
@@ -271,17 +271,28 @@ function NurseVitals({ userId, id }: { userId: string; id: string }) {
   );
 }
 
-export function HealthRecords({ userId, nurse }: { userId: string; nurse: boolean }) {
+export function HealthRecords({
+  userId,
+  mode,
+}: {
+  userId: string;
+  mode: 'patient' | 'nurse' | 'doctor';
+}) {
+  const nurse = mode === 'nurse';
   const t = useTranslations('ehr');
   const online = useOnline();
   const [selected, setSelected] = useState<string>();
   const query = useQuery({
-    queryKey: ['ehr', userId, nurse ? 'assigned' : 'records'],
+    queryKey: ['ehr', userId, mode],
     enabled: online,
     gcTime: 0,
     retry: false,
     queryFn: async (): Promise<Summary[]> => {
-      const result = nurse ? await authApi.GET('/ehr/assigned') : await authApi.GET('/ehr/records');
+      const result = nurse
+        ? await authApi.GET('/ehr/assigned')
+        : mode === 'doctor'
+          ? await authApi.GET('/ehr/treating')
+          : await authApi.GET('/ehr/records');
       if (!result.data) throw new Error('records');
       return result.data.items;
     },
@@ -295,14 +306,18 @@ export function HealthRecords({ userId, nurse }: { userId: string; nurse: boolea
         : 'ready';
   return (
     <Stack>
-      <PageHeader title={t(nurse ? 'assignedTitle' : 'title')} />
+      <PageHeader
+        title={t(nurse ? 'assignedTitle' : mode === 'doctor' ? 'historyTitle' : 'title')}
+      />
       <DataView state={state} onRetry={() => void query.refetch()}>
         {selected ? (
           <Stack>
             <Button variant="secondary" onClick={() => setSelected(undefined)}>
               {t('back')}
             </Button>
-            {nurse ? (
+            {mode === 'doctor' ? (
+              <EncounterConsole userId={userId} consultationId={selected} />
+            ) : nurse ? (
               <NurseVitals userId={userId} id={selected} />
             ) : (
               <RecordContents userId={userId} id={selected} />
@@ -520,43 +535,47 @@ function ClinicalConsole({ userId, id }: { userId: string; id: string }) {
             <EmptyState title={t('noVitals')} />
           )}
         </WidgetFrame>
-        <WidgetFrame title={t('addNote')}>
-          <ClinicalEntryForm
-            fields={[{ key: 'content', label: t('note'), multiline: true }]}
-            labels={{ submit: t('saveNote'), required: t('required') }}
-            onSubmit={(v) => save('note', v)}
-          />
-        </WidgetFrame>
-        <WidgetFrame title={t('addDiagnosis')}>
-          <ClinicalEntryForm
-            fields={[{ key: 'content', label: t('diagnosis'), multiline: true }]}
-            labels={{ submit: t('saveDiagnosis'), required: t('required') }}
-            onSubmit={(v) => save('diagnosis', v)}
-          />
-        </WidgetFrame>
-        <WidgetFrame title={t('addVital')}>
-          <ClinicalEntryForm
-            fields={[
-              { key: 'measurement', label: t('measurement') },
-              { key: 'value', label: t('value') },
-              { key: 'unit', label: t('unit') },
-            ]}
-            labels={{ submit: t('saveVital'), required: t('required') }}
-            onSubmit={(v) => save('vital', v)}
-          />
-        </WidgetFrame>
-        <WidgetFrame title={t('nurseAccess')}>
-          <ClinicalEntryForm
-            fields={[{ key: 'nurseId', label: t('nurseId') }]}
-            labels={{ submit: t('grant'), required: t('required') }}
-            onSubmit={(v) => grant(v, false)}
-          />
-          <ClinicalEntryForm
-            fields={[{ key: 'nurseId', label: t('nurseId') }]}
-            labels={{ submit: t('revoke'), required: t('required') }}
-            onSubmit={(v) => grant(v, true)}
-          />
-        </WidgetFrame>
+        {query.data?.canWriteClinical && (
+          <>
+            <WidgetFrame title={t('addNote')}>
+              <ClinicalEntryForm
+                fields={[{ key: 'content', label: t('note'), multiline: true }]}
+                labels={{ submit: t('saveNote'), required: t('required') }}
+                onSubmit={(v) => save('note', v)}
+              />
+            </WidgetFrame>
+            <WidgetFrame title={t('addDiagnosis')}>
+              <ClinicalEntryForm
+                fields={[{ key: 'content', label: t('diagnosis'), multiline: true }]}
+                labels={{ submit: t('saveDiagnosis'), required: t('required') }}
+                onSubmit={(v) => save('diagnosis', v)}
+              />
+            </WidgetFrame>
+            <WidgetFrame title={t('addVital')}>
+              <ClinicalEntryForm
+                fields={[
+                  { key: 'measurement', label: t('measurement') },
+                  { key: 'value', label: t('value') },
+                  { key: 'unit', label: t('unit') },
+                ]}
+                labels={{ submit: t('saveVital'), required: t('required') }}
+                onSubmit={(v) => save('vital', v)}
+              />
+            </WidgetFrame>
+            <WidgetFrame title={t('nurseAccess')}>
+              <ClinicalEntryForm
+                fields={[{ key: 'nurseId', label: t('nurseId') }]}
+                labels={{ submit: t('grant'), required: t('required') }}
+                onSubmit={(v) => grant(v, false)}
+              />
+              <ClinicalEntryForm
+                fields={[{ key: 'nurseId', label: t('nurseId') }]}
+                labels={{ submit: t('revoke'), required: t('required') }}
+                onSubmit={(v) => grant(v, true)}
+              />
+            </WidgetFrame>
+          </>
+        )}
         {query.data?.canPrescribe && (
           <WidgetFrame title={t('prescribe')}>
             <FormularySelector

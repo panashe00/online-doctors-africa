@@ -225,11 +225,12 @@ export function Workspace({ children }: { children: ReactNode }) {
         )}
       {!allowedPath || !sections.includes(section) ? (
         <EmptyState title={t('restricted')} />
-      ) : section === 'records' && (role === 'patient' || role === 'nurse') ? (
+      ) : section === 'records' &&
+        (role === 'patient' || role === 'nurse' || role === 'doctor_allied_health') ? (
         <HealthRecords
           key={session.userId + role}
           userId={session.userId}
-          nurse={role === 'nurse'}
+          mode={role === 'nurse' ? 'nurse' : role === 'doctor_allied_health' ? 'doctor' : 'patient'}
         />
       ) : section === 'discovery' && role === 'patient' ? (
         discoveryId ? (
