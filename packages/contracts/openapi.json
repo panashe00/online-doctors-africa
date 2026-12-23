@@ -1401,6 +1401,282 @@
         },
         "tags": ["discovery"]
       }
+    },
+    "/queue/join": {
+      "post": {
+        "operationId": "QueueController_join",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinQueueDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueEntryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
+    },
+    "/queue/mine": {
+      "get": {
+        "operationId": "QueueController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
+    },
+    "/queue/admin": {
+      "get": {
+        "operationId": "QueueController_admin",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
+    },
+    "/queue/doctors/{id}": {
+      "get": {
+        "operationId": "QueueController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
+    },
+    "/queue/entries/{id}": {
+      "get": {
+        "operationId": "QueueController_detail",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueEntryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
+    },
+    "/queue/entries/{id}/accept": {
+      "post": {
+        "operationId": "QueueController_accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueEntryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
+    },
+    "/queue/entries/{id}/start": {
+      "post": {
+        "operationId": "QueueController_start",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueEntryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
+    },
+    "/queue/entries/{id}/complete": {
+      "post": {
+        "operationId": "QueueController_complete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueEntryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
+    },
+    "/queue/entries/{id}/cancel": {
+      "post": {
+        "operationId": "QueueController_cancel",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QueueEntryDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["queue"]
+      }
     }
   },
   "info": {
@@ -2388,6 +2664,94 @@
           "formats",
           "services"
         ]
+      },
+      "JoinQueueDto": {
+        "type": "object",
+        "properties": {
+          "doctorId": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "format": {
+            "type": "string",
+            "enum": ["video", "audio", "chat"]
+          }
+        },
+        "required": ["doctorId", "serviceName", "currency", "format"]
+      },
+      "QueueFeeDto": {
+        "type": "object",
+        "properties": {
+          "minorUnits": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          }
+        },
+        "required": ["minorUnits", "currency"]
+      },
+      "QueueEntryDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "doctorId": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "ready",
+              "ringing",
+              "grace",
+              "in_progress",
+              "completed",
+              "interrupted",
+              "cancelled"
+            ]
+          },
+          "format": {
+            "type": "string",
+            "enum": ["video", "audio", "chat"]
+          },
+          "fee": {
+            "$ref": "#/components/schemas/QueueFeeDto"
+          },
+          "position": {
+            "type": "number",
+            "nullable": true
+          },
+          "deadline": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": ["id", "doctorId", "status", "format", "fee", "position", "deadline"]
+      },
+      "QueueListDto": {
+        "type": "object",
+        "properties": {
+          "wakeUp": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QueueEntryDto"
+            }
+          }
+        },
+        "required": ["items"]
       }
     }
   }

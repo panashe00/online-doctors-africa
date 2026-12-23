@@ -274,7 +274,15 @@ export function ErrorState({
     </div>
   );
 }
-export function OfflineBanner({ onRetry }: { onRetry?: () => void }) {
+export function OfflineBanner({
+  onRetry,
+  description,
+  title,
+}: {
+  onRetry?: () => void;
+  description?: string;
+  title?: string;
+}) {
   const t = useUIStrings();
   return (
     <div
@@ -283,9 +291,9 @@ export function OfflineBanner({ onRetry }: { onRetry?: () => void }) {
     >
       <p className="flex items-center gap-2 font-semibold">
         <WifiOff aria-hidden size={18} />
-        {t.offlineTitle}
+        {title ?? t.offlineTitle}
       </p>
-      <p className="mt-1 text-sm">{t.offlineDescription}</p>
+      <p className="mt-1 text-sm">{description ?? t.offlineDescription}</p>
       {onRetry && (
         <Button variant="secondary" className="mt-3" onClick={onRetry}>
           {t.retry}
@@ -402,6 +410,8 @@ export function ConfirmAction({
   trigger,
   disabled = false,
   confirmDisabled = false,
+  errorMessage,
+  errorAction,
   details,
   title,
   consequence,
@@ -412,6 +422,8 @@ export function ConfirmAction({
   trigger: string;
   disabled?: boolean;
   confirmDisabled?: boolean;
+  errorMessage?: string;
+  errorAction?: React.ReactNode;
   details?: React.ReactNode;
   title: string;
   consequence: string;
@@ -436,7 +448,13 @@ export function ConfirmAction({
     }
   }
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
+    <Dialog.Root
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setFailed(false);
+      }}
+    >
       <Dialog.Trigger asChild>
         <Button disabled={disabled}>{trigger}</Button>
       </Dialog.Trigger>
@@ -447,13 +465,14 @@ export function ConfirmAction({
         {details}
         {failed && (
           <p role="alert" className="mt-3 text-status-danger">
-            {t.errorTitle}
+            {errorMessage ?? t.errorTitle}
           </p>
         )}
+        {failed && errorAction}
         <div className="mt-4 flex flex-wrap gap-2">
           <Button
             variant="danger"
-            disabled={busy || confirmDisabled}
+            disabled={disabled || busy || confirmDisabled}
             onClick={() => void confirm()}
           >
             {busy ? t.loading : confirmLabel}

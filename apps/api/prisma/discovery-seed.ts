@@ -116,5 +116,11 @@ export async function seedDiscovery(db: PrismaClient) {
         },
       });
     }
+    if (i === names.length) {
+      await db.discoveryProfile.update({
+        where: { profileId: profile.id },
+        data: { availability: 'online', formats: ['video', 'audio', 'chat'] },
+      });
+    }
   }
 }

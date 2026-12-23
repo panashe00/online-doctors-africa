@@ -25,6 +25,17 @@ export class RedisService implements OnModuleDestroy {
     return Number(result);
   }
 
+  async queueOrder(doctorId: string, entries: { id: string; score: number }[]): Promise<string[]> {
+    const key = 'oda:queue:' + doctorId;
+    const batch = this.client.multi().del(key);
+    if (entries.length) batch.zadd(key, ...entries.flatMap((e) => [String(e.score), e.id]));
+    batch.expire(key, 3600).zrange(key, 0, -1);
+    const result = await batch.exec();
+    const last = result?.at(-1);
+    if (!last || last[0]) throw new Error('Queue projection unavailable');
+    return last[1] as string[];
+  }
+
   async ping(): Promise<string> {
     return this.client.ping();
   }

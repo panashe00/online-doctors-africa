@@ -30,7 +30,7 @@ export const navigationRegistry: Record<Role, readonly Section[]> = {
   doctor_allied_health: ['dashboard', 'queue', 'channels', 'earnings', 'profile', 'verification'],
   nurse: ['dashboard', 'bookings', 'channels', 'earnings', 'profile', 'verification'],
   entity_admin: ['dashboard', 'team', 'bookings', 'channels', 'earnings', 'profile'],
-  platform_admin: ['dashboard', 'administration', 'ledger', 'profile'],
+  platform_admin: ['dashboard', 'administration', 'queue', 'ledger', 'profile'],
 };
 
 export function contextKey(context: Context) {

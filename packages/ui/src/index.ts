@@ -10,3 +10,5 @@ export * from './oda/identity';
 export * from './oda/verification';
 export * from './oda/payment-flow';
 export * from './oda/search-filters';
+
+export * from './oda/consultation';
