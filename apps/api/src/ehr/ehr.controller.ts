@@ -58,6 +58,12 @@ export class EhrController {
   ) {
     return this.ehr.encounter(req.principal!, key, body.consultationId);
   }
+  @Get('treating')
+  @ApiOkResponse({ type: RecordList })
+  treating(@Req() req: AuthRequest) {
+    return this.ehr.treating(req.principal!);
+  }
+
   @Get('assigned')
   @ApiOkResponse({ type: RecordList })
   assigned(@Req() req: AuthRequest) {

@@ -86,6 +86,7 @@ export class AttachmentResult extends IdResult {
 export class RecordResult extends IdResult {
   @ApiProperty({ format: 'uuid' }) consultationId!: string;
   @ApiProperty() canPrescribe!: boolean;
+  @ApiProperty() canWriteClinical!: boolean;
   @ApiProperty({ type: [NoteResult] }) notes!: NoteResult[];
   @ApiProperty({ type: [VitalResult] }) vitals!: VitalResult[];
   @ApiProperty({ type: [PrescriptionResult] }) prescriptions!: PrescriptionResult[];

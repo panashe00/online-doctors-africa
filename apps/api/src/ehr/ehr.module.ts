@@ -6,11 +6,18 @@ import { EhrController } from './ehr.controller';
 import { EhrRepository } from './ehr.repository';
 import { EhrService } from './ehr.service';
 import { EhrKeys } from './ehr-keys';
+import { FIELD_CIPHER } from './field-cipher';
 import { EhrObjectStore } from './ehr-object-store';
 
 @Module({
   imports: [IdentityModule, QueueModule, VerificationModule],
   controllers: [EhrController],
-  providers: [EhrRepository, EhrService, EhrKeys, EhrObjectStore],
+  providers: [
+    EhrRepository,
+    EhrService,
+    EhrKeys,
+    EhrObjectStore,
+    { provide: FIELD_CIPHER, inject: [EhrKeys], useFactory: (keys: EhrKeys) => keys.cipher },
+  ],
 })
 export class EhrModule {}

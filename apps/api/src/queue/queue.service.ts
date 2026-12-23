@@ -303,6 +303,9 @@ export class QueueService {
   async recover() {
     for (const entry of await this.repo.due(this.clock.now())) await this.expire(entry.id);
   }
+  clinicalHistory(profileIds: string[]) {
+    return this.repo.clinicalHistory(profileIds);
+  }
   async clinicalRelationship(id: string) {
     const consultation = await this.repo.clinicalRelationship(id);
     if (

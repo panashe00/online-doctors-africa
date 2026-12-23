@@ -1,10 +1,11 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import { type Encounter } from '@prisma/client';
 import { type AuthPrincipal } from '../identity/token.service';
 import { QueueService } from '../queue/queue.service';
 import { VerificationService } from '../verification/verification.service';
 import { EhrKeys } from './ehr-keys';
+import { FIELD_CIPHER, type FieldCipher } from './field-cipher';
 import { allows, type EhrAction } from './ehr-policy';
 import { EhrRepository, type AccessTarget, type EhrTx } from './ehr.repository';
 import { EhrObjectStore } from './ehr-object-store';
@@ -23,6 +24,7 @@ export class EhrService {
   constructor(
     private readonly repo: EhrRepository,
     private readonly keys: EhrKeys,
+    @Inject(FIELD_CIPHER) private readonly cipher: FieldCipher,
     private readonly queue: QueueService,
     private readonly verification: VerificationService,
     private readonly objects: EhrObjectStore
@@ -51,7 +53,16 @@ export class EhrService {
         actor,
         action,
         target,
-        reason: action.split('.')[0] + '_' + action.split('.')[1],
+        reason:
+          actor.role === 'patient'
+            ? 'personal_health_record'
+            : actor.role === 'nurse'
+              ? 'assigned_vital_observation'
+              : action.startsWith('prescription.')
+                ? 'medication_management'
+                : action.startsWith('grant.')
+                  ? 'care_team_assignment'
+                  : 'treatment_documentation',
         key,
         fingerprint: write ? this.keys.fingerprint([action, target, write.input]) : undefined,
         authorize: async (encounter, assigned) => {
@@ -71,6 +82,7 @@ export class EhrService {
             treating: !!provider && provider.userId === actor.userId,
             assigned: !!nurse,
             canPrescribe: !!provider?.canPrescribe,
+            isDoctor: !!provider?.isDoctor,
           });
         },
       },
@@ -82,7 +94,7 @@ export class EhrService {
     const consultation = await this.queue.clinicalRelationship(consultationId);
     return this.access(
       actor,
-      'note.create',
+      'encounter.create',
       { consultation },
       async (tx, existing, replay) => {
         if (replay) return { value: { id: replay }, referenceId: replay };
@@ -117,6 +129,36 @@ export class EhrService {
               id,
               consultationId,
               createdAt: createdAt.toISOString(),
+            })),
+          },
+        };
+      }
+    );
+  }
+
+  treating(actor: AuthPrincipal) {
+    return this.repo.access(
+      {
+        actor,
+        action: 'record.read',
+        reason: 'treatment_history',
+        target: {},
+        authorize: async () => actor.role === 'doctor_allied_health',
+      },
+      async () => {
+        const ids = await this.verification.profileIds(actor.userId);
+        const permissions = await Promise.all(
+          ids.map((id) => this.verification.clinicalPermissions(id))
+        );
+        const rows = await this.queue.clinicalHistory(
+          ids.filter((_, index) => !!permissions[index])
+        );
+        return {
+          value: {
+            items: rows.map((row) => ({
+              id: row.id,
+              consultationId: row.id,
+              createdAt: row.startedAt!.toISOString(),
             })),
           },
         };
@@ -161,12 +203,12 @@ export class EhrService {
     return rows.map((row) => ({
       id: row.id,
       createdAt: row.createdAt.toISOString(),
-      instructions: this.keys.cipher.decrypt(row.instructions, 'prescription:' + row.id),
+      instructions: this.cipher.decrypt(row.instructions, 'prescription:' + row.id),
       items: row.items.map((item) => ({
         name: item.formularyItem.name,
         formularyItemId: item.formularyItemId,
         ...(JSON.parse(
-          this.keys.cipher.decrypt(item.instructions, 'prescription-item:' + item.id)
+          this.cipher.decrypt(item.instructions, 'prescription-item:' + item.id)
         ) as ItemInstructions),
       })),
     }));
@@ -187,10 +229,15 @@ export class EhrService {
         where: { encounterId: id },
         orderBy: { createdAt: 'asc' },
       });
+      const permissions =
+        actor.role === 'doctor_allied_health'
+          ? await this.verification.clinicalPermissions(encounter!.doctorProfileId)
+          : null;
       return {
         value: {
           id,
           consultationId: encounter!.consultationId,
+          canWriteClinical: !!permissions?.isDoctor,
           canPrescribe:
             actor.role === 'doctor_allied_health' &&
             !!(await this.verification.clinicalPermissions(encounter!.doctorProfileId))
@@ -199,12 +246,12 @@ export class EhrService {
             id: n.id,
             kind: n.kind,
             createdAt: n.createdAt.toISOString(),
-            content: this.keys.cipher.decrypt(n.content, 'note:' + n.id),
+            content: this.cipher.decrypt(n.content, 'note:' + n.id),
           })),
           vitals: vitals.map((v) => ({
             id: v.id,
             createdAt: v.createdAt.toISOString(),
-            content: JSON.parse(this.keys.cipher.decrypt(v.content, 'vital:' + v.id)) as Record<
+            content: JSON.parse(this.cipher.decrypt(v.content, 'vital:' + v.id)) as Record<
               string,
               string
             >,
@@ -213,7 +260,7 @@ export class EhrService {
           attachments: attachments.map((a) => ({
             id: a.id,
             createdAt: a.createdAt.toISOString(),
-            ...(JSON.parse(this.keys.cipher.decrypt(a.metadata, 'attachment-meta:' + a.id)) as {
+            ...(JSON.parse(this.cipher.decrypt(a.metadata, 'attachment-meta:' + a.id)) as {
               name: string;
               contentType: string;
             }),
@@ -234,7 +281,7 @@ export class EhrService {
           items: rows.map((v) => ({
             id: v.id,
             createdAt: v.createdAt.toISOString(),
-            content: JSON.parse(this.keys.cipher.decrypt(v.content, 'vital:' + v.id)) as Record<
+            content: JSON.parse(this.cipher.decrypt(v.content, 'vital:' + v.id)) as Record<
               string,
               string
             >,
@@ -264,7 +311,7 @@ export class EhrService {
             encounterId: id,
             authorId: actor.userId,
             kind,
-            content: this.keys.cipher.encrypt(content, 'note:' + noteId),
+            content: this.cipher.encrypt(content, 'note:' + noteId),
           },
         });
         return { value: { id: noteId }, referenceId: noteId };
@@ -291,7 +338,7 @@ export class EhrService {
             id: vitalId,
             encounterId: id,
             authorId: actor.userId,
-            content: this.keys.cipher.encrypt(JSON.stringify(content), 'vital:' + vitalId),
+            content: this.cipher.encrypt(JSON.stringify(content), 'vital:' + vitalId),
           },
         });
         return { value: { id: vitalId }, referenceId: vitalId };
@@ -332,7 +379,7 @@ export class EhrService {
           const metadata = { name: file.name.slice(0, 200), contentType: file.contentType };
           await this.objects.put(
             objectKey,
-            this.keys.cipher.encrypt(file.bytes.toString('base64'), 'attachment:' + attachmentId)
+            this.cipher.encrypt(file.bytes.toString('base64'), 'attachment:' + attachmentId)
           );
           uploaded = objectKey;
           await tx.ehrAttachment.create({
@@ -341,7 +388,7 @@ export class EhrService {
               encounterId: id,
               authorId: actor.userId,
               objectKey,
-              metadata: this.keys.cipher.encrypt(
+              metadata: this.cipher.encrypt(
                 JSON.stringify(metadata),
                 'attachment-meta:' + attachmentId
               ),
@@ -358,20 +405,25 @@ export class EhrService {
   }
 
   attachment(actor: AuthPrincipal, encounterId: string, attachmentId: string) {
-    return this.access(actor, 'attachment.read', { encounterId }, async (tx) => {
-      const row = await tx.ehrAttachment.findFirst({ where: { id: attachmentId, encounterId } });
-      if (!row) throw new NotFoundException();
-      const metadata = JSON.parse(
-        this.keys.cipher.decrypt(row.metadata, 'attachment-meta:' + row.id)
-      ) as { name: string; contentType: string };
-      const encrypted = await this.objects.get(row.objectKey);
-      return {
-        value: {
-          ...metadata,
-          bytes: Buffer.from(this.keys.cipher.decrypt(encrypted, 'attachment:' + row.id), 'base64'),
-        },
-      };
-    });
+    return this.access(
+      actor,
+      'attachment.read',
+      { encounterId, resourceId: attachmentId },
+      async (tx) => {
+        const row = await tx.ehrAttachment.findFirst({ where: { id: attachmentId, encounterId } });
+        if (!row) throw new NotFoundException();
+        const metadata = JSON.parse(
+          this.cipher.decrypt(row.metadata, 'attachment-meta:' + row.id)
+        ) as { name: string; contentType: string };
+        const encrypted = await this.objects.get(row.objectKey);
+        return {
+          value: {
+            ...metadata,
+            bytes: Buffer.from(this.cipher.decrypt(encrypted, 'attachment:' + row.id), 'base64'),
+          },
+        };
+      }
+    );
   }
 
   grant(
@@ -383,7 +435,7 @@ export class EhrService {
   ) {
     return this.access(
       actor,
-      'grant.create',
+      revoke ? 'grant.revoke' : 'grant.create',
       { encounterId: id },
       async (tx, _encounter, replay) => {
         if (replay) return { value: { id: replay }, referenceId: replay };
@@ -429,14 +481,14 @@ export class EhrService {
             id: prescriptionId,
             encounterId: id,
             prescriberId: actor.userId,
-            instructions: this.keys.cipher.encrypt(instructions, 'prescription:' + prescriptionId),
+            instructions: this.cipher.encrypt(instructions, 'prescription:' + prescriptionId),
             items: {
               create: items.map(({ formularyItemId, ...details }) => {
                 const itemId = randomUUID();
                 return {
                   id: itemId,
                   formularyItemId,
-                  instructions: this.keys.cipher.encrypt(
+                  instructions: this.cipher.encrypt(
                     JSON.stringify(details),
                     'prescription-item:' + itemId
                   ),
@@ -452,11 +504,26 @@ export class EhrService {
   }
 
   pdf(actor: AuthPrincipal, encounterId: string, prescriptionId: string) {
-    return this.access(actor, 'prescription.read', { encounterId }, async (tx) => {
-      const [row] = await this.prescriptionData(tx, encounterId, prescriptionId);
-      if (!row) throw new NotFoundException();
-      return { value: await prescriptionPdf(row) };
-    });
+    return this.access(
+      actor,
+      'prescription.read',
+      { encounterId, resourceId: prescriptionId },
+      async (tx, encounter) => {
+        const [row] = await this.prescriptionData(tx, encounterId, prescriptionId);
+        if (!row) throw new NotFoundException();
+        const prescriber = await tx.prescription.findUniqueOrThrow({
+          where: { id: prescriptionId },
+          select: { prescriberId: true },
+        });
+        return {
+          value: await prescriptionPdf({
+            ...row,
+            patientId: encounter!.patientId,
+            prescriberId: prescriber.prescriberId,
+          }),
+        };
+      }
+    );
   }
 
   formulary(actor: AuthPrincipal, query: string) {

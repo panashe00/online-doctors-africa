@@ -62,7 +62,11 @@ export class VerificationService {
       const submission = await store.profileSubmission(profileId);
       if (submission?.status !== 'approved' || !practitionerTypes.includes(profile.providerTypeId))
         return null;
-      return { userId: profile.userId, canPrescribe: profile.canPrescribe };
+      return {
+        userId: profile.userId,
+        canPrescribe: profile.canPrescribe,
+        isDoctor: ['doctor', 'psychiatrist'].includes(profile.providerTypeId),
+      };
     });
   }
   async isApprovedNurse(userId: string) {

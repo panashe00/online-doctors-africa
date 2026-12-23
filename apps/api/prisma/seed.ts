@@ -14,7 +14,6 @@ async function main(): Promise<void> {
   await seedVerification(db);
   await seedPaymentMethods(db);
   await seedDiscovery(db);
-  await seedEhr(db);
   const users = new Map<Role, string>();
   for (const role of demoRoles) {
     const email = `${role}@demo.oda.test`;
@@ -29,6 +28,7 @@ async function main(): Promise<void> {
     users.get(Role.doctor_allied_health)!,
     demoEntityId
   );
+  await seedEhr(db, users.get(Role.patient)!, users.get(Role.doctor_allied_health)!);
 }
 
 main()

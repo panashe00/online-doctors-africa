@@ -4,6 +4,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { createApp } from '../src/main';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { EhrObjectStore } from '../src/ehr/ehr-object-store';
 import { LedgerService } from '../src/ledger/ledger.service';
 import { TokenService } from '../src/identity/token.service';
 
@@ -200,6 +201,21 @@ describe('EHR security (integration)', () => {
       .expect(200)
       .expect('Content-Type', /application\/pdf/);
     expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
+    const content = [...pdf.body.toString('latin1').matchAll(/<([0-9a-f]+)>/gi)]
+      .map((match) => Buffer.from(match[1], 'hex').toString())
+      .join('');
+    expect(content).toContain(patient.id);
+    expect(content).toContain(doctor.id);
+    expect(
+      await db.ehrAuditLog.findFirst({
+        where: {
+          actorId: patient.id,
+          action: 'prescription.read',
+          targetId: result.body.id,
+          outcome: 'allowed',
+        },
+      })
+    ).toBeTruthy();
     await get(path, other.cookie).expect(403);
     await get(path, nurse.cookie).expect(403);
     await db.providerProfile.update({ where: { id: profileId }, data: { canPrescribe: false } });
@@ -220,6 +236,124 @@ describe('EHR security (integration)', () => {
     } finally {
       await db.$executeRawUnsafe('DROP TRIGGER test_ehr_audit_failure ON ehr_audit_log');
       await db.$executeRawUnsafe('DROP FUNCTION test_ehr_audit_failure()');
+    }
+  });
+  it('lists only the treating provider history after consultation completion', async () => {
+    const history = await get('/ehr/treating', doctor.cookie).expect(200);
+    expect(
+      history.body.items.map((item: { consultationId: string }) => item.consultationId)
+    ).toContain(consultationId);
+    const unrelated = await get('/ehr/treating', other.cookie).expect(200);
+    expect(unrelated.body.items).toHaveLength(0);
+    await get('/ehr/treating', patient.cookie).expect(403);
+  });
+  it('denies another patient and serializes concurrent note retries', async () => {
+    const stranger = await principal(Role.patient);
+    const base = '/ehr/encounters/' + encounterId;
+    await get(base, stranger.cookie).expect(403);
+    const key = randomUUID();
+    const results = await Promise.all(
+      Array.from({ length: 4 }, () =>
+        post(base + '/notes', doctor.cookie, { content: 'Concurrent synthetic note' }, key)
+      )
+    );
+    expect(results.map((r) => r.status)).toEqual([201, 201, 201, 201]);
+    expect(new Set(results.map((r) => r.body.id)).size).toBe(1);
+    expect(await db.clinicalNote.count({ where: { id: results[0].body.id } })).toBe(1);
+  });
+  it('encrypts attachments in storage and audits authorized downloads', async () => {
+    const base = '/ehr/encounters/' + encounterId;
+    const bytes = Buffer.from('%PDF-1.4 synthetic attachment');
+    const uploaded = await request(app.getHttpServer())
+      .post(base + '/attachments')
+      .set('Cookie', patient.cookie)
+      .set('Origin', origin)
+      .set('Idempotency-Key', randomUUID())
+      .attach('file', bytes, { filename: 'record.pdf', contentType: 'application/pdf' })
+      .expect(201);
+    const id = uploaded.body.id as string;
+    const attachment = await db.ehrAttachment.findUniqueOrThrow({ where: { id } });
+    const stored = await app.get(EhrObjectStore).get(attachment.objectKey);
+    expect(stored).not.toContain(bytes.toString('base64'));
+    expect(stored).not.toContain('synthetic attachment');
+    const downloaded = await get(base + '/attachments/' + id, patient.cookie).expect(200);
+    expect(downloaded.body).toEqual(bytes);
+    await get(base + '/attachments/' + id, other.cookie).expect(403);
+    const audit = await db.ehrAuditLog.findFirst({
+      where: { actorId: patient.id, action: 'attachment.read', targetId: id, outcome: 'allowed' },
+    });
+    expect(audit).toBeTruthy();
+  });
+  it('rolls back clinical writes when auditing fails', async () => {
+    const before = await db.clinicalNote.count({ where: { encounterId } });
+    await db.$executeRawUnsafe(
+      `CREATE FUNCTION test_ehr_write_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW."actorId" = '${doctor.id}'::uuid THEN RAISE EXCEPTION 'test audit failure'; END IF; RETURN NEW; END; $$`
+    );
+    await db.$executeRawUnsafe(
+      'CREATE TRIGGER test_ehr_write_failure BEFORE INSERT ON ehr_audit_log FOR EACH ROW EXECUTE FUNCTION test_ehr_write_failure()'
+    );
+    try {
+      await post('/ehr/encounters/' + encounterId + '/notes', doctor.cookie, {
+        content: 'Must roll back',
+      }).expect(500);
+      expect(await db.clinicalNote.count({ where: { encounterId } })).toBe(before);
+    } finally {
+      await db.$executeRawUnsafe('DROP TRIGGER test_ehr_write_failure ON ehr_audit_log');
+      await db.$executeRawUnsafe('DROP FUNCTION test_ehr_write_failure()');
+    }
+  });
+
+  it('records the actor, patient and reason for every exercised EHR action', async () => {
+    await get('/ehr/formulary?q=Test', doctor.cookie).expect(200);
+    const rows = await db.ehrAuditLog.findMany({
+      where: { patientId: patient.id, outcome: 'allowed' },
+      select: { action: true, actorId: true, reason: true },
+    });
+    const actions = new Set(rows.map((row) => row.action));
+    for (const action of [
+      'encounter.create',
+      'record.read',
+      'note.create',
+      'vital.create',
+      'vital.read',
+      'attachment.create',
+      'attachment.read',
+      'prescription.create',
+      'prescription.read',
+      'grant.create',
+      'grant.revoke',
+    ])
+      expect(actions.has(action)).toBe(true);
+    expect(rows.every((row) => row.actorId && row.reason)).toBe(true);
+    expect(
+      await db.ehrAuditLog.findFirst({
+        where: { actorId: doctor.id, action: 'formulary.search', outcome: 'allowed' },
+      })
+    ).toBeTruthy();
+  });
+
+  it('limits treating allied professionals to reading and authorized prescribing', async () => {
+    await db.providerProfile.update({
+      where: { id: profileId },
+      data: { providerTypeId: 'physiotherapist', canPrescribe: true },
+    });
+    try {
+      const base = '/ehr/encounters/' + encounterId;
+      const record = await get(base, doctor.cookie).expect(200);
+      expect(record.body.canWriteClinical).toBe(false);
+      expect(record.body.canPrescribe).toBe(true);
+      await post(base + '/notes', doctor.cookie, { content: 'Forbidden' }).expect(403);
+      await post(base + '/vitals', doctor.cookie, {
+        measurement: 'Pulse',
+        value: '70',
+        unit: 'bpm',
+      }).expect(403);
+      await post(base + '/nurse-grants', doctor.cookie, { nurseId: nurse.id }).expect(403);
+    } finally {
+      await db.providerProfile.update({
+        where: { id: profileId },
+        data: { providerTypeId: 'doctor', canPrescribe: false },
+      });
     }
   });
 });

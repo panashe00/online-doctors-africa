@@ -11,6 +11,7 @@ import { type AuthPrincipal } from '../identity/token.service';
 export type EhrTx = Prisma.TransactionClient;
 export type AccessTarget = {
   encounterId?: string;
+  resourceId?: string;
   consultation?: { consultationId: string; patientId: string; doctorProfileId: string } | null;
   ownPatientId?: string;
 };
@@ -77,7 +78,12 @@ export class EhrRepository {
                 action: request.action,
                 reason: request.reason,
                 outcome,
-                targetId: targetId ?? encounter?.id ?? request.target.encounterId ?? null,
+                targetId:
+                  targetId ??
+                  request.target.resourceId ??
+                  encounter?.id ??
+                  request.target.encounterId ??
+                  null,
               },
             });
           if (!allowed) {

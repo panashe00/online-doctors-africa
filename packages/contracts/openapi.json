@@ -1716,6 +1716,25 @@
         "tags": ["ehr"]
       }
     },
+    "/ehr/treating": {
+      "get": {
+        "operationId": "EhrController_treating",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordList"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
     "/ehr/assigned": {
       "get": {
         "operationId": "EhrController_assigned",
@@ -3440,6 +3459,9 @@
           "canPrescribe": {
             "type": "boolean"
           },
+          "canWriteClinical": {
+            "type": "boolean"
+          },
           "notes": {
             "type": "array",
             "items": {
@@ -3469,6 +3491,7 @@
           "id",
           "consultationId",
           "canPrescribe",
+          "canWriteClinical",
           "notes",
           "vitals",
           "prescriptions",

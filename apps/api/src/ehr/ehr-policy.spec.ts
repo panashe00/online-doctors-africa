@@ -9,6 +9,7 @@ const permitted: Record<string, readonly string[]> = {
     'prescription.read',
   ],
   doctor_allied_health: [
+    'encounter.create',
     'record.read',
     'vital.read',
     'vital.create',
@@ -17,6 +18,7 @@ const permitted: Record<string, readonly string[]> = {
     'prescription.read',
     'prescription.create',
     'grant.create',
+    'grant.revoke',
   ],
   nurse: ['vital.read', 'vital.create'],
   entity_admin: [],
@@ -33,6 +35,7 @@ describe('EHR authorization matrix', () => {
             ownRecord: true,
             treating: true,
             assigned: true,
+            isDoctor: true,
             canPrescribe: true,
           })
         ).toBe(actions.includes(action));
@@ -43,13 +46,14 @@ describe('EHR authorization matrix', () => {
             ownRecord: false,
             treating: false,
             assigned: false,
+            isDoctor: true,
             canPrescribe: true,
           })
         ).toBe(false);
       });
     }
   }
-  test('treating doctors require the current prescribing flag', () => {
+  test('prescribing requires the current flag', () => {
     expect(
       allows({
         role: 'doctor_allied_health',
@@ -57,30 +61,34 @@ describe('EHR authorization matrix', () => {
         ownRecord: false,
         treating: true,
         assigned: false,
+        isDoctor: true,
         canPrescribe: false,
       })
     ).toBe(false);
   });
   test('unknown actions and roles are denied', () => {
-    expect(
-      allows({
-        role: 'patient',
-        action: 'unknown',
-        ownRecord: true,
-        treating: true,
-        assigned: true,
-        canPrescribe: true,
-      })
-    ).toBe(false);
-    expect(
-      allows({
-        role: 'unknown',
-        action: 'record.read',
-        ownRecord: true,
-        treating: true,
-        assigned: true,
-        canPrescribe: true,
-      })
-    ).toBe(false);
+    const facts = {
+      ownRecord: true,
+      treating: true,
+      assigned: true,
+      isDoctor: true,
+      canPrescribe: true,
+    };
+    expect(allows({ ...facts, role: 'patient', action: 'unknown' })).toBe(false);
+    expect(allows({ ...facts, role: 'unknown', action: 'record.read' })).toBe(false);
+  });
+  test('a treating allied professional cannot write doctor clinical entries or assign nurses', () => {
+    const facts = {
+      role: 'doctor_allied_health',
+      ownRecord: false,
+      treating: true,
+      assigned: false,
+      canPrescribe: true,
+      isDoctor: false,
+    };
+    for (const action of ['note.create', 'vital.create', 'grant.create', 'grant.revoke'])
+      expect(allows({ ...facts, action })).toBe(false);
+    expect(allows({ ...facts, action: 'record.read' })).toBe(true);
+    expect(allows({ ...facts, action: 'prescription.create' })).toBe(true);
   });
 });

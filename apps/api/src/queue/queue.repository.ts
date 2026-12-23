@@ -39,6 +39,18 @@ export class QueueRepository {
   async lock(tx: QueueTransaction, key: string) {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))::text`;
   }
+  clinicalHistory(profileIds: string[]) {
+    return this.db.consultation.findMany({
+      where: {
+        startedAt: { not: null },
+        status: { in: ['in_progress', 'completed', 'interrupted'] },
+        entry: { doctorId: { in: profileIds } },
+      },
+      select: { id: true, startedAt: true },
+      orderBy: { startedAt: 'desc' },
+      take: 100,
+    });
+  }
   clinicalRelationship(id: string) {
     return this.db.consultation.findUnique({ where: { id }, include: { entry: true } });
   }
