@@ -65,5 +65,6 @@ Entity context uses the same earnings screen and balance card as personal provid
 
 - Service rail queue uses the shared queue tracker, list and detail composition, and status badges. Patient identifiers are omitted from queue previews. The administrator view is read-only.
 - Countdown notice shows the response or retry window. Its timer has an accessible label and does not announce every second. Expiry is announced once.
-- Consultation room provides a labeled placeholder for the selected format and explicit completion controls. Ready, loading, empty, error and offline states have stories.
-- Money displays the captured fee. Confirmation explains capture on joining and refund on interruption. Status timelines use the queue transition configuration.
+- The consultation room composes WidgetFrame with a format-specific placeholder and explicit completion controls. WidgetFrame covers ready, loading, empty, error and offline states.
+- Money displays the captured fee alongside a badge for pending, finalized or refunded payment. Confirmation explains capture on joining and refund on interruption. Queue status badges use the queue status definitions.
+- Queue views retain last-confirmed data during connection failures, label its update time and disable actions. Service-specific controls identify the service in their accessible names. Admin queue numbers distinguish queues within the current snapshot.
