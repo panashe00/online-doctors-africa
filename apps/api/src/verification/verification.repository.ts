@@ -13,6 +13,20 @@ export class VerificationStore {
   get transaction() {
     return this.db;
   }
+  profileSubmission(profileId: string) {
+    return this.db.verificationSubmission.findUnique({ where: { profileId } });
+  }
+  async approvedNurse(userId: string) {
+    return !!(await this.db.providerProfile.findFirst({
+      where: {
+        userId,
+        providerTypeId: { in: ['nurse', 'nurseAid'] },
+        submission: { status: 'approved' },
+        // The active nurse context is independently checked by the session guard.
+      },
+      select: { id: true },
+    }));
+  }
   providerProfile(id: string) {
     return this.db.providerProfile.findUnique({ where: { id } });
   }

@@ -17,6 +17,7 @@ export class QueueFeeDto {
 export class QueueEntryDto {
   @ApiProperty() id!: string;
   @ApiProperty() doctorId!: string;
+  @ApiProperty({ type: String, nullable: true }) consultationId!: string | null;
   @ApiProperty({ enum: queueStatuses }) status!: QueueStatus;
   @ApiProperty({ enum: ['video', 'audio', 'chat'] }) format!: ConsultationFormat;
   @ApiProperty({ type: QueueFeeDto }) fee!: QueueFeeDto;

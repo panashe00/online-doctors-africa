@@ -1677,6 +1677,503 @@
         },
         "tags": ["queue"]
       }
+    },
+    "/ehr/encounters": {
+      "post": {
+        "operationId": "EhrController_encounter",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EncounterInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/assigned": {
+      "get": {
+        "operationId": "EhrController_assigned",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordList"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/records": {
+      "get": {
+        "operationId": "EhrController_list",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordList"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}": {
+      "get": {
+        "operationId": "EhrController_record",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}/vitals": {
+      "get": {
+        "operationId": "EhrController_vitals",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VitalList"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      },
+      "post": {
+        "operationId": "EhrController_vital",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VitalInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}/notes": {
+      "post": {
+        "operationId": "EhrController_note",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}/prescriptions": {
+      "post": {
+        "operationId": "EhrController_prescribe",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrescriptionInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}/nurse-grants": {
+      "post": {
+        "operationId": "EhrController_grant",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}/nurse-grants/revoke": {
+      "post": {
+        "operationId": "EhrController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}/attachments": {
+      "post": {
+        "operationId": "EhrController_attach",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": ["file"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}/attachments/{attachmentId}": {
+      "get": {
+        "operationId": "EhrController_attachment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "attachmentId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/encounters/{id}/prescriptions/{prescriptionId}/pdf": {
+      "get": {
+        "operationId": "EhrController_pdf",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "prescriptionId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["ehr"]
+      }
+    },
+    "/ehr/formulary": {
+      "get": {
+        "operationId": "EhrController_formulary",
+        "parameters": [
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "schema": {}
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormularyList"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ehr"]
+      }
     }
   },
   "info": {
@@ -2707,6 +3204,10 @@
           "doctorId": {
             "type": "string"
           },
+          "consultationId": {
+            "type": "string",
+            "nullable": true
+          },
           "status": {
             "type": "string",
             "enum": [
@@ -2736,7 +3237,16 @@
             "nullable": true
           }
         },
-        "required": ["id", "doctorId", "status", "format", "fee", "position", "deadline"]
+        "required": [
+          "id",
+          "doctorId",
+          "consultationId",
+          "status",
+          "format",
+          "fee",
+          "position",
+          "deadline"
+        ]
       },
       "QueueListDto": {
         "type": "object",
@@ -2748,6 +3258,315 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/QueueEntryDto"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "EncounterInput": {
+        "type": "object",
+        "properties": {
+          "consultationId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["consultationId"]
+      },
+      "IdResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["id"]
+      },
+      "EncounterSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "consultationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "consultationId", "createdAt"]
+      },
+      "RecordList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EncounterSummary"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "NoteResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string",
+            "enum": ["note", "diagnosis"]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "kind", "createdAt", "content"]
+      },
+      "VitalInput": {
+        "type": "object",
+        "properties": {
+          "measurement": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "unit": {
+            "type": "string"
+          }
+        },
+        "required": ["measurement", "value", "unit"]
+      },
+      "VitalResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/VitalInput"
+          }
+        },
+        "required": ["id", "createdAt", "content"]
+      },
+      "PrescriptionItemResult": {
+        "type": "object",
+        "properties": {
+          "formularyItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        },
+        "required": ["formularyItemId", "dosage", "frequency", "duration", "name"]
+      },
+      "PrescriptionResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "instructions": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionItemResult"
+            }
+          }
+        },
+        "required": ["id", "createdAt", "instructions", "items"]
+      },
+      "AttachmentResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "contentType": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "createdAt", "name", "contentType"]
+      },
+      "RecordResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "consultationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "canPrescribe": {
+            "type": "boolean"
+          },
+          "notes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NoteResult"
+            }
+          },
+          "vitals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VitalResult"
+            }
+          },
+          "prescriptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionResult"
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AttachmentResult"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "consultationId",
+          "canPrescribe",
+          "notes",
+          "vitals",
+          "prescriptions",
+          "attachments"
+        ]
+      },
+      "VitalList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VitalResult"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "NoteInput": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["note", "diagnosis"]
+          },
+          "content": {
+            "type": "string"
+          }
+        },
+        "required": ["content"]
+      },
+      "PrescriptionItemInput": {
+        "type": "object",
+        "properties": {
+          "formularyItemId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          }
+        },
+        "required": ["formularyItemId", "dosage", "frequency", "duration"]
+      },
+      "PrescriptionInput": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionItemInput"
+            }
+          },
+          "instructions": {
+            "type": "string"
+          }
+        },
+        "required": ["items"]
+      },
+      "GrantInput": {
+        "type": "object",
+        "properties": {
+          "nurseId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": ["nurseId"]
+      },
+      "FormularyItemResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "name", "code"]
+      },
+      "FormularyList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FormularyItemResult"
             }
           }
         },

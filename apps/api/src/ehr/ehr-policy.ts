@@ -1,6 +1,13 @@
 export const ehrActions = [
-  'record.read', 'vital.read', 'vital.create', 'note.create', 'attachment.create',
-  'attachment.read', 'prescription.read', 'prescription.create', 'grant.create',
+  'record.read',
+  'vital.read',
+  'vital.create',
+  'note.create',
+  'attachment.create',
+  'attachment.read',
+  'prescription.read',
+  'prescription.create',
+  'grant.create',
 ] as const;
 export type EhrAction = (typeof ehrActions)[number];
 export type PolicyFacts = {
@@ -19,13 +26,21 @@ const prescribe: Rule = (f) => f.treating && f.canPrescribe;
 
 const rules: Record<string, Partial<Record<EhrAction, Rule>>> = {
   patient: {
-    'record.read': owner, 'vital.read': owner, 'attachment.read': owner,
-    'attachment.create': owner, 'prescription.read': owner, 'grant.create': owner,
+    'record.read': owner,
+    'vital.read': owner,
+    'attachment.read': owner,
+    'attachment.create': owner,
+    'prescription.read': owner,
   },
   doctor_allied_health: {
-    'record.read': treating, 'vital.read': treating, 'vital.create': treating,
-    'note.create': treating, 'attachment.read': treating,
-    'prescription.read': treating, 'prescription.create': prescribe,
+    'record.read': treating,
+    'vital.read': treating,
+    'vital.create': treating,
+    'note.create': treating,
+    'attachment.read': treating,
+    'prescription.read': treating,
+    'prescription.create': prescribe,
+    'grant.create': treating,
   },
   nurse: { 'vital.read': assigned, 'vital.create': assigned },
 };

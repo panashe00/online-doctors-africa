@@ -1,3 +1,4 @@
+import { EhrModule } from './ehr/ehr.module';
 import { QueueModule } from './queue/queue.module';
 import { DiscoveryModule as ProviderDiscoveryModule } from './discovery/discovery.module';
 import { Module } from '@nestjs/common';
@@ -51,6 +52,7 @@ import { RedisModule } from './redis/redis.module';
     PaymentsModule,
     ProviderDiscoveryModule,
     QueueModule,
+    EhrModule,
   ],
 })
 export class AppModule {}
