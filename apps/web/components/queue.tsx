@@ -1,6 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { EncounterConsole } from './ehr';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useRouter } from 'next/navigation';
@@ -377,6 +378,13 @@ export function QueueScreen({ mode, userId }: { mode: Mode; userId: string }) {
         {e.status === 'in_progress' && (
           <WidgetFrame title={t('room')}>
             <Inline>{t('placeholder_' + e.format)}</Inline>
+            {mode === 'doctor' && e.consultationId && (
+              <EncounterConsole
+                key={e.consultationId}
+                userId={userId}
+                consultationId={e.consultationId}
+              />
+            )}
             {mode === 'doctor' && (
               <ConfirmAction
                 trigger={t('complete')}

@@ -214,3 +214,32 @@ Queue Playwright     5 consecutive runs passed
 Integration tests cover concurrent joins, double acceptance, Redis key loss, offline doctors, retry expiry, abandoned sessions, refunds and access control. The two-context Playwright test verifies a Socket.IO update, keyboard actions, axe checks and 360px layouts. Each run uses isolated synthetic accounts.
 
 Screenshots show [patient queue](screenshots/queue-patient-360.png), [doctor queue](screenshots/queue-doctor-360.png) and [placeholder room](screenshots/queue-room-360.png).
+
+## Stage 7 — EHR and prescriptions · 2026-12-23
+
+Added encounter records, clinical notes and diagnoses, vitals, encrypted attachments, nurse assignments, and prescriptions with server-generated PDFs. The formulary search and shared clinical forms are available through the generated client.
+
+Patients can read their own records. Approved providers can access records through their treating relationship. Doctors can document care and assign nurses to an encounter. Assigned, approved nurses can read and append vitals only. Prescribing additionally requires the provider’s current `canPrescribe` flag.
+
+Sensitive fields and attachment contents use AES-GCM envelope encryption. The local cipher is a development stub. Production requires a unique base64-encoded 32-byte `EHR_FIELD_KEY`; managed KMS integration remains future work. The demo formulary contains illustrative data and requires clinical curation before production use. EHR access records actor, patient when known, action, reason and outcome in an append-only audit table. Clinical writes use idempotency keys and commit with their audit entries.
+
+### Verification
+
+```text
+pnpm db:migrate      passed; 21 migrations
+pnpm db:seed         passed
+pnpm lint            4 successful
+pnpm typecheck       4 successful
+pnpm test            API 171 unit / 66 integration, UI 36, web 31
+pnpm build           2 successful
+pnpm test:e2e        10 passed
+pnpm design:check    contrast, budget, 93 accessibility and 4 visual checks passed
+```
+
+Integration tests cover the authorization matrix, unrelated providers, missing prescribing permission, encrypted SQL and object storage, audit completeness and rollback, and concurrent retries. Playwright covers patient, doctor and nurse keyboard flows at 360px, including PDF download and offline behavior.
+
+Screenshots show the [consult console](screenshots/ehr-console-360.png) and [patient records](screenshots/ehr-records-360.png).
+
+The screen follow-up uses the shared ListDetail layout and dates to distinguish records. Nurse access changes now confirm the target account ID and vitals scope. Formulary search explains its minimum query, result options meet the shared touch target, and clinical forms show a saving state.
+
+Follow-up verification passed `pnpm lint`, `pnpm typecheck`, and `pnpm build`, plus the full `pnpm test` and `pnpm test:e2e` suites. UI tests now report 39 passing tests and Playwright reports 10 passed.

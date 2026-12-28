@@ -55,6 +55,23 @@ export class VerificationService {
   async practitionerProfiles(userId: string, types: string[]) {
     return this.repo.read((store) => store.practitionerProfiles(userId, types));
   }
+  async clinicalPermissions(profileId: string) {
+    return this.repo.read(async (store) => {
+      const profile = await store.providerProfile(profileId);
+      if (!profile) return null;
+      const submission = await store.profileSubmission(profileId);
+      if (submission?.status !== 'approved' || !practitionerTypes.includes(profile.providerTypeId))
+        return null;
+      return {
+        userId: profile.userId,
+        canPrescribe: profile.canPrescribe,
+        isDoctor: ['doctor', 'psychiatrist'].includes(profile.providerTypeId),
+      };
+    });
+  }
+  async isApprovedNurse(userId: string) {
+    return this.repo.read(async (store) => store.approvedNurse(userId));
+  }
   async providerType(id: string) {
     return this.repo.read(async (store) => (await store.providerProfile(id))?.providerTypeId);
   }

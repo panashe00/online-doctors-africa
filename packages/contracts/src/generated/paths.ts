@@ -868,6 +868,230 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/ehr/encounters': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EhrController_encounter'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/treating': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EhrController_treating'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/assigned': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EhrController_assigned'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/records': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EhrController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EhrController_record'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}/vitals': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EhrController_vitals'];
+    put?: never;
+    post: operations['EhrController_vital'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}/notes': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EhrController_note'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}/prescriptions': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EhrController_prescribe'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}/nurse-grants': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EhrController_grant'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}/nurse-grants/revoke': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EhrController_revoke'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}/attachments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EhrController_attach'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}/attachments/{attachmentId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EhrController_attachment'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/encounters/{id}/prescriptions/{prescriptionId}/pdf': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EhrController_pdf'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/ehr/formulary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EhrController_formulary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1201,6 +1425,7 @@ export interface components {
     QueueEntryDto: {
       id: string;
       doctorId: string;
+      consultationId: string | null;
       /** @enum {string} */
       status:
         | 'waiting'
@@ -1220,6 +1445,109 @@ export interface components {
     QueueListDto: {
       wakeUp?: boolean;
       items: components['schemas']['QueueEntryDto'][];
+    };
+    EncounterInput: {
+      /** Format: uuid */
+      consultationId: string;
+    };
+    IdResult: {
+      /** Format: uuid */
+      id: string;
+    };
+    EncounterSummary: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      consultationId: string;
+      createdAt: string;
+    };
+    RecordList: {
+      items: components['schemas']['EncounterSummary'][];
+    };
+    NoteResult: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      kind: 'note' | 'diagnosis';
+      createdAt: string;
+      content: string;
+    };
+    VitalInput: {
+      measurement: string;
+      value: string;
+      unit: string;
+    };
+    VitalResult: {
+      /** Format: uuid */
+      id: string;
+      createdAt: string;
+      content: components['schemas']['VitalInput'];
+    };
+    PrescriptionItemResult: {
+      /** Format: uuid */
+      formularyItemId: string;
+      dosage: string;
+      frequency: string;
+      duration: string;
+      name: string;
+    };
+    PrescriptionResult: {
+      /** Format: uuid */
+      id: string;
+      createdAt: string;
+      instructions: string;
+      items: components['schemas']['PrescriptionItemResult'][];
+    };
+    AttachmentResult: {
+      /** Format: uuid */
+      id: string;
+      createdAt: string;
+      name: string;
+      contentType: string;
+    };
+    RecordResult: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      consultationId: string;
+      canPrescribe: boolean;
+      canWriteClinical: boolean;
+      notes: components['schemas']['NoteResult'][];
+      vitals: components['schemas']['VitalResult'][];
+      prescriptions: components['schemas']['PrescriptionResult'][];
+      attachments: components['schemas']['AttachmentResult'][];
+    };
+    VitalList: {
+      items: components['schemas']['VitalResult'][];
+    };
+    NoteInput: {
+      /** @enum {string} */
+      kind?: 'note' | 'diagnosis';
+      content: string;
+    };
+    PrescriptionItemInput: {
+      /** Format: uuid */
+      formularyItemId: string;
+      dosage: string;
+      frequency: string;
+      duration: string;
+    };
+    PrescriptionInput: {
+      items: components['schemas']['PrescriptionItemInput'][];
+      instructions?: string;
+    };
+    GrantInput: {
+      /** Format: uuid */
+      nurseId: string;
+    };
+    FormularyItemResult: {
+      /** Format: uuid */
+      id: string;
+      name: string;
+      code: string;
+    };
+    FormularyList: {
+      items: components['schemas']['FormularyItemResult'][];
     };
   };
   responses: never;
@@ -2424,6 +2752,356 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['QueueEntryDto'];
+        };
+      };
+    };
+  };
+  EhrController_encounter: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['EncounterInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdResult'];
+        };
+      };
+    };
+  };
+  EhrController_treating: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordList'];
+        };
+      };
+    };
+  };
+  EhrController_assigned: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordList'];
+        };
+      };
+    };
+  };
+  EhrController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordList'];
+        };
+      };
+    };
+  };
+  EhrController_record: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['RecordResult'];
+        };
+      };
+    };
+  };
+  EhrController_vitals: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['VitalList'];
+        };
+      };
+    };
+  };
+  EhrController_vital: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['VitalInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdResult'];
+        };
+      };
+    };
+  };
+  EhrController_note: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['NoteInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdResult'];
+        };
+      };
+    };
+  };
+  EhrController_prescribe: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['PrescriptionInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdResult'];
+        };
+      };
+    };
+  };
+  EhrController_grant: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GrantInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdResult'];
+        };
+      };
+    };
+  };
+  EhrController_revoke: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['GrantInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdResult'];
+        };
+      };
+    };
+  };
+  EhrController_attach: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['IdResult'];
+        };
+      };
+    };
+  };
+  EhrController_attachment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        attachmentId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EhrController_pdf: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+        prescriptionId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EhrController_formulary: {
+    parameters: {
+      query?: {
+        q?: unknown;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['FormularyList'];
         };
       };
     };

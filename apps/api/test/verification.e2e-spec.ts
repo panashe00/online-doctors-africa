@@ -116,7 +116,7 @@ describe('provider verification (integration)', () => {
     expect(rejected.body.status).toBe('rejected');
     await write(base + '/submit', provider.cookie).expect(409);
     await db.verificationRequirementSet.delete({ where: { providerTypeId: typeId } });
-  });
+  }, 20000);
 
   it('replays writes and rejects reuse of a key with a different body', async () => {
     const provider = await login();

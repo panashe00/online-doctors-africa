@@ -3,6 +3,7 @@ import { addDemoRole } from './seed-helpers';
 import { seedPaymentMethods } from './payment-seed';
 import { seedLedger } from './ledger-seed';
 import { seedDiscovery } from './discovery-seed';
+import { seedEhr } from './ehr-seed';
 import { seedVerification } from './verification-seed';
 
 const db = new PrismaClient();
@@ -27,6 +28,7 @@ async function main(): Promise<void> {
     users.get(Role.doctor_allied_health)!,
     demoEntityId
   );
+  await seedEhr(db, users.get(Role.patient)!, users.get(Role.doctor_allied_health)!);
 }
 
 main()

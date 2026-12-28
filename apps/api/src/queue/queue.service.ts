@@ -303,6 +303,22 @@ export class QueueService {
   async recover() {
     for (const entry of await this.repo.due(this.clock.now())) await this.expire(entry.id);
   }
+  clinicalHistory(profileIds: string[]) {
+    return this.repo.clinicalHistory(profileIds);
+  }
+  async clinicalRelationship(id: string) {
+    const consultation = await this.repo.clinicalRelationship(id);
+    if (
+      !consultation?.startedAt ||
+      !['in_progress', 'completed', 'interrupted'].includes(consultation.status)
+    )
+      return null;
+    return {
+      consultationId: id,
+      patientId: consultation.entry.patientId,
+      doctorProfileId: consultation.entry.doctorId,
+    };
+  }
   async canRead(principal: AuthPrincipal, doctorId: string) {
     if (principal.role === 'platform_admin') return true;
     if (principal.role === 'doctor_allied_health')
@@ -332,10 +348,14 @@ export class QueueService {
     }
     return entries;
   }
-  private describe(entry: QueueEntry, position: number | null) {
+  private describe(
+    entry: QueueEntry & { consultation?: { id: string } | null },
+    position: number | null
+  ) {
     return {
       id: entry.id,
       doctorId: entry.doctorId,
+      consultationId: entry.consultation?.id ?? null,
       status: entry.status,
       format: entry.format,
       fee: { minorUnits: entry.minorUnits.toString(), currency: entry.currency },

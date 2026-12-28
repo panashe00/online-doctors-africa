@@ -15,6 +15,7 @@ import { QueueJobs } from './queue.jobs';
 @Module({
   imports: [IdentityModule, LedgerModule, DiscoveryModule, VerificationModule],
   controllers: [QueueController],
+  exports: [QueueService],
   providers: [
     QueueRepository,
     QueueService,
