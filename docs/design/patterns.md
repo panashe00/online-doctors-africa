@@ -18,6 +18,7 @@
 | Dashboard widget    | Compose context-specific summaries within a common frame.                                                                                   | Do not fork a dashboard per role.                                  | Ready, loading, empty, error, offline.                                                               |
 | Data table          | Browse sortable, filterable and paginated records with explicit row actions.                                                                | Avoid putting sensitive values into unmasked previews.             | Ready, loading, empty, error, offline, filtered.                                                     |
 | Confirmation        | Confirm an irreversible or money-moving action with its consequences.                                                                       | Do not submit on opening the dialog.                               | Open, cancelled, processing, failed, complete.                                                       |
+| Order cart          | Review product quantities, remove items and see a currency-specific total before checkout.                                                  | Never combine currencies or hide the total.                        | Ready, empty, loading, error, offline.                                                               |
 
 Feature screens supply permission decisions and domain transitions. Restricted content must be withheld by the server. A visual mask is a presentation safeguard and does not authorize access. Features provide an audit callback before revealing sensitive data and wrap asynchronous views in `DataView` or `WidgetFrame`.
 
@@ -77,3 +78,8 @@ Entity context uses the same earnings screen and balance card as personal provid
 - Nurse vitals assignments show the exact target account and consultation scope in a confirmation before granting or revoking access.
 - Formulary selector provides a labeled search combobox with keyboard selection, loading, empty, error and offline states. Confirm the prescription before issuance.
 - Configured fields and confirmation reuse shared controls. Every record view uses DataView and keeps clinical data out of persistent browser storage.
+
+## Stage 8 use
+
+- Order cart composes shared buttons, Money and DataView to review products and proceed to PaymentFlow. It provides ready, empty, loading, error and offline states and keeps remove/checkout actions keyboard accessible.
+- Entity portal, service and product listings use ProfileCard, DataView, Money and StatusBadge. Pharmacy recommendations use RecommendedTag within ProfileCard. The portal displays staff, services, inventory and order status with loading, empty, error and offline states.

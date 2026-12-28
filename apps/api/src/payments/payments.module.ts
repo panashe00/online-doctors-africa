@@ -11,6 +11,7 @@ import { PaymentsController } from './payments.controller';
 import { PaymentJobs } from './payments.jobs';
 import { PaymentsRepository } from './payments.repository';
 import { PaymentsService } from './payments.service';
+import { PAYMENT_SETTLEMENT_HANDLERS, PaymentSettlementRegistry, type PaymentSettlementHandler } from './payment-settlement';
 
 @Module({
   imports: [LedgerModule, IdentityModule],
@@ -18,6 +19,12 @@ import { PaymentsService } from './payments.service';
   providers: [
     PaymentsRepository,
     PaymentsService,
+    { provide: PAYMENT_SETTLEMENT_HANDLERS, useValue: [] },
+    {
+      provide: PaymentSettlementRegistry,
+      inject: [PAYMENT_SETTLEMENT_HANDLERS],
+      useFactory: (handlers: readonly PaymentSettlementHandler[]) => new PaymentSettlementRegistry(handlers),
+    },
     PaymentMethods,
     PaymentPayload,
     ProviderRegistry,
@@ -30,6 +37,6 @@ import { PaymentsService } from './payments.service';
         config.get('NODE_ENV') === 'production' ? [] : [fake],
     },
   ],
-  exports: [PaymentsService],
+  exports: [PaymentsService, PaymentSettlementRegistry],
 })
 export class PaymentsModule {}

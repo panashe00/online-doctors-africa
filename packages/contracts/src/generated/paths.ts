@@ -1092,6 +1092,406 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/entities': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/portal': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EntitiesController_portal'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/catalog': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EntitiesController_catalog'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EntitiesController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/{id}/services': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EntitiesController_services'];
+    put?: never;
+    post: operations['EntitiesController_addService'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/{id}/products': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EntitiesController_products'];
+    put?: never;
+    post: operations['EntitiesController_addProduct'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/{id}/affiliations': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_invite'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/affiliations/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_accept'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/affiliations/{id}/decline': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_decline'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/affiliations/{id}/revoke': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_revoke'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/{id}/pharmacy-department/verification': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_linkPharmacyVerification'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/{id}/pharmacy-department/revoke': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_revokePharmacyDepartment'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/{id}/staff': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_inviteStaff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/staff/{id}/accept': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_acceptStaff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/entities/{entityId}/staff/{id}/revoke': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['EntitiesController_revokeStaff'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/mine': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OrdersController_mine'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/entity': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OrdersController_entity'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/pharmacies': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OrdersController_pharmacies'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['OrdersController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OrdersController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{id}/quote-items': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OrdersController_quoteItems'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{id}/quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['OrdersController_quote'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{id}/accept-quote': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['OrdersController_acceptQuote'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{id}/pay': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['OrdersController_pay'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/orders/{id}/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['OrdersController_status'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1548,6 +1948,208 @@ export interface components {
     };
     FormularyList: {
       items: components['schemas']['FormularyItemResult'][];
+    };
+    CreateEntityDto: {
+      /** @enum {string} */
+      type: 'hospital' | 'clinic' | 'lab' | 'pharmacy';
+      name: string;
+      registeredName: string;
+    };
+    EntityResultDto: {
+      id: string;
+      type: string;
+      name: string;
+      registeredName: string;
+      pharmacyDepartmentStatus: string;
+    };
+    MoneyDto: {
+      minorUnits: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+    };
+    CatalogServiceDto: {
+      id: string;
+      name: string;
+      description: string;
+      money: components['schemas']['MoneyDto'];
+    };
+    InventoryResultDto: {
+      quantity: number;
+    };
+    CatalogProductDto: {
+      id: string;
+      name: string;
+      description: string;
+      category: string;
+      money: components['schemas']['MoneyDto'];
+      inventory: components['schemas']['InventoryResultDto'];
+    };
+    AffiliationResultDto: {
+      id: string;
+      type: string;
+      status: string;
+      targetEntityId?: Record<string, never>;
+      targetUserId?: Record<string, never>;
+    };
+    EntityMemberResultDto: {
+      id: string;
+      userId: string;
+      role: string;
+      status: string;
+    };
+    EntityPortalDto: {
+      entity: components['schemas']['EntityResultDto'];
+      services: components['schemas']['CatalogServiceDto'][];
+      products: components['schemas']['CatalogProductDto'][];
+      affiliations: components['schemas']['AffiliationResultDto'][];
+      members: components['schemas']['EntityMemberResultDto'][];
+    };
+    CatalogEntityDto: {
+      id: string;
+      type: string;
+      name: string;
+      registeredName: string;
+      pharmacyDepartmentStatus: string;
+      services: components['schemas']['CatalogServiceDto'][];
+      products: components['schemas']['CatalogProductDto'][];
+    };
+    EntityCatalogDto: {
+      items: components['schemas']['CatalogEntityDto'][];
+    };
+    CreateServiceDto: {
+      name: string;
+      description: string;
+      amount: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      durationMin?: number;
+      capacity?: number;
+    };
+    CreateProductDto: {
+      name: string;
+      description: string;
+      category: string;
+      amount: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      quantity: number;
+    };
+    InviteAffiliationDto: {
+      type?: string;
+      /** @enum {string} */
+      targetType: 'entity' | 'provider';
+      targetId: string;
+      contact?: string;
+    };
+    LinkPharmacyVerificationDto: {
+      submissionId: string;
+    };
+    InviteStaffDto: {
+      userId: string;
+      /** @enum {string} */
+      role: 'admin' | 'staff';
+    };
+    OrderItemResultDto: {
+      id: string;
+      productId?: Record<string, never>;
+      serviceId?: Record<string, never>;
+      quantity: number;
+      unitMinorUnits: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+    };
+    OrderEventResultDto: {
+      action: string;
+      status: string;
+      createdAt: string;
+    };
+    OrderQuoteItemResultDto: {
+      prescriptionItemId: string;
+      minorUnits: string;
+      /** @enum {string} */
+      availability: 'in_stock' | 'substitute' | 'unavailable';
+      substitutionNotes?: string;
+    };
+    OrderQuoteResultDto: {
+      status: string;
+      minorUnits: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      items: components['schemas']['OrderQuoteItemResultDto'][];
+    };
+    OrderResultDto: {
+      id: string;
+      type: string;
+      status: string;
+      createdAt: string;
+      entityId: string;
+      minorUnits: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      prescriptionId?: Record<string, never>;
+      paymentIntentId?: Record<string, never>;
+      entityName?: string;
+      fulfillment?: Record<string, never>;
+      items?: components['schemas']['OrderItemResultDto'][];
+      events?: components['schemas']['OrderEventResultDto'][];
+      quote?: components['schemas']['OrderQuoteResultDto'];
+    };
+    OrdersListDto: {
+      items: components['schemas']['OrderResultDto'][];
+    };
+    PharmacyOptionDto: {
+      id: string;
+      name: string;
+      type: string;
+      recommended: boolean;
+    };
+    PharmacyListDto: {
+      items: components['schemas']['PharmacyOptionDto'][];
+    };
+    OrderItemInput: {
+      productId: string;
+      quantity: number;
+    };
+    CreateOrderDto: {
+      /** @enum {string} */
+      type: 'service_booking' | 'product_purchase' | 'prescription_fulfilment' | 'lab_request';
+      entityId: string;
+      serviceId?: string;
+      items?: components['schemas']['OrderItemInput'][];
+      prescriptionId?: string;
+      /** @enum {string} */
+      fulfillment?: 'pickup' | 'delivery';
+    };
+    QuoteItemContextDto: {
+      prescriptionItemId: string;
+      name: string;
+      dosage: string;
+      frequency: string;
+      duration: string;
+    };
+    QuoteItemsDto: {
+      items: components['schemas']['QuoteItemContextDto'][];
+    };
+    PrescriptionQuoteItemDto: {
+      prescriptionItemId: string;
+      minorUnits: string;
+      /** @enum {string} */
+      availability: 'in_stock' | 'substitute' | 'unavailable';
+      substitutionNotes?: string;
+    };
+    QuoteOrderDto: {
+      minorUnits?: string;
+      /** @enum {string} */
+      currency: 'USD' | 'ZWG';
+      items?: components['schemas']['PrescriptionQuoteItemDto'][];
+    };
+    OrderPaymentResultDto: {
+      order: components['schemas']['OrderResultDto'];
+      payment: components['schemas']['PaymentIntentDto'];
+    };
+    UpdateOrderStatusDto: {
+      /** @enum {string} */
+      status: 'confirmed' | 'preparing' | 'ready' | 'dispatched' | 'delivered' | 'cancelled';
     };
   };
   responses: never;
@@ -3102,6 +3704,586 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['FormularyList'];
+        };
+      };
+    };
+  };
+  EntitiesController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateEntityDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EntityResultDto'];
+        };
+      };
+    };
+  };
+  EntitiesController_portal: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EntityPortalDto'];
+        };
+      };
+    };
+  };
+  EntitiesController_catalog: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EntityCatalogDto'];
+        };
+      };
+    };
+  };
+  EntitiesController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EntityResultDto'];
+        };
+      };
+    };
+  };
+  EntitiesController_services: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_addService: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateServiceDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_products: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_addProduct: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateProductDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_invite: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteAffiliationDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_accept: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_decline: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_revoke: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_linkPharmacyVerification: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['LinkPharmacyVerificationDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_revokePharmacyDepartment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_inviteStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['InviteStaffDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_acceptStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  EntitiesController_revokeStaff: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        entityId: string;
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OrdersController_mine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrdersListDto'];
+        };
+      };
+    };
+  };
+  OrdersController_entity: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrdersListDto'];
+        };
+      };
+    };
+  };
+  OrdersController_pharmacies: {
+    parameters: {
+      query: {
+        prescriptionId: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PharmacyListDto'];
+        };
+      };
+    };
+  };
+  OrdersController_create: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateOrderDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderResultDto'];
+        };
+      };
+    };
+  };
+  OrdersController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderResultDto'];
+        };
+      };
+    };
+  };
+  OrdersController_quoteItems: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['QuoteItemsDto'];
+        };
+      };
+    };
+  };
+  OrdersController_quote: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['QuoteOrderDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderResultDto'];
+        };
+      };
+    };
+  };
+  OrdersController_acceptQuote: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderResultDto'];
+        };
+      };
+    };
+  };
+  OrdersController_pay: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['StartPaymentDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderPaymentResultDto'];
+        };
+      };
+    };
+  };
+  OrdersController_status: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateOrderStatusDto'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['OrderResultDto'];
         };
       };
     };

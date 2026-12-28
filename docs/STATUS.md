@@ -32,6 +32,11 @@ Running log of completed stages, open decisions, and known gaps for Online Docto
 | 2026-12-14 | Repository guidance and architecture baseline | Created `AGENTS.md`, this status log, and ADR-001.                                                       |
 | 2026-12-14 | Stage 0: Foundations                          | Implemented and verified locally; all CI-equivalent checks and Docker-backed integration/E2E tests pass. |
 
+## Stage 8 decisions · 2026-12-28
+
+- Entity-to-entity affiliations default to the `Partner` type only. Managed access is not stubbed; affiliation types and access resolution are registered extension points. See [ADR-002](adr/ADR-002-partner-affiliations.md). **Pending client confirmation.**
+- A clinic/hospital pharmacy department requires separate config-driven pharmacy verification. Its status gates the prescription inbox and pharmacy selection. See [ADR-003](adr/ADR-003-pharmacy-department-verification.md). **Pending client confirmation.**
+
 ## Stage 0 details
 
 - `pnpm dev:all` is the documented one-command local start. If local Postgres already owns port 5432, set both `POSTGRES_PORT` and `DATABASE_URL` in `.env` to use a free host port.
@@ -39,7 +44,6 @@ Running log of completed stages, open decisions, and known gaps for Online Docto
 - The GitHub Actions workflow runs install, lint, typecheck, unit and API integration tests, builds, and Playwright with PostGIS and Redis services.
 - The browser origin and API URL defaults use `127.0.0.1` consistently, matching the Playwright and CI setup.
 - The earlier npm registry and dependency build approval blockers are resolved. The frozen-lockfile install succeeds with the current `pnpm-workspace.yaml` approvals.
-
 
 ## Stage D2 verification
 
@@ -243,3 +247,30 @@ Screenshots show the [consult console](screenshots/ehr-console-360.png) and [pat
 The screen follow-up uses the shared ListDetail layout and dates to distinguish records. Nurse access changes now confirm the target account ID and vitals scope. Formulary search explains its minimum query, result options meet the shared touch target, and clinical forms show a saving state.
 
 Follow-up verification passed `pnpm lint`, `pnpm typecheck`, and `pnpm build`, plus the full `pnpm test` and `pnpm test:e2e` suites. UI tests now report 39 passing tests and Playwright reports 10 passed.
+
+## Stage 8 — Entities, affiliations and orders · 2026-12-28
+
+Stage 8 work is implemented on `stage-8`. Hospitals, clinics, labs and pharmacies now have entity membership and portal access, Partner affiliations, services, products/inventory, and a unified order core with registered handlers for service bookings, product purchases, prescription fulfilment and lab requests. The order state machine and cross-entity authorization are tested. Pharmacy prescription quotes can be reviewed, accepted and paid through the Stage 4 payment intent flow; a successful product payment decrements inventory.
+
+Facility pharmacy departments use a separate config-driven verification submission with facility name, licence/permit number and licence document. Department status is `none`, `pending`, `approved`, `rejected` or `revoked`; approved-only facility pharmacy selection and inbox routing are enforced. Pharmacy recommendations put Partner pharmacies first and show a recommended tag. The two design decisions remain **default pending client confirmation** in [ADR-002](adr/ADR-002-partner-affiliations.md) and [ADR-003](adr/ADR-003-pharmacy-department-verification.md).
+
+The design gate uses existing ProfileCard, DataView, Money, StatusBadge, RecommendedTag, PaymentSheet and SensitiveField patterns. OrderCart is the new `@oda/ui` pattern, added with story, state/accessibility tests and the patterns entry before feature usage. Stage 8 screens use shared UI components. A 360px Playwright test checks marketplace rendering, keyboard navigation and accessibility and saves a screenshot.
+
+### Verification
+
+```text
+pnpm db:migrate      passed; 26 migrations, schema up to date
+pnpm db:seed         passed
+pnpm lint            passed
+pnpm typecheck       passed
+API unit tests       24 suites / 185 passed
+API integration      10 suites / 69 passed (15-second Jest timeout)
+Web tests            9 files / 33 passed
+UI tests             9 files / 41 passed
+pnpm build           passed
+pnpm test:e2e        11 passed
+pnpm design:check    contrast, budget, Storybook, 98 browser and 4 visual checks passed
+Stage 8 Playwright   360px keyboard and accessibility check passed
+```
+
+Screenshots: [marketplace at 360px](screenshots/orders-marketplace-360.png) and [cart at 360px](screenshots/orders-cart-360.png).

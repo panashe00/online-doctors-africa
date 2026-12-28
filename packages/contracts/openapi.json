@@ -2193,6 +2193,762 @@
         },
         "tags": ["ehr"]
       }
+    },
+    "/entities": {
+      "post": {
+        "operationId": "EntitiesController_create",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateEntityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/portal": {
+      "get": {
+        "operationId": "EntitiesController_portal",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityPortalDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/catalog": {
+      "get": {
+        "operationId": "EntitiesController_catalog",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityCatalogDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/{id}": {
+      "get": {
+        "operationId": "EntitiesController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntityResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/{id}/services": {
+      "get": {
+        "operationId": "EntitiesController_services",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      },
+      "post": {
+        "operationId": "EntitiesController_addService",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateServiceDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/{id}/products": {
+      "get": {
+        "operationId": "EntitiesController_products",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      },
+      "post": {
+        "operationId": "EntitiesController_addProduct",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProductDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/{id}/affiliations": {
+      "post": {
+        "operationId": "EntitiesController_invite",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteAffiliationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/affiliations/{id}/accept": {
+      "post": {
+        "operationId": "EntitiesController_accept",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/affiliations/{id}/decline": {
+      "post": {
+        "operationId": "EntitiesController_decline",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/affiliations/{id}/revoke": {
+      "post": {
+        "operationId": "EntitiesController_revoke",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/{id}/pharmacy-department/verification": {
+      "post": {
+        "operationId": "EntitiesController_linkPharmacyVerification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkPharmacyVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/{id}/pharmacy-department/revoke": {
+      "post": {
+        "operationId": "EntitiesController_revokePharmacyDepartment",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/{id}/staff": {
+      "post": {
+        "operationId": "EntitiesController_inviteStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteStaffDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/staff/{id}/accept": {
+      "post": {
+        "operationId": "EntitiesController_acceptStaff",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/entities/{entityId}/staff/{id}/revoke": {
+      "post": {
+        "operationId": "EntitiesController_revokeStaff",
+        "parameters": [
+          {
+            "name": "entityId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
+    "/orders/mine": {
+      "get": {
+        "operationId": "OrdersController_mine",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdersListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders/entity": {
+      "get": {
+        "operationId": "OrdersController_entity",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrdersListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders/pharmacies": {
+      "get": {
+        "operationId": "OrdersController_pharmacies",
+        "parameters": [
+          {
+            "name": "prescriptionId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PharmacyListDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders": {
+      "post": {
+        "operationId": "OrdersController_create",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders/{id}": {
+      "get": {
+        "operationId": "OrdersController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders/{id}/quote-items": {
+      "get": {
+        "operationId": "OrdersController_quoteItems",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteItemsDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders/{id}/quote": {
+      "post": {
+        "operationId": "OrdersController_quote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuoteOrderDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders/{id}/accept-quote": {
+      "post": {
+        "operationId": "OrdersController_acceptQuote",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders/{id}/pay": {
+      "post": {
+        "operationId": "OrdersController_pay",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPaymentDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderPaymentResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
+    },
+    "/orders/{id}/status": {
+      "post": {
+        "operationId": "OrdersController_status",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrderStatusDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderResultDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["orders"]
+      }
     }
   },
   "info": {
@@ -3594,6 +4350,640 @@
           }
         },
         "required": ["items"]
+      },
+      "CreateEntityDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["hospital", "clinic", "lab", "pharmacy"]
+          },
+          "name": {
+            "type": "string"
+          },
+          "registeredName": {
+            "type": "string"
+          }
+        },
+        "required": ["type", "name", "registeredName"]
+      },
+      "EntityResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registeredName": {
+            "type": "string"
+          },
+          "pharmacyDepartmentStatus": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "type", "name", "registeredName", "pharmacyDepartmentStatus"]
+      },
+      "MoneyDto": {
+        "type": "object",
+        "properties": {
+          "minorUnits": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          }
+        },
+        "required": ["minorUnits", "currency"]
+      },
+      "CatalogServiceDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "money": {
+            "$ref": "#/components/schemas/MoneyDto"
+          }
+        },
+        "required": ["id", "name", "description", "money"]
+      },
+      "InventoryResultDto": {
+        "type": "object",
+        "properties": {
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": ["quantity"]
+      },
+      "CatalogProductDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "money": {
+            "$ref": "#/components/schemas/MoneyDto"
+          },
+          "inventory": {
+            "$ref": "#/components/schemas/InventoryResultDto"
+          }
+        },
+        "required": ["id", "name", "description", "category", "money", "inventory"]
+      },
+      "AffiliationResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetEntityId": {
+            "type": "object"
+          },
+          "targetUserId": {
+            "type": "object"
+          }
+        },
+        "required": ["id", "type", "status"]
+      },
+      "EntityMemberResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "userId", "role", "status"]
+      },
+      "EntityPortalDto": {
+        "type": "object",
+        "properties": {
+          "entity": {
+            "$ref": "#/components/schemas/EntityResultDto"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogServiceDto"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogProductDto"
+            }
+          },
+          "affiliations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffiliationResultDto"
+            }
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EntityMemberResultDto"
+            }
+          }
+        },
+        "required": ["entity", "services", "products", "affiliations", "members"]
+      },
+      "CatalogEntityDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "registeredName": {
+            "type": "string"
+          },
+          "pharmacyDepartmentStatus": {
+            "type": "string"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogServiceDto"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogProductDto"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "type",
+          "name",
+          "registeredName",
+          "pharmacyDepartmentStatus",
+          "services",
+          "products"
+        ]
+      },
+      "EntityCatalogDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CatalogEntityDto"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "CreateServiceDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "durationMin": {
+            "type": "number"
+          },
+          "capacity": {
+            "type": "number"
+          }
+        },
+        "required": ["name", "description", "amount", "currency"]
+      },
+      "CreateProductDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": ["name", "description", "category", "amount", "currency", "quantity"]
+      },
+      "InviteAffiliationDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "targetType": {
+            "type": "string",
+            "enum": ["entity", "provider"]
+          },
+          "targetId": {
+            "type": "string"
+          },
+          "contact": {
+            "type": "string"
+          }
+        },
+        "required": ["targetType", "targetId"]
+      },
+      "LinkPharmacyVerificationDto": {
+        "type": "object",
+        "properties": {
+          "submissionId": {
+            "type": "string"
+          }
+        },
+        "required": ["submissionId"]
+      },
+      "InviteStaffDto": {
+        "type": "object",
+        "properties": {
+          "userId": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": ["admin", "staff"]
+          }
+        },
+        "required": ["userId", "role"]
+      },
+      "OrderItemResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "productId": {
+            "type": "object"
+          },
+          "serviceId": {
+            "type": "object"
+          },
+          "quantity": {
+            "type": "number"
+          },
+          "unitMinorUnits": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          }
+        },
+        "required": ["id", "quantity", "unitMinorUnits", "currency"]
+      },
+      "OrderEventResultDto": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": ["action", "status", "createdAt"]
+      },
+      "OrderQuoteItemResultDto": {
+        "type": "object",
+        "properties": {
+          "prescriptionItemId": {
+            "type": "string"
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "string",
+            "enum": ["in_stock", "substitute", "unavailable"]
+          },
+          "substitutionNotes": {
+            "type": "string"
+          }
+        },
+        "required": ["prescriptionItemId", "minorUnits", "availability"]
+      },
+      "OrderQuoteResultDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string"
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderQuoteItemResultDto"
+            }
+          }
+        },
+        "required": ["status", "minorUnits", "currency", "items"]
+      },
+      "OrderResultDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "prescriptionId": {
+            "type": "object"
+          },
+          "paymentIntentId": {
+            "type": "object"
+          },
+          "entityName": {
+            "type": "string"
+          },
+          "fulfillment": {
+            "type": "object"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemResultDto"
+            }
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderEventResultDto"
+            }
+          },
+          "quote": {
+            "$ref": "#/components/schemas/OrderQuoteResultDto"
+          }
+        },
+        "required": ["id", "type", "status", "createdAt", "entityId", "minorUnits", "currency"]
+      },
+      "OrdersListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderResultDto"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "PharmacyOptionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "recommended": {
+            "type": "boolean"
+          }
+        },
+        "required": ["id", "name", "type", "recommended"]
+      },
+      "PharmacyListDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PharmacyOptionDto"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "OrderItemInput": {
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "number"
+          }
+        },
+        "required": ["productId", "quantity"]
+      },
+      "CreateOrderDto": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": [
+              "service_booking",
+              "product_purchase",
+              "prescription_fulfilment",
+              "lab_request"
+            ]
+          },
+          "entityId": {
+            "type": "string"
+          },
+          "serviceId": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderItemInput"
+            }
+          },
+          "prescriptionId": {
+            "type": "string"
+          },
+          "fulfillment": {
+            "type": "string",
+            "enum": ["pickup", "delivery"]
+          }
+        },
+        "required": ["type", "entityId"]
+      },
+      "QuoteItemContextDto": {
+        "type": "object",
+        "properties": {
+          "prescriptionItemId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "dosage": {
+            "type": "string"
+          },
+          "frequency": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "string"
+          }
+        },
+        "required": ["prescriptionItemId", "name", "dosage", "frequency", "duration"]
+      },
+      "QuoteItemsDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/QuoteItemContextDto"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "PrescriptionQuoteItemDto": {
+        "type": "object",
+        "properties": {
+          "prescriptionItemId": {
+            "type": "string"
+          },
+          "minorUnits": {
+            "type": "string"
+          },
+          "availability": {
+            "type": "string",
+            "enum": ["in_stock", "substitute", "unavailable"]
+          },
+          "substitutionNotes": {
+            "type": "string"
+          }
+        },
+        "required": ["prescriptionItemId", "minorUnits", "availability"]
+      },
+      "QuoteOrderDto": {
+        "type": "object",
+        "properties": {
+          "minorUnits": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string",
+            "enum": ["USD", "ZWG"]
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PrescriptionQuoteItemDto"
+            }
+          }
+        },
+        "required": ["currency"]
+      },
+      "OrderPaymentResultDto": {
+        "type": "object",
+        "properties": {
+          "order": {
+            "$ref": "#/components/schemas/OrderResultDto"
+          },
+          "payment": {
+            "$ref": "#/components/schemas/PaymentIntentDto"
+          }
+        },
+        "required": ["order", "payment"]
+      },
+      "UpdateOrderStatusDto": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["confirmed", "preparing", "ready", "dispatched", "delivered", "cancelled"]
+          }
+        },
+        "required": ["status"]
       }
     }
   }

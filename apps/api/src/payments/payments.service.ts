@@ -14,6 +14,7 @@ import { ProviderRegistry } from './provider-registry';
 import { verifyPaymentResult } from './payment-result';
 import { isTerminal, transition } from './payment-state';
 import { PaymentsRepository, type PaymentStore } from './payments.repository';
+import { PaymentSettlementRegistry } from './payment-settlement';
 import type { PaymentIntentDto, StartPaymentDto } from './payment.dto';
 
 type Intent = PaymentIntent & { attempts: PaymentAttempt[] };
@@ -53,7 +54,8 @@ export class PaymentsService {
     private readonly providers: ProviderRegistry,
     private readonly methods: PaymentMethods,
     private readonly ledger: LedgerService,
-    private readonly payload: PaymentPayload
+    private readonly payload: PaymentPayload,
+    private readonly settlements: PaymentSettlementRegistry
   ) {}
 
   private async commandLock(store: PaymentStore, actor: string, key: string) {
@@ -113,6 +115,44 @@ export class PaymentsService {
     }
     return view(intent);
   }
+  async startOrder(ownerId: string, key: string, orderId: string, body: StartPaymentDto) {
+    keyCheck(key);
+    const { provider } = await this.methods.validate(body.method, body.fields);
+    const fingerprint = createHash('sha256')
+      .update(JSON.stringify(['order', orderId, body.method, body.currency, body.minorUnits, Object.entries(body.fields).sort(([a], [b]) => a.localeCompare(b))]))
+      .digest('hex');
+    const id = await this.repo.transaction(async (store) => {
+      await this.commandLock(store, ownerId, key);
+      const previous = await store.tx.paymentAudit.findUnique({ where: { actor_key: { actor: ownerId, key } } });
+      if (previous) {
+        if (previous.operation !== 'start_order' || previous.fingerprint !== fingerprint)
+          throw new ConflictException('Idempotency key reused');
+        return previous.reference;
+      }
+      const intent = await store.tx.paymentIntent.create({
+        data: {
+          ownerId,
+          purpose: 'order',
+          resourceId: orderId,
+          amount: BigInt(body.minorUnits),
+          currency: body.currency,
+          method: body.method,
+          idempotencyKey: key,
+          fingerprint,
+          expiresAt: new Date(Date.now() + lifetime),
+          attempts: { create: { orderReference: randomUUID(), provider: provider.id, scenario: body.fields.scenario ?? '' } },
+        },
+      });
+      await store.audit(ownerId, 'start_order', intent.id, key, fingerprint);
+      return intent.id;
+    });
+    const intent = await this.owned(ownerId, id);
+    if (intent.status === 'created') {
+      await provider.initiate(context(intent), body.fields);
+      return this.reconcile(id);
+    }
+    return view(intent);
+  }
   private async owned(ownerId: string, id: string): Promise<Intent> {
     const intent = await this.repo.find(id);
     if (!intent || intent.ownerId !== ownerId) throw new NotFoundException('Payment not found');
@@ -155,7 +195,8 @@ export class PaymentsService {
         store.tx
       );
     } else if (next === 'succeeded') {
-      throw new Error('Unsupported payment purpose');
+      if (!intent.resourceId) throw new Error('Payment purpose resource missing');
+      await this.settlements.settle(intent.purpose, intent.resourceId, intent.ownerId, store.tx);
     }
     if (next === 'expired' && result.status === 'succeeded')
       await store.audit('payment-system', 'late_success_review_required', intent.id);
