@@ -239,3 +239,7 @@ pnpm design:check    contrast, budget, 93 accessibility and 4 visual checks pass
 Integration tests cover the authorization matrix, unrelated providers, missing prescribing permission, encrypted SQL and object storage, audit completeness and rollback, and concurrent retries. Playwright covers patient, doctor and nurse keyboard flows at 360px, including PDF download and offline behavior.
 
 Screenshots show the [consult console](screenshots/ehr-console-360.png) and [patient records](screenshots/ehr-records-360.png).
+
+The screen follow-up uses the shared ListDetail layout and dates to distinguish records. Nurse access changes now confirm the target account ID and vitals scope. Formulary search explains its minimum query, result options meet the shared touch target, and clinical forms show a saving state.
+
+Follow-up verification passed `pnpm lint`, `pnpm typecheck`, and `pnpm build`, plus the full `pnpm test` and `pnpm test:e2e` suites. UI tests now report 39 passing tests and Playwright reports 10 passed.

@@ -74,5 +74,6 @@ Entity context uses the same earnings screen and balance card as personal provid
 - Sensitive field masks clinical previews until an audited record refresh succeeds. Data tables and shared list/detail layouts organize patient records.
 - Service rail queue and the consultation frame host the clinician workspace. Status badges use the existing consultation status definitions.
 - Clinical entry form provides labeled note and measurement fields, required-field feedback, submission state and shared data states. Use it for encounter entries. Preserve drafts on failed submissions.
+- Nurse vitals assignments show the exact target account and consultation scope in a confirmation before granting or revoking access.
 - Formulary selector provides a labeled search combobox with keyboard selection, loading, empty, error and offline states. Confirm the prescription before issuance.
 - Configured fields and confirmation reuse shared controls. Every record view uses DataView and keeps clinical data out of persistent browser storage.
