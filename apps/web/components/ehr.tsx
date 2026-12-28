@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { useRef, useState, useSyncExternalStore } from 'react';
 import type { paths } from '@oda/contracts';
 import {
@@ -14,6 +14,7 @@ import {
   ErrorState,
   FileUpload,
   FormularySelector,
+  ListDetail,
   PageHeader,
   SensitiveField,
   Stack,
@@ -262,7 +263,7 @@ function NurseVitals({ userId, id }: { userId: string; id: string }) {
             { key: 'value', label: t('value') },
             { key: 'unit', label: t('unit') },
           ]}
-          labels={{ submit: t('saveVital'), required: t('required') }}
+          labels={{ submit: t('saveVital'), pending: t('saving'), required: t('required') }}
           onSubmit={save}
         />
         {failed && <ErrorState description={t('saveError')} />}
@@ -280,6 +281,7 @@ export function HealthRecords({
 }) {
   const nurse = mode === 'nurse';
   const t = useTranslations('ehr');
+  const format = useFormatter();
   const online = useOnline();
   const [selected, setSelected] = useState<string>();
   const query = useQuery({
@@ -304,33 +306,58 @@ export function HealthRecords({
       : query.isError
         ? 'error'
         : 'ready';
+  const recordDetail = selected ? (
+    <Stack>
+      <Button variant="secondary" onClick={() => setSelected(undefined)}>
+        {t('back')}
+      </Button>
+      {mode === 'doctor' ? (
+        <EncounterConsole userId={userId} consultationId={selected} />
+      ) : nurse ? (
+        <NurseVitals userId={userId} id={selected} />
+      ) : (
+        <RecordContents userId={userId} id={selected} />
+      )}
+    </Stack>
+  ) : (
+    <EmptyState title={t('selectRecord')} />
+  );
   return (
     <Stack>
       <PageHeader
         title={t(nurse ? 'assignedTitle' : mode === 'doctor' ? 'historyTitle' : 'title')}
       />
       <DataView state={state} onRetry={() => void query.refetch()}>
-        {selected ? (
-          <Stack>
-            <Button variant="secondary" onClick={() => setSelected(undefined)}>
-              {t('back')}
-            </Button>
-            {mode === 'doctor' ? (
-              <EncounterConsole userId={userId} consultationId={selected} />
-            ) : nurse ? (
-              <NurseVitals userId={userId} id={selected} />
-            ) : (
-              <RecordContents userId={userId} id={selected} />
-            )}
-          </Stack>
-        ) : query.data?.length ? (
-          query.data.map((row, index) => (
-            <Button key={row.id} variant="secondary" onClick={() => setSelected(row.id)}>
-              {t('encounterNumber', { number: index + 1 })}
-            </Button>
-          ))
-        ) : (
-          <EmptyState title={t('noRecords')} />
+        {query.data && (
+          <ListDetail
+            narrow={selected ? 'detail' : 'list'}
+            detailLabel={t('recordDetails')}
+            list={
+              query.data.length ? (
+                <Stack>
+                  {query.data.map((row, index) => (
+                    <Button
+                      key={row.id}
+                      variant="secondary"
+                      className="w-full justify-start"
+                      aria-pressed={selected === row.id}
+                      onClick={() => setSelected(row.id)}
+                    >
+                      <span className="text-left">
+                        {t('encounterNumber', { number: index + 1 })}
+                        <span className="block text-sm font-normal text-text-muted">
+                          {format.dateTime(new Date(row.createdAt), { dateStyle: 'medium' })}
+                        </span>
+                      </span>
+                    </Button>
+                  ))}
+                </Stack>
+              ) : (
+                <EmptyState title={t('noRecords')} />
+              )
+            }
+            detail={recordDetail}
+          />
         )}
       </DataView>
     </Stack>
@@ -392,6 +419,8 @@ function ClinicalConsole({ userId, id }: { userId: string; id: string }) {
   const [selected, setSelected] = useState<Option>();
   const [draft, setDraft] = useState<Record<string, string>>();
   const [version, setVersion] = useState(0);
+  const [accessFormVersion, setAccessFormVersion] = useState(0);
+  const [accessReview, setAccessReview] = useState<{ nurseId: string; revoke: boolean }>();
   const catalog = useQuery({
     queryKey: ['ehr', userId, 'formulary', search],
     enabled: online && search.length >= 2,
@@ -448,6 +477,13 @@ function ClinicalConsole({ userId, id }: { userId: string; id: string }) {
       return false;
     }
   }
+  async function confirmAccessChange() {
+    if (!accessReview) return;
+    if (!(await grant({ nurseId: accessReview.nurseId }, accessReview.revoke)))
+      throw new Error('access');
+    setAccessReview(undefined);
+    setAccessFormVersion((current) => current + 1);
+  }
   async function prescribe() {
     if (!selected || !draft) throw new Error('draft');
     setFailed(false);
@@ -495,7 +531,9 @@ function ClinicalConsole({ userId, id }: { userId: string; id: string }) {
         ? 'loading'
         : catalog.isError
           ? 'error'
-          : 'ready';
+          : catalog.data?.length
+            ? 'ready'
+            : 'empty';
   return (
     <DataView state={state} onRetry={() => void query.refetch()}>
       <Stack>
@@ -540,14 +578,18 @@ function ClinicalConsole({ userId, id }: { userId: string; id: string }) {
             <WidgetFrame title={t('addNote')}>
               <ClinicalEntryForm
                 fields={[{ key: 'content', label: t('note'), multiline: true }]}
-                labels={{ submit: t('saveNote'), required: t('required') }}
+                labels={{ submit: t('saveNote'), pending: t('saving'), required: t('required') }}
                 onSubmit={(v) => save('note', v)}
               />
             </WidgetFrame>
             <WidgetFrame title={t('addDiagnosis')}>
               <ClinicalEntryForm
                 fields={[{ key: 'content', label: t('diagnosis'), multiline: true }]}
-                labels={{ submit: t('saveDiagnosis'), required: t('required') }}
+                labels={{
+                  submit: t('saveDiagnosis'),
+                  pending: t('saving'),
+                  required: t('required'),
+                }}
                 onSubmit={(v) => save('diagnosis', v)}
               />
             </WidgetFrame>
@@ -558,21 +600,47 @@ function ClinicalConsole({ userId, id }: { userId: string; id: string }) {
                   { key: 'value', label: t('value') },
                   { key: 'unit', label: t('unit') },
                 ]}
-                labels={{ submit: t('saveVital'), required: t('required') }}
+                labels={{ submit: t('saveVital'), pending: t('saving'), required: t('required') }}
                 onSubmit={(v) => save('vital', v)}
               />
             </WidgetFrame>
             <WidgetFrame title={t('nurseAccess')}>
               <ClinicalEntryForm
+                key={'grant:' + accessFormVersion}
                 fields={[{ key: 'nurseId', label: t('nurseId') }]}
-                labels={{ submit: t('grant'), required: t('required') }}
-                onSubmit={(v) => grant(v, false)}
+                labels={{
+                  submit: t('reviewGrant'),
+                  pending: t('saving'),
+                  required: t('required'),
+                }}
+                onSubmit={async (values) => {
+                  setAccessReview({ nurseId: values.nurseId.trim(), revoke: false });
+                  return false;
+                }}
               />
               <ClinicalEntryForm
+                key={'revoke:' + accessFormVersion}
                 fields={[{ key: 'nurseId', label: t('nurseId') }]}
-                labels={{ submit: t('revoke'), required: t('required') }}
-                onSubmit={(v) => grant(v, true)}
+                labels={{
+                  submit: t('reviewRevoke'),
+                  pending: t('saving'),
+                  required: t('required'),
+                }}
+                onSubmit={async (values) => {
+                  setAccessReview({ nurseId: values.nurseId.trim(), revoke: true });
+                  return false;
+                }}
               />
+              {accessReview && (
+                <ConfirmAction
+                  trigger={t(accessReview.revoke ? 'confirmRevokeTrigger' : 'confirmGrantTrigger')}
+                  title={t(accessReview.revoke ? 'revokeTitle' : 'grantTitle')}
+                  consequence={t(accessReview.revoke ? 'revokeConsequence' : 'grantConsequence')}
+                  details={<p>{t('nurseTarget', { id: accessReview.nurseId })}</p>}
+                  confirmLabel={t(accessReview.revoke ? 'confirmRevoke' : 'confirmGrant')}
+                  onConfirm={confirmAccessChange}
+                />
+              )}
             </WidgetFrame>
           </>
         )}
@@ -584,6 +652,7 @@ function ClinicalConsole({ userId, id }: { userId: string; id: string }) {
               options={catalog.data ?? []}
               state={catalogState}
               emptyLabel={t('noMedications')}
+              minimumQueryLabel={t('minimumMedicationQuery')}
               onSearch={(q) => {
                 setSearch(q);
                 setSelected(undefined);
@@ -602,7 +671,11 @@ function ClinicalConsole({ userId, id }: { userId: string; id: string }) {
                   { key: 'frequency', label: t('frequency') },
                   { key: 'duration', label: t('duration') },
                 ]}
-                labels={{ submit: t('reviewPrescription'), required: t('required') }}
+                labels={{
+                  submit: t('reviewPrescription'),
+                  pending: t('saving'),
+                  required: t('required'),
+                }}
                 onSubmit={async (values) => {
                   setDraft(values);
                   return false;

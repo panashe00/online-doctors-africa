@@ -11,7 +11,7 @@ export const EntryStates = {
           key={state}
           state={state}
           fields={[{ key: 'content', label: 'Clinical note', multiline: true }]}
-          labels={{ submit: 'Save note', required: 'Required' }}
+          labels={{ submit: 'Save note', pending: 'Saving note…', required: 'Required' }}
           onSubmit={async () => true}
         />
       ))}
@@ -30,6 +30,7 @@ export const SelectorStates = {
           onSearch={() => undefined}
           onSelect={() => undefined}
           emptyLabel="No medications found"
+          minimumQueryLabel="Type at least two characters to search."
         />
       ))}
     </div>

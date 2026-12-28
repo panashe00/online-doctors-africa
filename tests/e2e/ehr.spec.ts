@@ -114,7 +114,13 @@ test('clinical record and prescription at 360px with keyboard navigation', async
     await fill(doctor, doctor.getByRole('textbox', { name: 'Unit' }), 'C');
     await activate(doctor, doctor.getByRole('button', { name: 'Save vital' }));
     await fill(doctor, doctor.getByRole('textbox', { name: 'Nurse account ID' }).first(), nurseId);
-    await activate(doctor, doctor.getByRole('button', { name: 'Grant vitals access' }));
+    await activate(doctor, doctor.getByRole('button', { name: 'Review access grant' }));
+    await activate(doctor, doctor.getByRole('button', { name: 'Confirm vitals access grant' }));
+    const accessDialog = doctor.getByRole('dialog', { name: 'Grant vitals access?' });
+    await expect(accessDialog).toContainText(nurseId);
+    await expect(accessDialog).toContainText('view and add vitals for this consultation');
+    await accessDialog.getByRole('button', { name: 'Grant access' }).click();
+    await expect(doctor.getByRole('dialog')).toHaveCount(0);
     await login(nurse, nurseEmail);
     const nurseSwitcher = nurse.getByRole('combobox', { name: 'Switch account context' });
     await focus(nurse, nurseSwitcher);
@@ -124,6 +130,7 @@ test('clinical record and prescription at 360px with keyboard navigation', async
     await nurse.keyboard.press('Enter');
     await expect(nurse.getByRole('heading', { name: 'Nurse', exact: true })).toBeVisible();
     await nurse.goto('/workspace/nurse/records');
+    await expect(nurse.getByRole('button', { name: /Encounter 1/ })).toContainText(/\d{4}/);
     await activate(nurse, nurse.getByRole('button', { name: 'Encounter 1' }));
     await expect(nurse.getByRole('button', { name: 'Save vital' })).toBeVisible();
     await expect(nurse.getByRole('button', { name: 'Save note' })).toHaveCount(0);
@@ -151,6 +158,9 @@ test('clinical record and prescription at 360px with keyboard navigation', async
     expect((await new AxeBuilder({ page: doctor }).analyze()).violations).toEqual([]);
     await doctor.screenshot({ path: 'docs/screenshots/ehr-console-360.png', fullPage: true });
     await patient.goto('/workspace/patient/records');
+    await expect(patient.getByRole('button', { name: /Encounter 1/ })).toContainText(
+      /Encounter 1.*\d{4}/
+    );
     await activate(patient, patient.getByRole('button', { name: 'Encounter 1' }));
     await expect(patient.getByRole('link', { name: 'Download prescription 1' })).toBeVisible();
     expect((await new AxeBuilder({ page: patient }).analyze()).violations).toEqual([]);

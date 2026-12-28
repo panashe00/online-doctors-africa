@@ -11,7 +11,7 @@ export function ClinicalEntryForm({
   state = 'ready',
 }: {
   fields: { key: string; label: string; multiline?: boolean }[];
-  labels: { submit: string; required: string };
+  labels: { submit: string; pending: string; required: string };
   onSubmit: (values: Record<string, string>) => Promise<boolean>;
   disabled?: boolean;
   state?: DataState;
@@ -60,8 +60,8 @@ export function ClinicalEntryForm({
             </FormField>
           );
         })}
-        <Button type="submit" disabled={disabled || busy}>
-          {labels.submit}
+        <Button type="submit" disabled={disabled || busy} aria-busy={busy}>
+          <span aria-live="polite">{busy ? labels.pending : labels.submit}</span>
         </Button>
       </form>
     </DataView>
@@ -76,6 +76,7 @@ export function FormularySelector({
   onSelect,
   state,
   emptyLabel,
+  minimumQueryLabel,
   disabled = false,
 }: {
   label: string;
@@ -84,6 +85,7 @@ export function FormularySelector({
   onSelect: (option: FormularyOption) => void;
   state: DataState;
   emptyLabel: string;
+  minimumQueryLabel: string;
   disabled?: boolean;
 }) {
   const id = useId();
@@ -141,29 +143,35 @@ export function FormularySelector({
       </FormField>
       {open && (
         <div id={id + '-options'}>
-          <DataView state={state}>
-            {options.length ? (
-              <ul role="listbox" aria-label={label}>
-                {options.map((option, index) => (
-                  <li
-                    key={option.id}
-                    id={id + '-option-' + index}
-                    role="option"
-                    aria-selected={index === active}
-                    onMouseDown={(event) => event.preventDefault()}
-                    onClick={() => select(option)}
-                    className={
-                      index === active ? 'rounded-sm bg-surface-muted p-2' : 'rounded-sm p-2'
-                    }
-                  >
-                    {option.name}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p role="status">{emptyLabel}</p>
-            )}
-          </DataView>
+          {state === 'ready' && query.trim().length < 2 ? (
+            <p role="status">{minimumQueryLabel}</p>
+          ) : (
+            <DataView state={state} empty={<p role="status">{emptyLabel}</p>}>
+              {options.length ? (
+                <ul role="listbox" aria-label={label}>
+                  {options.map((option, index) => (
+                    <li
+                      key={option.id}
+                      id={id + '-option-' + index}
+                      role="option"
+                      aria-selected={index === active}
+                      onMouseDown={(event) => event.preventDefault()}
+                      onClick={() => select(option)}
+                      className={
+                        index === active
+                          ? 'flex min-h-touch items-center rounded-sm bg-surface-muted px-3'
+                          : 'flex min-h-touch items-center rounded-sm px-3'
+                      }
+                    >
+                      {option.name}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p role="status">{emptyLabel}</p>
+              )}
+            </DataView>
+          )}
         </div>
       )}
     </div>
