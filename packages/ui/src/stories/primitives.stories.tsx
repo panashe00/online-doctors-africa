@@ -27,6 +27,8 @@ export const Buttons = {
       <Button variant="secondary">Cancel</Button>
       <Button variant="danger">Confirm refund</Button>
       <Button disabled>Unavailable</Button>
+      <Button variant="secondary" disabled>Unavailable secondary action</Button>
+      <Button variant="danger" disabled>Unavailable destructive action</Button>
     </div>
   ),
 };

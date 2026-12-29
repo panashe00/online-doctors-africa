@@ -76,7 +76,7 @@ export function EntityPortal({
   section = 'team',
 }: {
   entityId?: string;
-  section?: 'team' | 'bookings';
+  section?: 'team' | 'orders';
 }) {
   const t = useTranslations('entities');
   const ordersT = useTranslations('orders');

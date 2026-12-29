@@ -21,6 +21,7 @@ export class DiscoveryMoneyDto {
   @ApiProperty({ enum: discoveryCurrencies }) currency!: DiscoveryCurrency;
 }
 export class DiscoveryServiceDto {
+  @ApiProperty() id!: string;
   @ApiProperty() name!: string;
   @ApiProperty({ type: DiscoveryMoneyDto }) fee!: DiscoveryMoneyDto;
 }
@@ -30,6 +31,7 @@ export class DiscoveryProfileDto {
   @ApiProperty() bio!: string;
   @ApiProperty() specialtyId!: string;
   @ApiProperty() specialtyLabel!: string;
+  @ApiProperty() providerTypeId!: string;
   @ApiProperty({ enum: availabilityValues }) availability!: Availability;
   @ApiProperty({ type: [String] }) languages!: string[];
   @ApiProperty({ enum: formats, isArray: true }) formats!: (typeof formats)[number][];

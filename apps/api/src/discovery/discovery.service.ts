@@ -19,6 +19,8 @@ import {
   type UpdateDiscoveryProfileDto,
 } from './discovery.dto';
 
+const publicProviderTypes = [...practitionerTypes, 'nurse'];
+
 const profileSchema = z.object({
   displayName: z.string().trim().min(1).max(120),
   bio: z.string().trim().max(2000),
@@ -82,7 +84,7 @@ export class DiscoveryService {
     return { amount: service.minorUnits, currency: service.currency };
   }
   async config() {
-    const approved = await this.verification.approvedProfileIds(practitionerTypes);
+    const approved = await this.verification.approvedProfileIds(publicProviderTypes);
     const options = await this.repo.options(approved);
     return { filters: this.filters.map((f) => f.config(options)) };
   }
@@ -114,7 +116,7 @@ export class DiscoveryService {
       )
       .digest('hex');
     const cursor = input.cursor ? decodeCursor(input.cursor, signature) : undefined;
-    const approved = await this.verification.approvedProfileIds(practitionerTypes);
+    const approved = await this.verification.approvedProfileIds(publicProviderTypes);
     const keys = await this.repo.search(approved, conditions, q, cursor, limit + 1);
     const page = keys.slice(0, limit);
     const records = await this.repo.many(page.map((k) => k.id));
@@ -126,7 +128,7 @@ export class DiscoveryService {
     };
   }
   async publicProfile(id: string) {
-    if (!(await this.verification.approvedProfileIds(practitionerTypes)).includes(id))
+    if (!(await this.verification.approvedProfileIds(publicProviderTypes)).includes(id))
       throw new NotFoundException();
     const profile = await this.repo.get(id);
     if (!profile) throw new NotFoundException();

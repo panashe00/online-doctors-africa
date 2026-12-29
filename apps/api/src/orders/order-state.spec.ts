@@ -15,4 +15,23 @@ describe('order transitions', () => {
   it('rejects terminal state changes', () => {
     expect(() => transitionOrder('delivered', 'cancelled')).toThrow('Illegal order transition');
   });
+
+  it('moves an in-person request through acceptance, payment and confirmation', () => {
+    expect(transitionOrder('requested', 'accepted')).toBe('accepted');
+    expect(transitionOrder('accepted', 'awaiting_payment')).toBe('awaiting_payment');
+    expect(transitionOrder('paid', 'confirmed')).toBe('confirmed');
+  });
+
+  it('expires an accepted in-person booking after the payment grace window', () => {
+    expect(transitionOrder('accepted', 'payment_expired')).toBe('payment_expired');
+    expect(() => transitionOrder('payment_expired', 'confirmed')).toThrow(
+      'Illegal order transition'
+    );
+  });
+
+  it('requires arrival verification before a home visit can start', () => {
+    expect(transitionOrder('en_route', 'arrival_verified')).toBe('arrival_verified');
+    expect(transitionOrder('arrival_verified', 'in_progress')).toBe('in_progress');
+    expect(() => transitionOrder('en_route', 'completed')).toThrow('Illegal order transition');
+  });
 });

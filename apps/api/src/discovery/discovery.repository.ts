@@ -8,6 +8,7 @@ const include = {
   specialty: true,
   languages: true,
   services: { orderBy: { name: 'asc' as const } },
+  provider: { select: { providerTypeId: true } },
 } satisfies Prisma.DiscoveryProfileInclude;
 export type DiscoveryRecord = Prisma.DiscoveryProfileGetPayload<{ include: typeof include }>;
 @Injectable()
@@ -149,10 +150,12 @@ export function describeProfile(p: DiscoveryRecord) {
     bio: p.bio,
     specialtyId: p.specialtyId,
     specialtyLabel: p.specialty.label,
+    providerTypeId: p.provider.providerTypeId,
     availability: p.availability,
     languages: p.languages.map((l) => l.language).sort(),
     formats: p.formats as ('video' | 'audio' | 'chat' | 'inPerson')[],
     services: p.services.map((s) => ({
+      id: s.id,
       name: s.name,
       fee: { minorUnits: s.minorUnits.toString(), currency: s.currency },
     })),

@@ -84,3 +84,13 @@ Entity context uses the same earnings screen and balance card as personal provid
 - ResponsiveGrid lays out service, product, staff and order cards in a single column on narrow screens and two columns when space allows. Use it for semantic lists and card forms; keep asynchronous states in DataView or WidgetFrame.
 - Order cart composes shared buttons, Money and DataView to review products and proceed to PaymentFlow. It provides ready, empty, loading, error and offline states and keeps remove/checkout actions keyboard accessible.
 - Entity portal, service and product listings use ProfileCard, DataView, Money and StatusBadge. Pharmacy recommendations use RecommendedTag within ProfileCard. The portal displays staff, services, inventory and order status with loading, empty, error and offline states.
+
+## Stage 9 use
+
+- SlotPicker selects an available in-person appointment time. Disabled or claimed slots are omitted from the patient selection and reservation is serialized by a unique slot claim.
+- Patient and provider booking views use ProfileCard, DataView, Money, configured StatusBadge definitions and StatusTimeline. Booking cards show the provider/service identity, request reason, current state and allowed next action.
+- The platform-admin active home visit view uses DataTable as a read-only table with loading, empty, error, offline and narrow-card states. It shows provider, masked area, preferred window, current status and last location update without exact address or live coordinates.
+- Provider request cards use the shared ProfileCard and Button components for accept/decline and visit actions. Patient/provider action differences follow the booking state and role permissions.
+- Patients receive the latest nurse GPS point, last-updated time and straight-line distance while the nurse is en route. The nurse shares updates through the browser location permission and an idempotent booking write.
+- Home visit exact addresses are withheld by the API from nurses until acceptance. The request screen shows the exact address only to the patient. A six digit arrival code is shown to the patient after request and checked by the nurse before the visit can start.
+- Request forms reuse FormField, Input, Button and OfflineBanner. Disabled actions retain readable text contrast. These screens reuse existing patterns; Stage 9 introduces no new @oda/ui pattern.

@@ -28,6 +28,7 @@ import {
 } from '@oda/ui';
 import { authApi } from './auth-client';
 import { QueueJoinOptions } from './queue';
+import { BookingRequestActions } from './bookings';
 
 type Profile =
   paths['/discovery/providers/{id}']['get']['responses'][200]['content']['application/json'];
@@ -339,6 +340,7 @@ export function DiscoveryDetail({ id }: { id: string }) {
                   query.data.formats.some((f) => f !== 'inPerson')
                 }
               />
+              {online && <BookingRequestActions profile={query.data} />}
               {online && <QueueJoinOptions profile={query.data} />}
             </>
           )}

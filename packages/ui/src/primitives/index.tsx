@@ -18,14 +18,14 @@ import { cn } from '../utils';
 import { useUIStrings } from '../strings';
 
 export const buttonVariants = cva(
-  'inline-flex min-h-touch items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold transition-colors duration-fast focus-visible:outline-focus disabled:cursor-not-allowed disabled:opacity-60',
+  'inline-flex min-h-touch items-center justify-center gap-2 rounded-sm px-4 py-2 text-sm font-semibold transition-colors duration-fast focus-visible:outline-focus disabled:cursor-not-allowed',
   {
     variants: {
       variant: {
-        primary: 'bg-action text-on-action hover:bg-action/90',
-        secondary: 'border border-border bg-surface text-text hover:bg-surface-muted',
-        ghost: 'text-action hover:bg-surface-muted',
-        danger: 'bg-status-danger text-surface hover:bg-status-danger/90',
+        primary: 'bg-action text-on-action hover:bg-action/90 disabled:border disabled:border-border disabled:bg-surface-muted disabled:text-text-muted',
+        secondary: 'border border-border bg-surface text-text hover:bg-surface-muted disabled:bg-surface-muted disabled:text-text-muted',
+        ghost: 'text-action hover:bg-surface-muted disabled:text-text-muted',
+        danger: 'bg-status-danger text-surface hover:bg-status-danger/90 disabled:border disabled:border-border disabled:bg-surface-muted disabled:text-text-muted',
       },
       size: { default: '', icon: 'min-w-touch px-2' },
     },

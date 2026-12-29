@@ -20,6 +20,7 @@ import { DoctorWakeUp, QueueScreen } from './queue';
 import { DiscoveryDetail, DiscoveryEditor, DiscoverySearch } from './discovery';
 import { LedgerExplorer, WalletScreen } from './ledger';
 import { PatientOrdersScreen } from './orders';
+import { ActiveVisitsScreen, PatientBookingsScreen, ProviderBookingsScreen } from './bookings';
 import { AffiliationsInbox, EntityPortal } from './entities';
 import { ProviderVerification, VerificationReview } from './verification';
 import { authApi, type Session } from './auth-client';
@@ -240,12 +241,11 @@ export function Workspace({ children }: { children: ReactNode }) {
         ) : (
           <DiscoverySearch />
         )
-      ) : (section === 'bookings' && role === 'patient') ||
-        (section === 'queue' && (role === 'doctor_allied_health' || role === 'platform_admin')) ? (
+      ) : section === 'queue' && (role === 'doctor_allied_health' || role === 'platform_admin') ? (
         <QueueScreen
           key={session.userId + role}
           userId={session.userId}
-          mode={role === 'patient' ? 'patient' : role === 'platform_admin' ? 'admin' : 'doctor'}
+          mode={role === 'platform_admin' ? 'admin' : 'doctor'}
         />
       ) : section === 'profile' && role === 'doctor_allied_health' ? (
         <>
@@ -261,9 +261,17 @@ export function Workspace({ children }: { children: ReactNode }) {
         </>
       ) : section === 'orders' && role === 'patient' ? (
         <PatientOrdersScreen key={session.userId} userId={session.userId} />
+      ) : section === 'bookings' && role === 'patient' ? (
+        <PatientBookingsScreen key={session.userId} userId={session.userId} />
+      ) : section === 'bookings' && role === 'nurse' ? (
+        <ProviderBookingsScreen key={session.userId} userId={session.userId} />
+      ) : section === 'bookings' && role === 'doctor_allied_health' ? (
+        <ProviderBookingsScreen key={session.userId} userId={session.userId} />
+      ) : section === 'bookings' && role === 'platform_admin' ? (
+        <ActiveVisitsScreen />
       ) : section === 'affiliations' && (role === 'doctor_allied_health' || role === 'nurse') ? (
         <AffiliationsInbox key={session.userId} />
-      ) : (section === 'team' || section === 'bookings') && role === 'entity_admin' ? (
+      ) : (section === 'team' || section === 'orders') && role === 'entity_admin' ? (
         <EntityPortal
           key={session.activeContext.entityId ?? session.userId}
           entityId={session.activeContext.entityId ?? undefined}

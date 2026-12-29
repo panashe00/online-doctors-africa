@@ -34,7 +34,7 @@ export class OrdersService {
     if (!order) throw new NotFoundException('Order not found');
     if (actor.role === Role.patient && order.patientId !== actor.userId)
       throw new NotFoundException('Order not found');
-    if (actor.role === Role.entity_admin)
+    if (actor.role === Role.entity_admin && order.entityId)
       await this.entities.assertCanManage(actor, order.entityId);
     return order;
   }
@@ -50,7 +50,7 @@ export class OrdersService {
       prescriptionId: order.prescriptionId,
       paymentIntentId: order.paymentIntentId,
       fulfillment: order.fulfillment,
-      entityName: order.entity.name,
+      entityName: order.entity?.name ?? null,
       quote: order.quotes[0]
         ? {
             status: order.quotes[0].status,
@@ -258,7 +258,16 @@ export class OrdersService {
   ) {
     const order = await tx.order.findUnique({ where: { id } });
     if (!order || order.patientId !== ownerId) throw new NotFoundException('Order not found');
+    const booking = order.type === 'in_person_booking'
+      ? await tx.booking.findUnique({ where: { orderId: id } })
+      : null;
     await this.repo.transition(tx, id, 'paid', ownerId, 'payment.succeeded');
+    if (booking) {
+      const updated = await tx.booking.updateMany({ where: { id: booking.id, status: 'accepted' }, data: { status: 'confirmed' } });
+      if (!updated.count) throw new BadRequestException('Booking is not awaiting confirmation');
+      await this.repo.transition(tx, id, 'confirmed', ownerId, 'booking.confirmed');
+      await tx.bookingEvent.create({ data: { bookingId: booking.id, actorId: ownerId, action: 'payment.succeeded', status: 'confirmed' } });
+    }
     await this.repo.updateQuoteStatus(tx, id, 'paid');
     await this.handlers.forType(order.type).afterPayment(id, this.repo.store(tx));
   }

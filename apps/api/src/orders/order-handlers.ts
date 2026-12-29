@@ -79,3 +79,10 @@ export class LabRequestHandler implements OrderHandler {
   }
   async afterPayment() {}
 }
+
+export class BookingOrderHandler implements OrderHandler {
+  constructor(readonly type: 'in_person_booking' | 'home_visit') {}
+  async create(): Promise<OrderPlan> { throw new BadRequestException('Bookings are created through the booking workflow'); }
+  quote(): { status: string } { throw new BadRequestException('Bookings do not use quotes'); }
+  async afterPayment() {}
+}

@@ -66,6 +66,27 @@ export async function seedDiscovery(db: PrismaClient) {
       update: {},
     });
   }
+  const nurseEmail = 'nurse@demo.oda.test';
+  const nurseUser = await db.user.upsert({ where: { email: nurseEmail }, create: { id: stableId(nurseEmail), email: nurseEmail }, update: {} });
+  await addDemoRole(db, nurseUser.id, Role.nurse);
+  const nurseProfile = await db.providerProfile.upsert({
+    where: { userId_providerTypeId: { userId: nurseUser.id, providerTypeId: 'nurse' } },
+    create: { id: stableId(nurseEmail + ':profile'), userId: nurseUser.id, providerTypeId: 'nurse' },
+    update: {},
+  });
+  await db.verificationSubmission.upsert({ where: { profileId: nurseProfile.id }, create: { profileId: nurseProfile.id, status: 'approved', values: {}, submittedAt: new Date('2026-12-01T00:00:00Z') }, update: {} });
+  const nurseSpecialty = await db.specialty.findUniqueOrThrow({ where: { slug: 'general-practice' } });
+  await db.discoveryProfile.upsert({
+    where: { profileId: nurseProfile.id },
+    create: { profileId: nurseProfile.id, displayName: 'Nurse Demo', bio: 'Home visit nursing services for demo bookings.', specialtyId: nurseSpecialty.id, availability: 'online', formats: ['inPerson'], searchText: 'Nurse Demo home visit nursing' },
+    update: { displayName: 'Nurse Demo', bio: 'Home visit nursing services for demo bookings.', availability: 'online', formats: ['inPerson'], searchText: 'Nurse Demo home visit nursing' },
+  });
+  const nurseServiceId = stableId(nurseEmail + ':home-visit-service');
+  await db.providerService.upsert({ where: { id: nurseServiceId }, create: { id: nurseServiceId, profileId: nurseProfile.id, name: 'Home nursing visit', minorUnits: 3500n, currency: 'USD' }, update: { profileId: nurseProfile.id, name: 'Home nursing visit', minorUnits: 3500n, currency: 'USD' } });
+  const demoSlotId = stableId(nurseEmail + ':demo-slot');
+  const demoSlot = new Date(Date.now() + 24 * 60 * 60 * 1000);
+  await db.bookingSlot.upsert({ where: { id: demoSlotId }, create: { id: demoSlotId, providerId: nurseProfile.id, startsAt: demoSlot, endsAt: new Date(demoSlot.getTime() + 60 * 60 * 1000) }, update: { providerId: nurseProfile.id, startsAt: demoSlot, endsAt: new Date(demoSlot.getTime() + 60 * 60 * 1000) } });
+  await db.$executeRaw`INSERT INTO location_pings(provider_id, location) VALUES (${nurseProfile.id}::uuid, ST_SetSRID(ST_MakePoint(31.05, -17.82), 4326)::geography)`;
   for (const [i, name] of [...names, 'Kundai Demo'].entries()) {
     const [slug, label, type] = specialties[i % specialties.length];
     const specialty = await db.specialty.findUniqueOrThrow({ where: { slug } });
