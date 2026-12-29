@@ -283,7 +283,7 @@ export class LedgerService {
       transaction
     );
   }
-  async releaseHold(command: Command, holdId: string) {
+  async releaseHold(command: Command, holdId: string, transaction?: Prisma.TransactionClient) {
     return this.write(command, 'release', { holdId }, undefined, async (store) => {
       const hold = await store.lockHold(holdId);
       if (!hold) throw new NotFoundException('Hold not found');
@@ -297,7 +297,7 @@ export class LedgerService {
       }
       await store.db.ledgerHold.update({ where: { id: holdId }, data: next });
       return { reference: holdId };
-    });
+    }, transaction);
   }
   async finalizeProviderEarnings(
     command: Command,

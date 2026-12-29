@@ -1,4 +1,5 @@
 import { OrderHandlerRegistry, type OrderHandler } from './order-handler';
+import { transitionOrder } from './order-state';
 
 describe('OrderHandlerRegistry', () => {
   it('resolves any registered order type without branching in order core', () => {
@@ -23,5 +24,20 @@ describe('OrderHandlerRegistry', () => {
     expect(() => new OrderHandlerRegistry([]).forType('service_booking')).toThrow(
       'Order handler not registered'
     );
+  });
+
+  it('registers booking orders through the same extensible order handler registry', () => {
+    const bookingHandler: OrderHandler = {
+      type: 'in_person_booking',
+      create: async () => ({ status: 'requested', amount: 100n, currency: 'USD', items: [] }),
+      quote: () => ({ status: 'quoted' }),
+      afterPayment: async () => undefined,
+    };
+    const registry = new OrderHandlerRegistry([bookingHandler]);
+    expect(registry.forType('in_person_booking')).toBe(bookingHandler);
+  });
+
+  it('supports the accepted in-person order transition', () => {
+    expect(transitionOrder('requested' as never, 'accepted' as never)).toBe('accepted');
   });
 });

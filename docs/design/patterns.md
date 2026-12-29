@@ -84,3 +84,11 @@ Entity context uses the same earnings screen and balance card as personal provid
 - ResponsiveGrid lays out service, product, staff and order cards in a single column on narrow screens and two columns when space allows. Use it for semantic lists and card forms; keep asynchronous states in DataView or WidgetFrame.
 - Order cart composes shared buttons, Money and DataView to review products and proceed to PaymentFlow. It provides ready, empty, loading, error and offline states and keeps remove/checkout actions keyboard accessible.
 - Entity portal, service and product listings use ProfileCard, DataView, Money and StatusBadge. Pharmacy recommendations use RecommendedTag within ProfileCard. The portal displays staff, services, inventory and order status with loading, empty, error and offline states.
+
+## Stage 9 use
+
+- SlotPicker selects an available in-person appointment time. Disabled or claimed slots are omitted from the patient selection and reservation is serialized by a unique slot claim.
+- Patient and provider booking views use ProfileCard, DataView, Money and configured StatusBadge definitions. Booking status remains explicit through request, acceptance, payment, travel, arrival verification, visit start and completion.
+- Provider request inboxes and the active home visit admin view use ReviewQueueList. The admin list displays the masked area and status without exact address or live coordinates.
+- Home visit exact addresses are withheld by the API from nurses until acceptance. The request screen shows the exact address only to the patient. A six digit arrival code is shown to the patient after request and checked by the nurse before the visit can start.
+- These screens reuse existing patterns. Stage 9 introduces no new @oda/ui pattern.

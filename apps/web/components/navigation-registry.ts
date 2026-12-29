@@ -33,6 +33,7 @@ export const navigationRegistry: Record<Role, readonly Section[]> = {
   doctor_allied_health: [
     'dashboard',
     'queue',
+    'bookings',
     'records',
     'channels',
     'earnings',

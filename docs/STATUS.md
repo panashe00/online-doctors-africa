@@ -272,3 +272,16 @@ Stage 8 Playwright   360px keyboard and accessibility check passed
 ```
 
 Screenshots: [marketplace at 360px](screenshots/orders-marketplace-360.png) and [cart at 360px](screenshots/orders-cart-360.png).
+
+## Stage 9 — In-person and home-visit bookings · 2026-12-29
+
+Added in-person and home-visit booking orders with provider acceptance, unique slot claims, a 15-minute in-person payment window and expiry that releases the slot. Home visits place a wallet ledger hold at request time, release it on decline or cancellation/no-show paths, verify the arrival code before visit start, and capture the hold on completion. A configurable post-departure patient cancellation fee uses `HOME_VISIT_CANCEL_FEE_BPS` (default 0). The payment capability object reports no auth-and-capture support for the fake provider; the wallet hold fallback is recorded in [ADR-004](adr/ADR-004-home-visit-wallet-holds.md).
+
+PostGIS stores visit and ping locations as geography points. Nearest-nurse lookup uses a GiST-backed distance filter and fresh provider pings. Patient and provider booking screens, the provider request console and the admin active visits list use existing shared UI patterns. No new UI pattern was added.
+
+### Verification
+
+- `pnpm lint`, `pnpm typecheck`, `pnpm build`, and `pnpm test` pass. Unit totals: API 194, web 45, UI 42. API integration: 11 suites, 77 tests passed, including competing slot acceptance, hold lifecycle, masking, grace expiry, payment settlement and nearest nurse lookup.
+- Stage 9 Playwright passes at 360px with keyboard input/submission, an axe scan, and the offline state. Full `pnpm test:e2e`: 9 passed, 3 failed in existing EHR, orders and queue journeys (`Answer call` absent, Cart heading absent, queue position text absent).
+- `pnpm design:contrast` and `pnpm design:budget` pass. No new @oda/ui pattern was needed; Stage 9 uses SlotPicker, ProfileCard, DataView, Money, StatusBadge and ReviewQueueList.
+- Prisma migration and demo seed were applied locally. Screenshot: [home visit request at 360px](screenshots/bookings-request-360.png).
