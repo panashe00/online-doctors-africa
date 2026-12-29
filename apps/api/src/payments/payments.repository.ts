@@ -90,4 +90,7 @@ export class PaymentsRepository {
       ...(after ? { cursor: { id: after }, skip: 1 } : {}),
     });
   }
+  webhookBacklog(before: Date) {
+    return this.db.webhookEvent.count({ where: { outcome: 'processing', createdAt: { lt: before } } });
+  }
 }

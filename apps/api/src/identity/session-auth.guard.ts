@@ -50,7 +50,9 @@ export class OriginGuard implements CanActivate {
   canActivate(context: ExecutionContext): boolean {
     const request = context.switchToHttp().getRequest<AuthRequest>();
     if (request.method === 'GET') return true;
-    if (request.headers.origin !== this.config.getOrThrow<string>('WEB_ORIGIN'))
+    const allowed = (this.config.get<string>('WEB_ALLOWED_ORIGINS') || this.config.getOrThrow<string>('WEB_ORIGIN'))
+      .split(',').map((origin) => origin.trim()).filter(Boolean);
+    if (!allowed.includes(request.headers.origin ?? ''))
       throw new ForbiddenException();
     return true;
   }

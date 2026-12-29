@@ -3469,6 +3469,183 @@
         },
         "tags": ["bookings"]
       }
+    },
+    "/privacy/policy": {
+      "get": {
+        "operationId": "PrivacyController_policy",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyPolicyResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["privacy"]
+      }
+    },
+    "/privacy/consents": {
+      "post": {
+        "operationId": "PrivacyController_consent",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["privacy"]
+      },
+      "get": {
+        "operationId": "PrivacyController_consents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentList"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["privacy"]
+      }
+    },
+    "/privacy/data-subject-requests": {
+      "post": {
+        "operationId": "PrivacyController_createRequest",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataSubjectRequestInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSubjectRequestResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["privacy"]
+      },
+      "get": {
+        "operationId": "PrivacyController_ownRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSubjectRequestList"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["privacy"]
+      }
+    },
+    "/privacy/admin/data-subject-requests": {
+      "get": {
+        "operationId": "PrivacyController_adminRequests",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSubjectRequestList"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["privacy"]
+      }
+    },
+    "/privacy/admin/data-subject-requests/{id}/status": {
+      "patch": {
+        "operationId": "PrivacyController_transition",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DataSubjectRequestStatusInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DataSubjectRequestResult"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["privacy"]
+      }
     }
   },
   "info": {
@@ -5765,6 +5942,143 @@
           }
         },
         "required": ["latitude", "longitude"]
+      },
+      "PrivacyPolicyResult": {
+        "type": "object",
+        "properties": {
+          "consentNoticeText": {
+            "type": "string"
+          },
+          "consentNoticeVersion": {
+            "type": "string"
+          },
+          "minorConsentPolicy": {
+            "type": "string",
+            "enum": ["disabled", "guardian-required", "counsel-configured"]
+          },
+          "hostingRegion": {
+            "type": "string"
+          },
+          "retentionPeriodsDays": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "required": [
+          "consentNoticeText",
+          "consentNoticeVersion",
+          "minorConsentPolicy",
+          "hostingRegion",
+          "retentionPeriodsDays"
+        ]
+      },
+      "ConsentInput": {
+        "type": "object",
+        "properties": {
+          "purpose": {
+            "type": "string",
+            "enum": ["terms", "privacy", "health_data", "telemedicine"]
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["granted", "withdrawn"]
+          }
+        },
+        "required": ["purpose", "decision"]
+      },
+      "ConsentResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "purpose": {
+            "type": "string",
+            "enum": ["terms", "privacy", "health_data", "telemedicine"]
+          },
+          "decision": {
+            "type": "string",
+            "enum": ["granted", "withdrawn"]
+          },
+          "noticeVersion": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "purpose", "decision", "noticeVersion", "createdAt"]
+      },
+      "ConsentList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ConsentResult"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "DataSubjectRequestInput": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["access", "correction", "deletion", "restriction"]
+          }
+        },
+        "required": ["type"]
+      },
+      "DataSubjectRequestResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "type": {
+            "type": "string",
+            "enum": ["access", "correction", "deletion", "restriction"]
+          },
+          "status": {
+            "type": "string",
+            "enum": ["received", "reviewing", "fulfilled", "rejected"]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "type", "status", "createdAt", "updatedAt"]
+      },
+      "DataSubjectRequestList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DataSubjectRequestResult"
+            }
+          }
+        },
+        "required": ["items"]
+      },
+      "DataSubjectRequestStatusInput": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["received", "reviewing", "fulfilled", "rejected"]
+          }
+        },
+        "required": ["status"]
       }
     }
   }

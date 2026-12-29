@@ -15,7 +15,8 @@ export class BookingJobs implements OnModuleInit, OnModuleDestroy {
     const connection = { host: url.hostname, port: Number(url.port || 6379), username: url.username ? decodeURIComponent(url.username) : undefined, password: url.password ? decodeURIComponent(url.password) : undefined, db: Number(url.pathname.slice(1) || 0), ...(url.protocol === 'rediss:' ? { tls: {} } : {}), maxRetriesPerRequest: null };
     this.queue = new Queue('oda-bookings', { connection });
     this.worker = new Worker('oda-bookings', async () => { await this.bookings.expirePaymentWindows(); }, { connection, concurrency: 1 });
-    this.worker.on('error', () => this.logger.error('Booking worker unavailable'));
+    this.worker.on('error', () => this.logger.error(JSON.stringify({ event: 'queue_anomaly' })));
+    this.worker.on('failed', () => this.logger.error(JSON.stringify({ event: 'queue_anomaly' })));
     await this.queue.upsertJobScheduler('expire-payment-window', { every: 10000 }, { name: 'expire-payment-window' });
   }
   async onModuleDestroy() { await this.worker?.close(); await this.queue?.close(); }

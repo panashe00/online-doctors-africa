@@ -1764,6 +1764,86 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/privacy/policy': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PrivacyController_policy'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/privacy/consents': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PrivacyController_consents'];
+    put?: never;
+    post: operations['PrivacyController_consent'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/privacy/data-subject-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PrivacyController_ownRequests'];
+    put?: never;
+    post: operations['PrivacyController_createRequest'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/privacy/admin/data-subject-requests': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PrivacyController_adminRequests'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/privacy/admin/data-subject-requests/{id}/status': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['PrivacyController_transition'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2502,6 +2582,56 @@ export interface components {
     LocationPingDto: {
       latitude: number;
       longitude: number;
+    };
+    PrivacyPolicyResult: {
+      consentNoticeText: string;
+      consentNoticeVersion: string;
+      /** @enum {string} */
+      minorConsentPolicy: 'disabled' | 'guardian-required' | 'counsel-configured';
+      hostingRegion: string;
+      retentionPeriodsDays: {
+        [key: string]: number;
+      };
+    };
+    ConsentInput: {
+      /** @enum {string} */
+      purpose: 'terms' | 'privacy' | 'health_data' | 'telemedicine';
+      /** @enum {string} */
+      decision: 'granted' | 'withdrawn';
+    };
+    ConsentResult: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      purpose: 'terms' | 'privacy' | 'health_data' | 'telemedicine';
+      /** @enum {string} */
+      decision: 'granted' | 'withdrawn';
+      noticeVersion: string;
+      createdAt: string;
+    };
+    ConsentList: {
+      items: components['schemas']['ConsentResult'][];
+    };
+    DataSubjectRequestInput: {
+      /** @enum {string} */
+      type: 'access' | 'correction' | 'deletion' | 'restriction';
+    };
+    DataSubjectRequestResult: {
+      /** Format: uuid */
+      id: string;
+      /** @enum {string} */
+      type: 'access' | 'correction' | 'deletion' | 'restriction';
+      /** @enum {string} */
+      status: 'received' | 'reviewing' | 'fulfilled' | 'rejected';
+      createdAt: string;
+      updatedAt: string;
+    };
+    DataSubjectRequestList: {
+      items: components['schemas']['DataSubjectRequestResult'][];
+    };
+    DataSubjectRequestStatusInput: {
+      /** @enum {string} */
+      status: 'received' | 'reviewing' | 'fulfilled' | 'rejected';
     };
   };
   responses: never;
@@ -5010,6 +5140,155 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  PrivacyController_policy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PrivacyPolicyResult'];
+        };
+      };
+    };
+  };
+  PrivacyController_consents: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentList'];
+        };
+      };
+    };
+  };
+  PrivacyController_consent: {
+    parameters: {
+      query?: never;
+      header: {
+        'idempotency-key': string;
+      };
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ConsentInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ConsentResult'];
+        };
+      };
+    };
+  };
+  PrivacyController_ownRequests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DataSubjectRequestList'];
+        };
+      };
+    };
+  };
+  PrivacyController_createRequest: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DataSubjectRequestInput'];
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DataSubjectRequestResult'];
+        };
+      };
+    };
+  };
+  PrivacyController_adminRequests: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DataSubjectRequestList'];
+        };
+      };
+    };
+  };
+  PrivacyController_transition: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['DataSubjectRequestStatusInput'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['DataSubjectRequestResult'];
+        };
       };
     };
   };

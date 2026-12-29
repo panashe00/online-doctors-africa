@@ -94,3 +94,8 @@ Entity context uses the same earnings screen and balance card as personal provid
 - Patients receive the latest nurse GPS point, last-updated time and straight-line distance while the nurse is en route. The nurse shares updates through the browser location permission and an idempotent booking write.
 - Home visit exact addresses are withheld by the API from nurses until acceptance. The request screen shows the exact address only to the patient. A six digit arrival code is shown to the patient after request and checked by the nurse before the visit can start.
 - Request forms reuse FormField, Input, Button and OfflineBanner. Disabled actions retain readable text contrast. These screens reuse existing patterns; Stage 9 introduces no new @oda/ui pattern.
+
+## Stage 10 use
+
+- Stage 10 adds API and infrastructure controls and does not add a user-facing screen. It introduces no new interaction pattern and does not consume a screen pattern from this catalog.
+- Consent event capture and data-subject request tracking are API endpoints. Existing Consent notice guidance remains the design reference if a future screen is added; counsel-approved text and minor handling remain deployment policy inputs.

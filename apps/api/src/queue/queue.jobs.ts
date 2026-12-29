@@ -46,7 +46,9 @@ export class QueueJobs implements OnModuleInit, OnModuleDestroy {
       },
       { connection }
     );
-    this.worker.on('error', () => this.logger.error('Queue worker unavailable'));
+    this.worker.on('error', () => this.logger.error(JSON.stringify({ event: 'queue_anomaly' })));
+    this.worker.on('failed', () => this.logger.error(JSON.stringify({ event: 'queue_anomaly' })));
+    this.queue.on('error', () => this.logger.error(JSON.stringify({ event: 'queue_anomaly' })));
     this.updates.events.on('updated', this.listener);
     await this.queue.upsertJobScheduler('recover', { every: 5000 }, { name: 'recover' });
   }

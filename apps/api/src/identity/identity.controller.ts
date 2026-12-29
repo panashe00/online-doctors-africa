@@ -1,5 +1,6 @@
 import { Body, Controller, Get, HttpCode, Inject, Post, Req, Res, UseGuards } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { Throttle } from '@nestjs/throttler';
 import {
   ApiBody,
   ApiCreatedResponse,
@@ -39,6 +40,7 @@ export class IdentityController {
   ) {}
 
   @Post('otp')
+  @Throttle({ default: { limit: Number(process.env.NODE_ENV === 'test' ? 10_000 : (process.env.AUTH_RATE_LIMIT_LIMIT ?? 5)), ttl: Number(process.env.RATE_LIMIT_TTL_MS ?? 60_000) } })
   @ApiBody({ type: RequestOtpDto })
   @ApiCreatedResponse({ type: ChallengeDto })
   requestOtp(@Body() body: RequestOtpDto, @Req() request: AuthRequest): Promise<ChallengeDto> {
@@ -46,6 +48,7 @@ export class IdentityController {
   }
 
   @Post('verify')
+  @Throttle({ default: { limit: Number(process.env.NODE_ENV === 'test' ? 10_000 : (process.env.AUTH_RATE_LIMIT_LIMIT ?? 5)), ttl: Number(process.env.RATE_LIMIT_TTL_MS ?? 60_000) } })
   @ApiBody({ type: VerifyOtpDto })
   @ApiCreatedResponse({ type: SessionDto })
   async verify(

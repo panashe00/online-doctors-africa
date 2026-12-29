@@ -10,3 +10,8 @@ allowBuilds:
   esbuild: true
   msgpackr-extract: false
   prisma: true
+  protobufjs: true
+overrides:
+  postcss: 8.5.35
+  deepmerge-ts: 8.0.0
+  effect: 3.22.1

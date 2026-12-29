@@ -28,8 +28,106 @@ model User {
   createdAt DateTime   @default(now())
   roles     UserRole[]
   sessions  Session[]
+  consentEvents ConsentEvent[]
+  consentCommands ConsentCommand[]
+  privacyRequests DataSubjectRequest[]
+  privacyRequestEvents DataSubjectRequestEvent[] @relation("PrivacyRequestActor")
+  privacyAudits PrivacyAudit[]
 
   @@map("users")
+}
+
+enum ConsentPurpose {
+  terms
+  privacy
+  health_data
+  telemedicine
+}
+
+enum ConsentDecision {
+  granted
+  withdrawn
+}
+
+enum DataSubjectRequestType {
+  access
+  correction
+  deletion
+  restriction
+}
+
+enum DataSubjectRequestStatus {
+  received
+  reviewing
+  fulfilled
+  rejected
+}
+
+model ConsentEvent {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  purpose ConsentPurpose
+  decision ConsentDecision
+  noticeVersion String
+  noticeText String
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id])
+  commands ConsentCommand[]
+
+  @@index([userId, purpose, createdAt])
+  @@map("consent_events")
+}
+
+model ConsentCommand {
+  userId String @db.Uuid
+  key String
+  fingerprint String
+  eventId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id])
+  event ConsentEvent @relation(fields: [eventId], references: [id])
+
+  @@id([userId, key])
+  @@index([eventId])
+  @@map("consent_commands")
+}
+
+model DataSubjectRequest {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid
+  type DataSubjectRequestType
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user User @relation(fields: [userId], references: [id])
+  events DataSubjectRequestEvent[]
+
+  @@index([userId, createdAt])
+  @@map("data_subject_requests")
+}
+
+model DataSubjectRequestEvent {
+  id String @id @default(uuid()) @db.Uuid
+  requestId String @db.Uuid
+  actorId String @db.Uuid
+  status DataSubjectRequestStatus
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  request DataSubjectRequest @relation(fields: [requestId], references: [id])
+  actor User @relation("PrivacyRequestActor", fields: [actorId], references: [id])
+
+  @@index([requestId, createdAt])
+  @@index([status, createdAt])
+  @@map("data_subject_request_events")
+}
+
+model PrivacyAudit {
+  id String @id @default(uuid()) @db.Uuid
+  actorId String @db.Uuid
+  action String
+  subjectId String @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  actor User @relation(fields: [actorId], references: [id])
+
+  @@index([subjectId, createdAt])
+  @@map("privacy_audit")
 }
 
 model UserRole {
