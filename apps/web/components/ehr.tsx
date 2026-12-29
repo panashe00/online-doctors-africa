@@ -15,7 +15,9 @@ import {
   FileUpload,
   FormularySelector,
   ListDetail,
+  Inline,
   PageHeader,
+  RecommendedTag,
   SensitiveField,
   Stack,
   WidgetFrame,
@@ -68,7 +70,86 @@ function useRecord(userId: string, id: string) {
   });
 }
 
-function RecordContents({ userId, id }: { userId: string; id: string }) {
+function PrescriptionPharmacyOptions({
+  userId,
+  prescriptionId,
+}: {
+  userId: string;
+  prescriptionId: string;
+}) {
+  const t = useTranslations('orders');
+  const client = useQueryClient();
+  const online = useOnline();
+  const [creating, setCreating] = useState<string | null>(null);
+  const [createFailed, setCreateFailed] = useState(false);
+  const requestKeys = useRef(new Map<string, string>());
+  const query = useQuery({
+    queryKey: ['orders', 'pharmacies', prescriptionId],
+    queryFn: async () => {
+      const { data } = await authApi.GET('/orders/pharmacies', {
+        params: { query: { prescriptionId } },
+      });
+      if (!data) throw new Error('pharmacies');
+      return data.items;
+    },
+    retry: false,
+  });
+  const create = async (entityId: string) => {
+    setCreating(entityId);
+    setCreateFailed(false);
+    try {
+      const key = requestKeys.current.get(entityId) ?? crypto.randomUUID();
+      requestKeys.current.set(entityId, key);
+      const { data } = await authApi.POST('/orders', {
+        params: { header: { 'idempotency-key': key } },
+        body: { type: 'prescription_fulfilment', entityId, prescriptionId },
+      });
+      if (!data) throw new Error('order');
+      requestKeys.current.delete(entityId);
+      await client.invalidateQueries({ queryKey: ['orders', 'mine', userId] });
+    } catch {
+      setCreateFailed(true);
+    } finally {
+      setCreating(null);
+    }
+  };
+  return (
+    <WidgetFrame title={t('choosePharmacy')}>
+      <DataView
+        state={
+          !online
+            ? 'offline'
+            : query.isPending
+              ? 'loading'
+              : query.isError
+                ? 'error'
+                : query.data?.length
+                  ? 'ready'
+                  : 'empty'
+        }
+        empty={<EmptyState title={t('noPharmacies')} />}
+        error={t('loadError')}
+        onRetry={() => void query.refetch()}
+      >
+        {createFailed && <ErrorState description={t('actionFailed')} />}
+        {query.data?.map((pharmacy) => (
+          <Inline key={pharmacy.id}>
+            <span>{pharmacy.name}</span>
+            {pharmacy.recommended && <RecommendedTag />}
+            <Button
+              disabled={!online || creating !== null}
+              onClick={() => void create(pharmacy.id)}
+            >
+              {t('requestQuote')}
+            </Button>
+          </Inline>
+        ))}
+      </DataView>
+    </WidgetFrame>
+  );
+}
+
+function RecordContents({ userId, id, patient }: { userId: string; id: string; patient: boolean }) {
   const t = useTranslations('ehr');
   const online = useOnline();
   const query = useRecord(userId, id);
@@ -148,6 +229,9 @@ function RecordContents({ userId, id }: { userId: string; id: string }) {
                       .join('\n')}
                     onReveal={reveal}
                   />
+                  {patient && (
+                    <PrescriptionPharmacyOptions userId={userId} prescriptionId={rx.id} />
+                  )}
                   <ActionLink
                     href={'/api/ehr/encounters/' + id + '/prescriptions/' + rx.id + '/pdf'}
                     accessibleName={t('downloadPrescription', { number: index + 1 })}
@@ -316,7 +400,7 @@ export function HealthRecords({
       ) : nurse ? (
         <NurseVitals userId={userId} id={selected} />
       ) : (
-        <RecordContents userId={userId} id={selected} />
+        <RecordContents userId={userId} id={selected} patient={mode === 'patient'} />
       )}
     </Stack>
   ) : (

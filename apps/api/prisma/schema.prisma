@@ -191,6 +191,223 @@ model VerificationNotification {
   @@map("verification_notifications")
 }
 
+enum EntityPharmacyStatus {
+  none
+  pending
+  approved
+  rejected
+  revoked
+}
+
+enum EntityMemberRole {
+  admin
+  staff
+}
+
+enum EntityMemberStatus {
+  invited
+  active
+  declined
+  revoked
+}
+
+enum AffiliationStatus {
+  pending
+  active
+  declined
+  revoked
+}
+
+enum OrderStatus {
+  draft
+  quote_pending
+  quoted
+  awaiting_payment
+  paid
+  confirmed
+  preparing
+  ready
+  dispatched
+  delivered
+  declined
+  cancelled
+  failed
+}
+
+enum QuoteItemAvailability {
+  in_stock
+  substitute
+  unavailable
+}
+
+model Entity {
+  id                       String               @id @default(uuid()) @db.Uuid
+  type                     String
+  name                     String
+  registeredName           String               @map("registered_name")
+  pharmacyDepartmentStatus EntityPharmacyStatus @default(none) @map("pharmacy_department_status")
+  createdAt                DateTime             @default(now()) @map("created_at")
+  members                  EntityMember[]
+  services                 EntityService[]
+  products                 Product[]
+  orders                   Order[]
+  sentAffiliations         Affiliation[]        @relation("AffiliationSource")
+  receivedAffiliations     Affiliation[]        @relation("AffiliationTarget")
+  @@index([type, name])
+  @@map("entities")
+}
+
+model EntityMember {
+  id        String             @id @default(uuid()) @db.Uuid
+  entityId  String             @map("entity_id") @db.Uuid
+  userId    String             @map("user_id") @db.Uuid
+  role      EntityMemberRole   @default(staff)
+  status    EntityMemberStatus @default(invited)
+  createdAt DateTime           @default(now()) @map("created_at")
+  entity    Entity             @relation(fields: [entityId], references: [id])
+  @@unique([entityId, userId])
+  @@index([userId, status])
+  @@map("entity_members")
+}
+
+model Affiliation {
+  id               String            @id @default(uuid()) @db.Uuid
+  sourceEntityId   String            @map("source_entity_id") @db.Uuid
+  targetEntityId   String?           @map("target_entity_id") @db.Uuid
+  targetUserId     String?           @map("target_user_id") @db.Uuid
+  type             String            @default("partner")
+  status           AffiliationStatus @default(pending)
+  invitedByUserId  String            @map("invited_by_user_id") @db.Uuid
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+  sourceEntity     Entity            @relation("AffiliationSource", fields: [sourceEntityId], references: [id])
+  targetEntity     Entity?           @relation("AffiliationTarget", fields: [targetEntityId], references: [id])
+  @@index([sourceEntityId, status])
+  @@index([targetEntityId, status])
+  @@index([targetUserId, status])
+  @@map("affiliations")
+}
+
+model EntityService {
+  id          String        @id @default(uuid()) @db.Uuid
+  entityId    String        @map("entity_id") @db.Uuid
+  name        String
+  description String
+  amount      BigInt
+  currency    LedgerCurrency
+  durationMin Int?          @map("duration_min")
+  capacity    Int           @default(1)
+  active      Boolean       @default(true)
+  entity      Entity        @relation(fields: [entityId], references: [id])
+  @@index([entityId, active])
+  @@map("entity_services")
+}
+
+model Product {
+  id          String          @id @default(uuid()) @db.Uuid
+  entityId    String          @map("entity_id") @db.Uuid
+  name        String
+  description String
+  category    String
+  amount      BigInt
+  currency    LedgerCurrency
+  active      Boolean         @default(true)
+  entity      Entity          @relation(fields: [entityId], references: [id])
+  inventory   InventoryItem?
+  @@index([entityId, active])
+  @@map("products")
+}
+
+model InventoryItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  productId String   @unique @map("product_id") @db.Uuid
+  quantity  Int      @default(0)
+  updatedAt DateTime @updatedAt @map("updated_at")
+  product   Product  @relation(fields: [productId], references: [id])
+  @@map("inventory_items")
+}
+
+model Order {
+  id               String      @id @default(uuid()) @db.Uuid
+  patientId        String      @map("patient_id") @db.Uuid
+  entityId         String      @map("entity_id") @db.Uuid
+  type             String
+  status           OrderStatus @default(draft)
+  amount           BigInt      @default(0)
+  currency         LedgerCurrency
+  paymentIntentId  String?     @unique @map("payment_intent_id") @db.Uuid
+  prescriptionId   String?     @map("prescription_id") @db.Uuid
+  fulfillment      String?
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
+  entity           Entity      @relation(fields: [entityId], references: [id])
+  items            OrderItem[]
+  events           OrderEvent[]
+  quotes           PharmacyQuote[]
+  @@index([patientId, createdAt])
+  @@index([entityId, status, createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String  @id @default(uuid()) @db.Uuid
+  orderId     String  @map("order_id") @db.Uuid
+  productId   String? @map("product_id") @db.Uuid
+  serviceId   String? @map("service_id") @db.Uuid
+  quantity    Int     @default(1)
+  unitAmount  BigInt  @map("unit_amount")
+  currency    LedgerCurrency
+  order       Order   @relation(fields: [orderId], references: [id])
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model OrderEvent {
+  id        String      @id @default(uuid()) @db.Uuid
+  orderId   String      @map("order_id") @db.Uuid
+  actorId   String      @map("actor_id") @db.Uuid
+  action    String
+  status    OrderStatus
+  createdAt DateTime    @default(now()) @map("created_at")
+  order     Order       @relation(fields: [orderId], references: [id])
+  @@index([orderId, createdAt])
+  @@map("order_events")
+}
+
+model OrderWrite {
+  actorId     String   @map("actor_id") @db.Uuid
+  key         String
+  fingerprint String
+  referenceId String   @map("reference_id") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at")
+  @@id([actorId, key])
+  @@map("order_writes")
+}
+
+model EntityPharmacyVerification {
+  id             String   @id @default(uuid()) @db.Uuid
+  entityId       String   @map("entity_id") @db.Uuid
+  applicantId    String   @map("applicant_id") @db.Uuid
+  submissionId   String?  @map("submission_id") @db.Uuid
+  status         EntityPharmacyStatus @default(pending)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+  @@unique([entityId, submissionId])
+  @@index([status, updatedAt])
+  @@map("entity_pharmacy_verifications")
+}
+
+model EntityPharmacyEvent {
+  id        String               @id @default(uuid()) @db.Uuid
+  entityId  String               @map("entity_id") @db.Uuid
+  actorId   String               @map("actor_id") @db.Uuid
+  action    String
+  status    EntityPharmacyStatus
+  createdAt DateTime             @default(now()) @map("created_at")
+  @@index([entityId, createdAt])
+  @@map("entity_pharmacy_events")
+}
+
 enum LedgerCurrency {
   USD
   ZWG
@@ -352,6 +569,7 @@ model PaymentIntent {
   id             String        @id @default(uuid()) @db.Uuid
   ownerId        String        @db.Uuid
   purpose        String
+  resourceId     String?       @map("resource_id") @db.Uuid
   amount         BigInt
   currency       LedgerCurrency
   status         PaymentStatus @default(created)
@@ -692,6 +910,7 @@ model PrescriptionItem {
   instructions String
   prescription Prescription @relation(fields: [prescriptionId], references: [id])
   formularyItem FormularyItem @relation(fields: [formularyItemId], references: [id])
+  quoteItems PharmacyQuoteItem[]
   @@index([prescriptionId])
   @@map("prescription_items")
 }
@@ -700,10 +919,30 @@ model PharmacyQuote {
   id String @id @default(uuid()) @db.Uuid
   prescriptionId String @db.Uuid
   pharmacyId String? @db.Uuid
+  orderId String? @map("order_id") @db.Uuid
+  amount BigInt @default(0)
+  currency LedgerCurrency @default(USD)
+  status String @default("pending")
   createdAt DateTime @default(now())
   prescription Prescription @relation(fields: [prescriptionId], references: [id])
+  items PharmacyQuoteItem[]
+  order Order? @relation(fields: [orderId], references: [id])
   @@index([prescriptionId])
   @@map("pharmacy_quotes")
+}
+
+model PharmacyQuoteItem {
+  id                 String                 @id @default(uuid()) @db.Uuid
+  quoteId            String                 @map("quote_id") @db.Uuid
+  prescriptionItemId String                 @map("prescription_item_id") @db.Uuid
+  amount             BigInt
+  currency           LedgerCurrency
+  availability       QuoteItemAvailability
+  substitutionNotes  String?                @map("substitution_notes")
+  quote              PharmacyQuote          @relation(fields: [quoteId], references: [id])
+  prescriptionItem   PrescriptionItem       @relation(fields: [prescriptionItemId], references: [id])
+  @@unique([quoteId, prescriptionItemId])
+  @@map("pharmacy_quote_items")
 }
 
 model EhrWriteRequest {

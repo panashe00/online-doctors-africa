@@ -32,6 +32,11 @@ Running log of completed stages, open decisions, and known gaps for Online Docto
 | 2026-12-14 | Repository guidance and architecture baseline | Created `AGENTS.md`, this status log, and ADR-001.                                                       |
 | 2026-12-14 | Stage 0: Foundations                          | Implemented and verified locally; all CI-equivalent checks and Docker-backed integration/E2E tests pass. |
 
+## Stage 8 decisions · 2026-12-28
+
+- Entity-to-entity affiliations default to the `Partner` type only. Managed access is not stubbed; affiliation types and access resolution are registered extension points. See [ADR-002](adr/ADR-002-partner-affiliations.md). **Pending client confirmation.**
+- A clinic/hospital pharmacy department requires separate config-driven pharmacy verification. Its status gates the prescription inbox and pharmacy selection. See [ADR-003](adr/ADR-003-pharmacy-department-verification.md). **Pending client confirmation.**
+
 ## Stage 0 details
 
 - `pnpm dev:all` is the documented one-command local start. If local Postgres already owns port 5432, set both `POSTGRES_PORT` and `DATABASE_URL` in `.env` to use a free host port.
@@ -39,7 +44,6 @@ Running log of completed stages, open decisions, and known gaps for Online Docto
 - The GitHub Actions workflow runs install, lint, typecheck, unit and API integration tests, builds, and Playwright with PostGIS and Redis services.
 - The browser origin and API URL defaults use `127.0.0.1` consistently, matching the Playwright and CI setup.
 - The earlier npm registry and dependency build approval blockers are resolved. The frozen-lockfile install succeeds with the current `pnpm-workspace.yaml` approvals.
-
 
 ## Stage D2 verification
 
@@ -243,3 +247,28 @@ Screenshots show the [consult console](screenshots/ehr-console-360.png) and [pat
 The screen follow-up uses the shared ListDetail layout and dates to distinguish records. Nurse access changes now confirm the target account ID and vitals scope. Formulary search explains its minimum query, result options meet the shared touch target, and clinical forms show a saving state.
 
 Follow-up verification passed `pnpm lint`, `pnpm typecheck`, and `pnpm build`, plus the full `pnpm test` and `pnpm test:e2e` suites. UI tests now report 39 passing tests and Playwright reports 10 passed.
+
+## Stage 8 — Entities, affiliations and orders · 2026-12-28
+
+Stage 8 work is implemented on `stage-8`. Hospitals, clinics, labs and pharmacies now have entity membership and portal access, Partner affiliations, services, products/inventory, and a unified order core with registered handlers for service bookings, product purchases, prescription fulfilment and lab requests. The order state machine and cross-entity authorization are tested. Pharmacy prescription quotes can be reviewed, accepted and paid through the Stage 4 payment intent flow; a successful product payment decrements inventory.
+
+Facility pharmacy departments use a separate config-driven verification submission with facility name, licence/permit number and licence document. Department status is `none`, `pending`, `approved`, `rejected` or `revoked`; approved-only facility pharmacy selection and inbox routing are enforced. Pharmacy recommendations put Partner pharmacies first and show a recommended tag. The two design decisions remain **default pending client confirmation** in [ADR-002](adr/ADR-002-partner-affiliations.md) and [ADR-003](adr/ADR-003-pharmacy-department-verification.md).
+
+The design gate uses ProfileCard, DataView, Money, StatusBadge, RecommendedTag, PaymentSheet and SensitiveField. The review follow-up added ResponsiveGrid to `@oda/ui`, with Storybook examples and an accessibility test, before using it for entity, catalog and order cards; `docs/design/patterns.md` documents it. Entity team and bookings routes are distinct, providers and entity admins can see incoming Partner invitations, and the portal has staff, service, product and affiliation actions. Order status definitions cover the full lifecycle, order and payment retries preserve idempotency keys, action failures are visible, and product carts aggregate quantities within one entity and currency.
+
+Marketplace and cart screenshots were regenerated at 360px. The Playwright path checks keyboard navigation and axe accessibility. Design browser checks run serially to avoid concurrent axe runs against Storybook.
+
+### Verification
+
+```text
+pnpm db:migrate      passed; 26 migrations, schema up to date
+pnpm db:seed         passed
+pnpm lint            passed
+pnpm typecheck       passed
+pnpm test            passed; API unit 24 suites / 185, integration 10 suites / 70, web 11 files / 42, UI 10 files / 42
+pnpm test:e2e        11 passed
+pnpm design:check    passed; contrast, budget, Storybook, 100 browser and 4 visual checks
+Stage 8 Playwright   360px keyboard and accessibility check passed
+```
+
+Screenshots: [marketplace at 360px](screenshots/orders-marketplace-360.png) and [cart at 360px](screenshots/orders-cart-360.png).

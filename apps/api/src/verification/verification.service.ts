@@ -93,6 +93,15 @@ export class VerificationService {
         })),
     }));
   }
+  async entityPharmacySubmission(userId: string, id: string) {
+    return this.repo.read(async (store) => {
+      const record = await this.repo.required(store, id);
+      if (record.profile.userId !== userId) throw new ForbiddenException('Verification submission access denied');
+      if (record.profile.providerTypeId !== 'facility_pharmacy_department')
+        throw new BadRequestException('A facility pharmacy verification submission is required');
+      return { id: record.id, status: record.status };
+    });
+  }
   async mine(userId: string) {
     return this.repo.read(async (store) => ({
       items: (await store.mine(userId)).map((r) => this.describe(r)),
@@ -246,6 +255,10 @@ export class VerificationService {
     });
     if (action === 'approve' && practitionerTypes.includes(record.profile.providerTypeId)) {
       await this.identity.grantPractitioner(store.transaction, record.profile.userId);
+    }
+    if (record.profile.providerTypeId === 'facility_pharmacy_department') {
+      const departmentStatus = action === 'approve' ? 'approved' : action === 'reject' ? 'rejected' : action === 'request_info' ? 'pending' : undefined;
+      if (departmentStatus) await store.updatePharmacyDepartment(id, departmentStatus, userId, action);
     }
     await store.event(record.profileId, userId, action);
     for (const channel of this.channels)

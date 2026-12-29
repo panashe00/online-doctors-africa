@@ -30,6 +30,16 @@ export class EhrService {
     private readonly objects: EhrObjectStore
   ) {}
 
+  prescriptionRouting(actor: AuthPrincipal, prescriptionId: string) {
+    return this.repo.prescriptionRouting(actor, prescriptionId);
+  }
+  pharmacyQuoteItems(actor: AuthPrincipal, prescriptionId: string) {
+    return this.repo.pharmacyQuoteItems(actor, prescriptionId, this.cipher);
+  }
+  encryptQuoteNote(note: string, orderId: string, prescriptionItemId: string) {
+    return this.cipher.encrypt(note, `quote-note:${orderId}:${prescriptionItemId}`);
+  }
+
   private writeKey(key: string | undefined) {
     if (!key || !/^[a-zA-Z0-9_-]{8,128}$/.test(key))
       throw new BadRequestException('A valid idempotency key is required');

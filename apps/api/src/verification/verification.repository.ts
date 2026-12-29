@@ -131,6 +131,16 @@ export class VerificationStore {
       take: 50,
     });
   }
+  pharmacyDepartment(submissionId: string) {
+    return this.db.entityPharmacyVerification.findFirst({ where: { submissionId } });
+  }
+  async updatePharmacyDepartment(submissionId: string, status: 'pending' | 'approved' | 'rejected' | 'revoked', actorId: string, action: string) {
+    const link = await this.db.entityPharmacyVerification.findFirst({ where: { submissionId } });
+    if (!link) return;
+    await this.db.entityPharmacyVerification.update({ where: { id: link.id }, data: { status } });
+    await this.db.entity.update({ where: { id: link.entityId }, data: { pharmacyDepartmentStatus: status } });
+    await this.db.entityPharmacyEvent.create({ data: { entityId: link.entityId, actorId, action, status } });
+  }
 }
 
 @Injectable()

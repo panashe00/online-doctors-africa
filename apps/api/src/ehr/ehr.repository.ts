@@ -7,6 +7,7 @@ import {
 import { Prisma, type Encounter } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { type AuthPrincipal } from '../identity/token.service';
+import type { FieldCipher } from './field-cipher';
 
 export type EhrTx = Prisma.TransactionClient;
 export type AccessTarget = {
@@ -28,6 +29,56 @@ type Access = {
 @Injectable()
 export class EhrRepository {
   constructor(private readonly db: PrismaService) {}
+
+  async prescriptionRouting(actor: AuthPrincipal, prescriptionId: string) {
+    return this.db.$transaction(async (tx) => {
+      const prescription = await tx.prescription.findUnique({
+        where: { id: prescriptionId },
+        select: { id: true, prescriberId: true, encounter: { select: { id: true, patientId: true } } },
+      });
+      const allowed = actor.role === 'patient' && prescription?.encounter.patientId === actor.userId;
+      await tx.ehrAuditLog.create({
+        data: {
+          actorId: actor.userId,
+          patientId: prescription?.encounter.patientId ?? null,
+          action: 'prescription.route',
+          reason: 'patient_pharmacy_selection',
+          outcome: allowed ? 'allowed' : 'denied',
+          targetId: prescriptionId,
+        },
+      });
+      if (!allowed || !prescription) throw new ForbiddenException('Prescription routing access denied');
+      return { prescriptionId: prescription.id, patientId: prescription.encounter.patientId, prescriberId: prescription.prescriberId };
+    });
+  }
+
+  async pharmacyQuoteItems(actor: AuthPrincipal, prescriptionId: string, cipher: FieldCipher) {
+    return this.db.$transaction(async (tx) => {
+      const prescription = await tx.prescription.findUnique({
+        where: { id: prescriptionId },
+        include: { encounter: true, items: { include: { formularyItem: true } } },
+      });
+      const entity = actor.entityId ? await tx.entity.findUnique({ where: { id: actor.entityId } }) : null;
+      const entityCanFulfil = entity?.type === 'pharmacy' || (['hospital', 'clinic'].includes(entity?.type ?? '') && entity?.pharmacyDepartmentStatus === 'approved');
+      const allowed = actor.role === 'entity_admin' && !!actor.entityId && entityCanFulfil && !!prescription;
+      await tx.ehrAuditLog.create({
+        data: {
+          actorId: actor.userId,
+          patientId: prescription?.encounter.patientId ?? null,
+          action: 'prescription.pharmacy_quote.read',
+          reason: 'routed_prescription_quote',
+          outcome: allowed ? 'allowed' : 'denied',
+          targetId: prescriptionId,
+        },
+      });
+      if (!allowed || !prescription) throw new ForbiddenException('Prescription quote access denied');
+      return prescription.items.map((item) => ({
+        prescriptionItemId: item.id,
+        name: item.formularyItem.name,
+        ...JSON.parse(cipher.decrypt(item.instructions, 'prescription-item:' + item.id)) as { dosage: string; frequency: string; duration: string },
+      }));
+    });
+  }
 
   async access<T>(
     request: Access,

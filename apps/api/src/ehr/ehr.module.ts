@@ -19,5 +19,6 @@ import { EhrObjectStore } from './ehr-object-store';
     EhrObjectStore,
     { provide: FIELD_CIPHER, inject: [EhrKeys], useFactory: (keys: EhrKeys) => keys.cipher },
   ],
+  exports: [EhrService],
 })
 export class EhrModule {}

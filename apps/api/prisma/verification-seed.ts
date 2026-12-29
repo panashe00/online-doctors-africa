@@ -104,6 +104,13 @@ export const verificationSeeds = [
     documents: id === 'pharmacy' ? ['registration'] : ['registration', 'photo'],
     recommendPrescribe: false,
   })),
+  {
+    id: 'facility_pharmacy_department',
+    label: 'Facility pharmacy department',
+    fields: [field('facilityName'), field('licenseNumber')],
+    documents: ['pharmacyLicense'],
+    recommendPrescribe: false,
+  },
 ];
 export async function seedVerification(db: PrismaClient) {
   for (const item of verificationSeeds) {

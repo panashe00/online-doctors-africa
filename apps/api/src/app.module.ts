@@ -12,6 +12,8 @@ import { IdentityModule } from './identity/identity.module';
 import { VerificationModule } from './verification/verification.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
+import { EntitiesModule } from './entities/entities.module';
+import { OrdersModule } from './orders/orders.module';
 
 @Module({
   imports: [
@@ -53,6 +55,8 @@ import { RedisModule } from './redis/redis.module';
     ProviderDiscoveryModule,
     QueueModule,
     EhrModule,
+    EntitiesModule,
+    OrdersModule,
   ],
 })
 export class AppModule {}

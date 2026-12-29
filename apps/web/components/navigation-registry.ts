@@ -14,7 +14,9 @@ export type Section =
   | 'ledger'
   | 'earnings'
   | 'team'
-  | 'administration';
+  | 'administration'
+  | 'orders'
+  | 'affiliations';
 
 export const navigationRegistry: Record<Role, readonly Section[]> = {
   patient: [
@@ -24,6 +26,7 @@ export const navigationRegistry: Record<Role, readonly Section[]> = {
     'bookings',
     'records',
     'wallet',
+    'orders',
     'profile',
     'verification',
   ],
@@ -33,10 +36,20 @@ export const navigationRegistry: Record<Role, readonly Section[]> = {
     'records',
     'channels',
     'earnings',
+    'affiliations',
     'profile',
     'verification',
   ],
-  nurse: ['dashboard', 'records', 'bookings', 'channels', 'earnings', 'profile', 'verification'],
+  nurse: [
+    'dashboard',
+    'records',
+    'bookings',
+    'channels',
+    'earnings',
+    'affiliations',
+    'profile',
+    'verification',
+  ],
   entity_admin: ['dashboard', 'team', 'bookings', 'channels', 'earnings', 'profile'],
   platform_admin: ['dashboard', 'administration', 'queue', 'ledger', 'profile'],
 };
