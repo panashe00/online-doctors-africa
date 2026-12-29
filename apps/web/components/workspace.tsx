@@ -271,7 +271,7 @@ export function Workspace({ children }: { children: ReactNode }) {
         <ActiveVisitsScreen />
       ) : section === 'affiliations' && (role === 'doctor_allied_health' || role === 'nurse') ? (
         <AffiliationsInbox key={session.userId} />
-      ) : (section === 'team' || section === 'bookings') && role === 'entity_admin' ? (
+      ) : (section === 'team' || section === 'orders') && role === 'entity_admin' ? (
         <EntityPortal
           key={session.activeContext.entityId ?? session.userId}
           entityId={session.activeContext.entityId ?? undefined}

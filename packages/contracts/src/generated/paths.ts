@@ -2443,11 +2443,19 @@ export interface components {
       providerId: string;
       serviceId: string;
       slotId?: string;
-      reason?: string;
+      reason: string;
+      preferredStartAt?: string;
+      preferredEndAt?: string;
       exactAddress?: string;
       maskedArea?: string;
       latitude?: number;
       longitude?: number;
+    };
+    BookingTrackingDto: {
+      latitude: number;
+      longitude: number;
+      updatedAt: string;
+      distanceMeters?: number;
     };
     BookingResultDto: {
       id: string;
@@ -2455,6 +2463,9 @@ export interface components {
       kind: string;
       status: string;
       providerId: string;
+      providerDisplayName: string;
+      serviceName: string;
+      reason: string;
       minorUnits: string;
       /** @enum {string} */
       currency: 'USD' | 'ZWG';
@@ -2462,6 +2473,10 @@ export interface components {
       exactAddress?: string;
       arrivalCode?: string;
       paymentDeadline?: string;
+      preferredStartAt?: string;
+      preferredEndAt?: string;
+      tracking?: components['schemas']['BookingTrackingDto'];
+      slot?: Record<string, never> | null;
     };
     ActiveVisitsDto: {
       items: Record<string, never>[];

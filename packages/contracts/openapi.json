@@ -5570,6 +5570,12 @@
           "reason": {
             "type": "string"
           },
+          "preferredStartAt": {
+            "type": "string"
+          },
+          "preferredEndAt": {
+            "type": "string"
+          },
           "exactAddress": {
             "type": "string"
           },
@@ -5583,7 +5589,25 @@
             "type": "number"
           }
         },
-        "required": ["kind", "providerId", "serviceId"]
+        "required": ["kind", "providerId", "serviceId", "reason"]
+      },
+      "BookingTrackingDto": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number"
+          },
+          "longitude": {
+            "type": "number"
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "distanceMeters": {
+            "type": "number"
+          }
+        },
+        "required": ["latitude", "longitude", "updatedAt"]
       },
       "BookingResultDto": {
         "type": "object",
@@ -5601,6 +5625,15 @@
             "type": "string"
           },
           "providerId": {
+            "type": "string"
+          },
+          "providerDisplayName": {
+            "type": "string"
+          },
+          "serviceName": {
+            "type": "string"
+          },
+          "reason": {
             "type": "string"
           },
           "minorUnits": {
@@ -5621,9 +5654,33 @@
           },
           "paymentDeadline": {
             "type": "string"
+          },
+          "preferredStartAt": {
+            "type": "string"
+          },
+          "preferredEndAt": {
+            "type": "string"
+          },
+          "tracking": {
+            "$ref": "#/components/schemas/BookingTrackingDto"
+          },
+          "slot": {
+            "type": "object",
+            "nullable": true
           }
         },
-        "required": ["id", "orderId", "kind", "status", "providerId", "minorUnits", "currency"]
+        "required": [
+          "id",
+          "orderId",
+          "kind",
+          "status",
+          "providerId",
+          "providerDisplayName",
+          "serviceName",
+          "reason",
+          "minorUnits",
+          "currency"
+        ]
       },
       "ActiveVisitsDto": {
         "type": "object",

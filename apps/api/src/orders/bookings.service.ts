@@ -1,9 +1,10 @@
-import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { Role, type OrderStatus } from '@prisma/client';
-import { createHash, createHmac, randomInt } from 'node:crypto';
+import { createHash, createHmac, randomInt, randomUUID } from 'node:crypto';
 import type { AuthPrincipal } from '../identity/session-auth.guard';
 import { LedgerService } from '../ledger/ledger.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { FIELD_CIPHER, type FieldCipher } from '../ehr/field-cipher';
 import { BookingsRepository } from './bookings.repository';
 import { transitionBooking } from './booking-state';
 import type { CreateBookingDto } from './bookings.dto';
@@ -11,7 +12,7 @@ import type { CreateBookingDto } from './bookings.dto';
 const paymentGraceMs = 15 * 60 * 1000;
 @Injectable()
 export class BookingsService {
-  constructor(private readonly repo: BookingsRepository, private readonly db: PrismaService, private readonly ledger: LedgerService) {}
+  constructor(private readonly repo: BookingsRepository, private readonly db: PrismaService, private readonly ledger: LedgerService, @Inject(FIELD_CIPHER) private readonly cipher: FieldCipher) {}
   private key(key: string | undefined) {
     if (!key || !/^[a-zA-Z0-9_-]{8,128}$/.test(key)) throw new BadRequestException('A valid idempotency key is required');
     return key;
@@ -29,17 +30,29 @@ export class BookingsService {
     if (actor.role !== Role.patient && actor.role !== Role.nurse && actor.role !== Role.doctor_allied_health) throw new ForbiddenException();
     return booking;
   }
-  private view(booking: NonNullable<Awaited<ReturnType<BookingsRepository['view']>>>, actor: AuthPrincipal, arrivalCode?: string) {
+  private async view(booking: NonNullable<Awaited<ReturnType<BookingsRepository['view']>>>, actor: AuthPrincipal, arrivalCode?: string) {
     const isProvider = actor.role === Role.nurse || actor.role === Role.doctor_allied_health;
     const canSeeAddress = booking.kind === 'home_visit' && (actor.role === Role.patient || (isProvider && ['accepted', 'en_route', 'arrival_verified', 'in_progress', 'completed'].includes(booking.status)));
+    const canSeeReason = actor.role === Role.patient || isProvider;
+    const tracking = actor.role === Role.patient && booking.kind === 'home_visit' && ['en_route', 'arrival_verified', 'in_progress'].includes(booking.status)
+      ? await this.repo.latestTracking(booking.id)
+      : undefined;
     return {
       id: booking.id, orderId: booking.orderId, kind: booking.kind, status: booking.status, providerId: booking.providerId,
+      providerDisplayName: booking.provider.discoveryProfile?.displayName ?? 'Provider',
+      serviceName: booking.service?.name ?? (booking.kind === 'home_visit' ? 'Home visit' : 'Appointment'),
       minorUnits: booking.order.amount.toString(), currency: booking.order.currency,
+      ...(canSeeReason && booking.reasonEncrypted ? { reason: this.cipher.decrypt(booking.reasonEncrypted, `booking-reason:${booking.id}`) } : {}),
+      ...(booking.preferredStartAt ? { preferredStartAt: booking.preferredStartAt.toISOString() } : {}),
+      ...(booking.preferredEndAt ? { preferredEndAt: booking.preferredEndAt.toISOString() } : {}),
       ...(booking.location ? { maskedArea: booking.location.maskedArea } : {}),
-      ...(canSeeAddress && booking.location ? { exactAddress: booking.location.exactAddress } : {}),
+      ...(canSeeAddress && booking.location ? { exactAddress: booking.location.addressCiphertext
+        ? this.cipher.decrypt(booking.location.addressCiphertext, `visit-address:${booking.id}`)
+        : booking.location.exactAddress ?? undefined } : {}),
       ...(arrivalCode ? { arrivalCode } : {}),
       ...(booking.paymentDeadline ? { paymentDeadline: booking.paymentDeadline.toISOString() } : {}),
       slot: booking.slot ? { startsAt: booking.slot.startsAt.toISOString(), endsAt: booking.slot.endsAt.toISOString() } : null,
+      ...(tracking ? { tracking: { ...tracking, updatedAt: tracking.updatedAt.toISOString() } } : {}),
     };
   }
   async create(actor: AuthPrincipal, rawKey: string | undefined, body: CreateBookingDto) {
@@ -53,12 +66,16 @@ export class BookingsService {
       if (!body.slotId) throw new BadRequestException('An appointment slot is required');
       const slot = await this.db.bookingSlot.findUnique({ where: { id: body.slotId } });
       if (!slot || slot.providerId !== body.providerId || slot.startsAt <= new Date()) throw new BadRequestException('Appointment slot is unavailable');
-    } else if (!body.exactAddress || !body.maskedArea || body.latitude === undefined || body.longitude === undefined) {
-      throw new BadRequestException('A visit address and location are required');
+    } else if (!body.exactAddress || !body.maskedArea || body.latitude === undefined || body.longitude === undefined || !body.preferredStartAt || !body.preferredEndAt) {
+      throw new BadRequestException('A visit address, location and preferred time window are required');
     }
+    const preferredStartAt = body.preferredStartAt ? new Date(body.preferredStartAt) : undefined;
+    const preferredEndAt = body.preferredEndAt ? new Date(body.preferredEndAt) : undefined;
+    if (body.kind === 'home_visit' && (!preferredStartAt || !preferredEndAt || preferredStartAt <= new Date() || preferredEndAt <= preferredStartAt)) throw new BadRequestException('Choose a future preferred time window');
     const key = rawKey!;
-    const fingerprint = createHash('sha256').update(JSON.stringify(body)).digest('hex');
+    const fingerprint = createHmac('sha256', process.env.EHR_FIELD_KEY ?? 'oda-local-booking-fingerprint-key').update(JSON.stringify(body)).digest('hex');
     const arrivalCode = body.kind === 'home_visit' ? String(randomInt(100000, 1000000)) : undefined;
+    const bookingId = randomUUID();
     const result = await this.repo.write(actor.userId, key, fingerprint, async (tx) => {
       let holdId: string | undefined;
       if (body.kind === 'home_visit') {
@@ -66,10 +83,12 @@ export class BookingsService {
         holdId = hold.reference;
       }
       const booking = await this.repo.create(tx, {
-        patientId: actor.userId, providerId: body.providerId, kind: body.kind,
+        id: bookingId, patientId: actor.userId, providerId: body.providerId, serviceId: body.serviceId, kind: body.kind,
         ...(body.slotId ? { slotId: body.slotId } : {}), amount: service.minorUnits, currency: service.currency,
+        reasonEncrypted: this.cipher.encrypt(body.reason, `booking-reason:${bookingId}`),
+        ...(preferredStartAt ? { preferredStartAt } : {}), ...(preferredEndAt ? { preferredEndAt } : {}),
         ...(holdId ? { holdId } : {}),
-        ...(body.exactAddress ? { address: body.exactAddress, area: body.maskedArea, latitude: body.latitude, longitude: body.longitude } : {}),
+        ...(body.exactAddress ? { addressCiphertext: this.cipher.encrypt(body.exactAddress, `visit-address:${bookingId}`), area: body.maskedArea, latitude: body.latitude, longitude: body.longitude } : {}),
       });
       if (arrivalCode) await tx.arrivalCode.create({ data: { bookingId: booking.id, codeHash: this.codeHash(booking.id, arrivalCode), expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000) } });
       return { id: booking.id, value: undefined };
@@ -77,12 +96,17 @@ export class BookingsService {
     const booking = await this.getFor(actor, result.id);
     return this.view(booking, actor, arrivalCode);
   }
-  async get(actor: AuthPrincipal, id: string) { return this.view(await this.getFor(actor, id), actor); }
+  async get(actor: AuthPrincipal, id: string) {
+    const booking = await this.getFor(actor, id);
+    await this.repo.auditRead(booking.id, actor.userId, booking.status);
+    return this.view(booking, actor);
+  }
   async mine(actor: AuthPrincipal) {
     if (actor.role !== Role.patient && actor.role !== Role.nurse && actor.role !== Role.doctor_allied_health) throw new ForbiddenException();
     const profile = actor.role !== Role.patient ? await this.db.providerProfile.findFirst({ where: { userId: actor.userId }, select: { id: true } }) : null;
-    const rows = await this.db.booking.findMany({ where: actor.role === Role.patient ? { patientId: actor.userId } : { providerId: profile?.id }, include: { order: true, location: true, slot: true, events: true }, orderBy: { createdAt: 'desc' } });
-    return rows.map((row) => this.view(row, actor));
+    const rows = await this.db.booking.findMany({ where: actor.role === Role.patient ? { patientId: actor.userId } : { providerId: profile?.id }, include: { order: true, location: true, slot: true, events: true, provider: { include: { discoveryProfile: { select: { displayName: true, specialty: { select: { label: true } } } } } }, service: { select: { name: true } } }, orderBy: { createdAt: 'desc' } });
+    await this.repo.auditReads(rows, actor.userId);
+    return Promise.all(rows.map((row) => this.view(row, actor)));
   }
   private async assertProvider(actor: AuthPrincipal, providerId: string) {
     if (actor.role !== Role.nurse && actor.role !== Role.doctor_allied_health) throw new ForbiddenException();
@@ -163,7 +187,12 @@ export class BookingsService {
   async ping(actor: AuthPrincipal, key: string | undefined, id: string, latitude: number, longitude: number) {
     this.key(key); const booking = await this.repo.view(id); if (!booking) throw new NotFoundException('Booking not found'); await this.assertProvider(actor, booking.providerId);
     if (booking.kind !== 'home_visit' || booking.status !== 'en_route') throw new BadRequestException('Location sharing is only available while en route');
-    await this.repo.ping(id, booking.providerId, latitude, longitude); return { accepted: true };
+    await this.repo.write(actor.userId, key!, createHmac('sha256', process.env.EHR_FIELD_KEY ?? 'oda-local-booking-fingerprint-key').update(JSON.stringify([id, latitude, longitude])).digest('hex'), async (tx) => {
+      await this.repo.ping(id, booking.providerId, latitude, longitude, tx);
+      await this.repo.event(tx, id, actor.userId, 'nurse.location_shared', booking.status);
+      return { id, value: undefined };
+    });
+    return { accepted: true };
   }
   async providerPing(actor: AuthPrincipal, key: string | undefined, latitude: number, longitude: number) {
     this.key(key);
@@ -171,7 +200,7 @@ export class BookingsService {
     if (!Number.isFinite(latitude) || latitude < -90 || latitude > 90 || !Number.isFinite(longitude) || longitude < -180 || longitude > 180) throw new BadRequestException('Invalid coordinates');
     const profile = await this.db.providerProfile.findFirst({ where: { userId: actor.userId, providerTypeId: 'nurse' }, select: { id: true } });
     if (!profile) throw new NotFoundException('Nurse profile not found');
-    await this.repo.ping(null, profile.id, latitude, longitude);
+    await this.repo.writeProviderPing(actor.userId, key!, createHmac('sha256', process.env.EHR_FIELD_KEY ?? 'oda-local-booking-fingerprint-key').update(JSON.stringify([latitude, longitude])).digest('hex'), profile.id, latitude, longitude);
     return { accepted: true };
   }
   async createSlot(actor: AuthPrincipal, body: { startsAt: string; endsAt: string }) {
@@ -195,8 +224,9 @@ export class BookingsService {
   }
   async active(actor: AuthPrincipal) {
     if (actor.role !== Role.platform_admin) throw new ForbiddenException();
-    const items = await this.db.booking.findMany({ where: { kind: 'home_visit', status: { in: ['accepted', 'en_route', 'arrival_verified', 'in_progress'] } }, include: { location: true, order: true }, orderBy: { updatedAt: 'desc' } });
-    return { items: items.map((booking) => ({ id: booking.id, status: booking.status, providerId: booking.providerId, maskedArea: booking.location?.maskedArea, minorUnits: booking.order.amount.toString(), currency: booking.order.currency })) };
+    const items = await this.db.booking.findMany({ where: { kind: 'home_visit', status: { in: ['accepted', 'en_route', 'arrival_verified', 'in_progress'] } }, include: { location: true, order: true, pings: { orderBy: { createdAt: 'desc' }, take: 1, select: { createdAt: true } }, provider: { include: { discoveryProfile: { select: { displayName: true } } } } }, orderBy: { updatedAt: 'desc' } });
+    await this.repo.auditReads(items, actor.userId);
+    return { items: items.map((booking) => ({ id: booking.id, status: booking.status, providerDisplayName: booking.provider.discoveryProfile?.displayName ?? 'Provider', maskedArea: booking.location?.maskedArea, preferredStartAt: booking.preferredStartAt?.toISOString(), preferredEndAt: booking.preferredEndAt?.toISOString(), trackingUpdatedAt: booking.pings[0]?.createdAt.toISOString() })) };
   }
   async expirePaymentWindows(now = new Date()) {
     const due = await this.db.booking.findMany({ where: { kind: 'in_person', status: 'accepted', paymentDeadline: { lte: now } }, select: { id: true, orderId: true, patientId: true } });

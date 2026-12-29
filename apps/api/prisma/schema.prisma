@@ -130,6 +130,7 @@ model ProviderProfile {
   providerType ProviderType @relation(fields: [providerTypeId], references: [id])
   submission VerificationSubmission?
   discoveryProfile DiscoveryProfile?
+  bookings Booking[]
   @@unique([userId, providerTypeId])
   @@map("provider_profiles")
 }
@@ -374,15 +375,21 @@ model Booking {
   orderId       String    @unique @map("order_id") @db.Uuid
   patientId     String    @map("patient_id") @db.Uuid
   providerId    String    @map("provider_id") @db.Uuid
+  serviceId     String?   @map("service_id") @db.Uuid
   kind          String
   slotId        String?   @unique @map("slot_id") @db.Uuid
   requestedSlotId String? @map("requested_slot_id") @db.Uuid
   status        String
   holdId        String?   @map("hold_id") @db.Uuid
   paymentDeadline DateTime? @map("payment_deadline")
+  reasonEncrypted String? @map("reason_encrypted")
+  preferredStartAt DateTime? @map("preferred_start_at")
+  preferredEndAt DateTime? @map("preferred_end_at")
   createdAt     DateTime  @default(now()) @map("created_at")
   updatedAt     DateTime  @updatedAt @map("updated_at")
   order         Order     @relation(fields: [orderId], references: [id])
+  provider      ProviderProfile @relation(fields: [providerId], references: [id])
+  service       ProviderService? @relation(fields: [serviceId], references: [id])
   slot          BookingSlot? @relation(fields: [slotId], references: [id])
   requestedSlot BookingSlot? @relation("RequestedBookingSlot", fields: [requestedSlotId], references: [id])
   location      VisitLocation?
@@ -408,7 +415,8 @@ model ArrivalCode {
 model VisitLocation {
   id          String   @id @default(uuid()) @db.Uuid
   bookingId   String   @unique @map("booking_id") @db.Uuid
-  exactAddress String  @map("exact_address")
+  exactAddress String? @map("exact_address")
+  addressCiphertext String? @map("address_ciphertext")
   maskedArea  String   @map("masked_area")
   location    Unsupported("geography(Point, 4326)")?
   booking     Booking  @relation(fields: [bookingId], references: [id])
@@ -447,6 +455,15 @@ model BookingWrite {
   createdAt   DateTime @default(now()) @map("created_at")
   @@id([actorId, key])
   @@map("booking_writes")
+}
+
+model ProviderLocationWrite {
+  actorId String @map("actor_id") @db.Uuid
+  key String
+  fingerprint String
+  createdAt DateTime @default(now()) @map("created_at")
+  @@id([actorId, key])
+  @@map("provider_location_writes")
 }
 
 model OrderItem {
@@ -779,6 +796,7 @@ model ProviderService {
   minorUnits BigInt
   currency LedgerCurrency
   profile DiscoveryProfile @relation(fields: [profileId], references: [profileId], onDelete: Cascade)
+  bookings Booking[]
   @@index([profileId, currency, minorUnits])
   @@map("provider_services")
 }

@@ -1,12 +1,14 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsIn, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
+import { IsDateString, IsIn, IsNumber, IsOptional, IsString, IsUUID, Length, Matches, Max, Min } from 'class-validator';
 
 export class CreateBookingDto {
   @ApiProperty({ enum: ['in_person', 'home_visit'] }) @IsIn(['in_person', 'home_visit']) kind!: 'in_person' | 'home_visit';
   @ApiProperty() @IsUUID() providerId!: string;
   @ApiProperty() @IsUUID() serviceId!: string;
   @ApiPropertyOptional() @IsOptional() @IsUUID() slotId?: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 1000) reason?: string;
+  @ApiProperty() @IsString() @Length(5, 500) reason!: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() preferredStartAt?: string;
+  @ApiPropertyOptional() @IsOptional() @IsDateString() preferredEndAt?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(3, 500) exactAddress?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() @Length(2, 120) maskedArea?: string;
   @ApiPropertyOptional() @IsOptional() @IsNumber() @Min(-90) @Max(90) latitude?: number;
@@ -38,7 +40,13 @@ export class NearestNursesDto {
   @ApiProperty({ type: [Object] }) items!: { providerId: string; distanceMeters: number }[];
 }
 export class ActiveVisitsDto {
-  @ApiProperty({ type: [Object] }) items!: { id: string; status: string; providerId: string; maskedArea?: string; minorUnits: string; currency: 'USD' | 'ZWG' }[];
+  @ApiProperty({ type: [Object] }) items!: { id: string; status: string; providerDisplayName: string; maskedArea?: string; preferredStartAt?: string; preferredEndAt?: string; trackingUpdatedAt?: string }[];
+}
+export class BookingTrackingDto {
+  @ApiProperty() latitude!: number;
+  @ApiProperty() longitude!: number;
+  @ApiProperty() updatedAt!: string;
+  @ApiPropertyOptional() distanceMeters?: number;
 }
 export class BookingResultDto {
   @ApiProperty() id!: string;
@@ -46,10 +54,17 @@ export class BookingResultDto {
   @ApiProperty() kind!: string;
   @ApiProperty() status!: string;
   @ApiProperty() providerId!: string;
+  @ApiProperty() providerDisplayName!: string;
+  @ApiProperty() serviceName!: string;
+  @ApiProperty() reason!: string;
   @ApiProperty() minorUnits!: string;
   @ApiProperty({ enum: ['USD', 'ZWG'] }) currency!: 'USD' | 'ZWG';
   @ApiPropertyOptional() maskedArea?: string;
   @ApiPropertyOptional() exactAddress?: string;
   @ApiPropertyOptional() arrivalCode?: string;
   @ApiPropertyOptional() paymentDeadline?: string;
+  @ApiPropertyOptional() preferredStartAt?: string;
+  @ApiPropertyOptional() preferredEndAt?: string;
+  @ApiPropertyOptional({ type: BookingTrackingDto }) tracking?: BookingTrackingDto;
+  @ApiPropertyOptional({ type: Object, nullable: true }) slot?: { startsAt: string; endsAt: string } | null;
 }

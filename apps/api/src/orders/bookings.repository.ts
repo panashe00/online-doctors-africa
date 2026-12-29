@@ -23,7 +23,12 @@ export class BookingsRepository {
   async view(id: string) {
     return this.db.booking.findUnique({
       where: { id },
-      include: { order: true, location: true, slot: true, events: { orderBy: { createdAt: 'asc' } } },
+      include: {
+        order: true, location: true, slot: true,
+        provider: { include: { discoveryProfile: { select: { displayName: true, specialty: { select: { label: true } } } } } },
+        service: { select: { name: true } },
+        events: { orderBy: { createdAt: 'asc' } },
+      },
     });
   }
 
@@ -36,25 +41,27 @@ export class BookingsRepository {
   }
 
   async create(tx: Prisma.TransactionClient, data: {
-    patientId: string; providerId: string; kind: 'in_person' | 'home_visit'; slotId?: string;
+    id: string; patientId: string; providerId: string; serviceId: string; kind: 'in_person' | 'home_visit'; slotId?: string;
+    reasonEncrypted: string; preferredStartAt?: Date; preferredEndAt?: Date; addressCiphertext?: string;
     amount: bigint; currency: 'USD' | 'ZWG'; holdId?: string;
-    address?: string; area?: string; latitude?: number; longitude?: number;
+    area?: string; latitude?: number; longitude?: number;
   }) {
     const order = await tx.order.create({
       data: { patientId: data.patientId, entityId: null, type: data.kind === 'in_person' ? 'in_person_booking' : 'home_visit', status: 'requested', amount: data.amount, currency: data.currency },
     });
     const booking = await tx.booking.create({
       data: {
-        orderId: order.id, patientId: data.patientId, providerId: data.providerId, kind: data.kind,
+        id: data.id, orderId: order.id, patientId: data.patientId, providerId: data.providerId, serviceId: data.serviceId, kind: data.kind,
         requestedSlotId: data.kind === 'in_person' ? data.slotId : null,
-        status: 'requested', holdId: data.holdId,
+        status: 'requested', holdId: data.holdId, reasonEncrypted: data.reasonEncrypted,
+        preferredStartAt: data.preferredStartAt, preferredEndAt: data.preferredEndAt,
       },
     });
     await tx.orderEvent.create({ data: { orderId: order.id, actorId: data.patientId, action: 'booking.requested', status: 'requested' } });
     await tx.bookingEvent.create({ data: { bookingId: booking.id, actorId: data.patientId, action: 'booking.requested', status: 'requested' } });
     if (data.kind === 'home_visit') {
-      await tx.$executeRaw`INSERT INTO visit_locations (booking_id, exact_address, masked_area, location)
-        VALUES (${booking.id}::uuid, ${data.address!}, ${data.area!}, ST_SetSRID(ST_MakePoint(${data.longitude!}, ${data.latitude!}), 4326)::geography)`;
+      await tx.$executeRaw`INSERT INTO visit_locations (booking_id, address_ciphertext, masked_area, location)
+        VALUES (${booking.id}::uuid, ${data.addressCiphertext!}, ${data.area!}, ST_SetSRID(ST_MakePoint(${data.longitude!}, ${data.latitude!}), 4326)::geography)`;
     }
     return booking;
   }
@@ -98,8 +105,44 @@ export class BookingsRepository {
       LIMIT 50`;
   }
 
-  async ping(bookingId: string | null, providerId: string, latitude: number, longitude: number) {
-    await this.db.$executeRaw`INSERT INTO location_pings (booking_id, provider_id, location)
+  async ping(bookingId: string | null, providerId: string, latitude: number, longitude: number, tx?: Prisma.TransactionClient) {
+    const store = tx ?? this.db;
+    await store.$executeRaw`INSERT INTO location_pings (booking_id, provider_id, location)
       VALUES (${bookingId}::uuid, ${providerId}::uuid, ST_SetSRID(ST_MakePoint(${longitude}, ${latitude}), 4326)::geography)`;
+  }
+
+  async latestTracking(bookingId: string) {
+    const rows = await this.db.$queryRaw<{ latitude: number; longitude: number; updatedAt: Date; distanceMeters: number | null }[]>`
+      SELECT ST_Y(p.location::geometry) AS latitude, ST_X(p.location::geometry) AS longitude,
+        p.created_at AS "updatedAt",
+        CASE WHEN v.location IS NULL THEN NULL ELSE ST_Distance(p.location, v.location) END AS "distanceMeters"
+      FROM location_pings p
+      LEFT JOIN visit_locations v ON v.booking_id = ${bookingId}::uuid
+      WHERE p.booking_id = ${bookingId}::uuid
+      ORDER BY p.created_at DESC LIMIT 1`;
+    const latest = rows[0];
+    return latest ? { latitude: Number(latest.latitude), longitude: Number(latest.longitude), updatedAt: latest.updatedAt, ...(latest.distanceMeters === null ? {} : { distanceMeters: Number(latest.distanceMeters) }) } : undefined;
+  }
+
+  async auditRead(bookingId: string, actorId: string, status: string) {
+    await this.db.bookingEvent.create({ data: { bookingId, actorId, action: 'booking.details.read', status } });
+  }
+
+  async auditReads(rows: { id: string; status: string }[], actorId: string) {
+    if (!rows.length) return;
+    await this.db.bookingEvent.createMany({ data: rows.map((row) => ({ bookingId: row.id, actorId, action: 'booking.details.read', status: row.status })) });
+  }
+
+  async writeProviderPing(actorId: string, key: string, fingerprint: string, providerId: string, latitude: number, longitude: number) {
+    return this.db.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['provider-location-command', actorId, key])}, 0))::text`;
+      const prior = await tx.providerLocationWrite.findUnique({ where: { actorId_key: { actorId, key } } });
+      if (prior) {
+        if (prior.fingerprint !== fingerprint) throw new ConflictException('Idempotency key reused');
+        return;
+      }
+      await this.ping(null, providerId, latitude, longitude, tx);
+      await tx.providerLocationWrite.create({ data: { actorId, key, fingerprint } });
+    });
   }
 }

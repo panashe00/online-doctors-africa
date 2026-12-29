@@ -44,7 +44,12 @@ test('patient requests a nurse home visit from the profile at 360px', async ({ p
   const profileLink = page.getByRole('link', { name: /View profile/ }).first();
   await expect(profileLink).toBeVisible();
   await activate(page, profileLink);
-  await expect(page.getByRole('heading', { name: 'Nurse Demo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nurse Demo', exact: true }).first()).toBeVisible();
+  const tomorrow = new Date(Date.now() + 86400000).toISOString().slice(0, 16);
+  const later = new Date(Date.now() + 90000000).toISOString().slice(0, 16);
+  await page.getByLabel('Reason for home visit').fill('Review a healing wound dressing');
+  await page.getByLabel('Preferred time window starts').fill(tomorrow);
+  await page.getByLabel('Preferred time window ends').fill(later);
   const area = page.getByLabel('Area shown before acceptance');
   await expect(area).toHaveJSProperty('tabIndex', 0);
   await area.focus();
@@ -62,8 +67,9 @@ test('patient requests a nurse home visit from the profile at 360px', async ({ p
   await page.screenshot({ path: 'docs/screenshots/bookings-request-360.png', fullPage: true });
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
   await page.context().setOffline(true);
-  await expect(page.getByRole('heading', { name: 'Nurse Demo' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nurse Demo', exact: true }).first()).toBeVisible();
   await page.context().setOffline(false);
   await page.goto('/workspace/patient/bookings');
-  await expect(page.getByRole('heading', { name: 'Nurse home visit' }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Nurse Demo', exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('list', { name: 'Status timeline' }).first()).toBeVisible();
 });
