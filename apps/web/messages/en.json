@@ -199,7 +199,8 @@
     "wallet": "Wallet",
     "ledger": "Ledger explorer",
     "discovery": "Find a provider",
-    "orders": "Orders"
+    "orders": "Orders",
+    "affiliations": "Partner invitations"
   },
   "orders": {
     "title": "Marketplace and orders",
@@ -260,7 +261,14 @@
     "stock": "{count} available",
     "choosePharmacy": "Choose a pharmacy",
     "noPharmacies": "No pharmacies are available for this prescription.",
-    "requestQuote": "Request quote"
+    "requestQuote": "Request quote",
+    "declined": "Declined",
+    "quoteItem": "Item {number}: {availability}",
+    "availability_in_stock": "In stock",
+    "availability_substitute": "Substitute offered",
+    "availability_unavailable": "Unavailable",
+    "noPaymentMethods": "No payment methods are available.",
+    "actionFailed": "The action could not be completed. Try again."
   },
   "entities": {
     "title": "Entity portal",
@@ -322,7 +330,24 @@
     "invited": "Invited",
     "none": "Not enabled",
     "quantityValue": "{count} in stock",
-    "advanceStatus": "Advance order status"
+    "advanceStatus": "Advance order status",
+    "rejected": "Rejected",
+    "memberNumber": "Staff member {number}",
+    "accountId": "Staff account ID",
+    "inviteAffiliation": "Invite Partner affiliation",
+    "targetType": "Invitation target",
+    "providerTarget": "Provider account ID",
+    "entityTarget": "Entity ID",
+    "affiliations": "Affiliations",
+    "noAffiliations": "No affiliations yet.",
+    "accept": "Accept invitation",
+    "decline": "Decline invitation",
+    "save": "Save",
+    "currencyUSD": "USD",
+    "currencyZWG": "ZiG",
+    "partner": "Partner",
+    "incomingAffiliations": "Partner invitations to this entity",
+    "noIncomingAffiliations": "No pending Partner invitations."
   },
   "verification": {
     "title": "Provider verification",

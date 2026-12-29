@@ -254,7 +254,9 @@ Stage 8 work is implemented on `stage-8`. Hospitals, clinics, labs and pharmacie
 
 Facility pharmacy departments use a separate config-driven verification submission with facility name, licence/permit number and licence document. Department status is `none`, `pending`, `approved`, `rejected` or `revoked`; approved-only facility pharmacy selection and inbox routing are enforced. Pharmacy recommendations put Partner pharmacies first and show a recommended tag. The two design decisions remain **default pending client confirmation** in [ADR-002](adr/ADR-002-partner-affiliations.md) and [ADR-003](adr/ADR-003-pharmacy-department-verification.md).
 
-The design gate uses existing ProfileCard, DataView, Money, StatusBadge, RecommendedTag, PaymentSheet and SensitiveField patterns. OrderCart is the new `@oda/ui` pattern, added with story, state/accessibility tests and the patterns entry before feature usage. Stage 8 screens use shared UI components. A 360px Playwright test checks marketplace rendering, keyboard navigation and accessibility and saves a screenshot.
+The design gate uses ProfileCard, DataView, Money, StatusBadge, RecommendedTag, PaymentSheet and SensitiveField. The review follow-up added ResponsiveGrid to `@oda/ui`, with Storybook examples and an accessibility test, before using it for entity, catalog and order cards; `docs/design/patterns.md` documents it. Entity team and bookings routes are distinct, providers and entity admins can see incoming Partner invitations, and the portal has staff, service, product and affiliation actions. Order status definitions cover the full lifecycle, order and payment retries preserve idempotency keys, action failures are visible, and product carts aggregate quantities within one entity and currency.
+
+Marketplace and cart screenshots were regenerated at 360px. The Playwright path checks keyboard navigation and axe accessibility. Design browser checks run serially to avoid concurrent axe runs against Storybook.
 
 ### Verification
 
@@ -263,13 +265,9 @@ pnpm db:migrate      passed; 26 migrations, schema up to date
 pnpm db:seed         passed
 pnpm lint            passed
 pnpm typecheck       passed
-API unit tests       24 suites / 185 passed
-API integration      10 suites / 69 passed (15-second Jest timeout)
-Web tests            9 files / 33 passed
-UI tests             9 files / 41 passed
-pnpm build           passed
+pnpm test            passed; API unit 24 suites / 185, integration 10 suites / 70, web 11 files / 42, UI 10 files / 42
 pnpm test:e2e        11 passed
-pnpm design:check    contrast, budget, Storybook, 98 browser and 4 visual checks passed
+pnpm design:check    passed; contrast, budget, Storybook, 100 browser and 4 visual checks
 Stage 8 Playwright   360px keyboard and accessibility check passed
 ```
 

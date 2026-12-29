@@ -2242,6 +2242,25 @@
         "tags": ["entities"]
       }
     },
+    "/entities/affiliations/mine": {
+      "get": {
+        "operationId": "EntitiesController_myAffiliations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AffiliationInboxDto"
+                }
+              }
+            }
+          }
+        },
+        "tags": ["entities"]
+      }
+    },
     "/entities/catalog": {
       "get": {
         "operationId": "EntitiesController_catalog",
@@ -4523,6 +4542,45 @@
           }
         },
         "required": ["entity", "services", "products", "affiliations", "members"]
+      },
+      "AffiliationInboxItemDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "targetEntityId": {
+            "type": "object"
+          },
+          "targetUserId": {
+            "type": "object"
+          },
+          "sourceEntity": {
+            "type": "object"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": ["id", "type", "status", "sourceEntity", "createdAt"]
+      },
+      "AffiliationInboxDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AffiliationInboxItemDto"
+            }
+          }
+        },
+        "required": ["items"]
       },
       "CatalogEntityDto": {
         "type": "object",

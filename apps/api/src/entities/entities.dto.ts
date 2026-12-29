@@ -102,3 +102,11 @@ export class EntityPortalDto {
   @ApiProperty({ type: [AffiliationResultDto] }) affiliations!: AffiliationResultDto[];
   @ApiProperty({ type: [EntityMemberResultDto] }) members!: EntityMemberResultDto[];
 }
+
+export class AffiliationInboxItemDto extends AffiliationResultDto {
+  @ApiProperty({ type: Object }) sourceEntity!: { name: string; type: string };
+  @ApiProperty() createdAt!: string;
+}
+export class AffiliationInboxDto {
+  @ApiProperty({ type: [AffiliationInboxItemDto] }) items!: AffiliationInboxItemDto[];
+}

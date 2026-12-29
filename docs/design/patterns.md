@@ -81,5 +81,6 @@ Entity context uses the same earnings screen and balance card as personal provid
 
 ## Stage 8 use
 
+- ResponsiveGrid lays out service, product, staff and order cards in a single column on narrow screens and two columns when space allows. Use it for semantic lists and card forms; keep asynchronous states in DataView or WidgetFrame.
 - Order cart composes shared buttons, Money and DataView to review products and proceed to PaymentFlow. It provides ready, empty, loading, error and offline states and keeps remove/checkout actions keyboard accessible.
 - Entity portal, service and product listings use ProfileCard, DataView, Money and StatusBadge. Pharmacy recommendations use RecommendedTag within ProfileCard. The portal displays staff, services, inventory and order status with loading, empty, error and offline states.

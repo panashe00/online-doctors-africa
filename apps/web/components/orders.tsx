@@ -2,11 +2,12 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useFormatter, useTranslations } from 'next-intl';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { paths } from '@oda/contracts';
 import {
   Button,
   DataView,
+  ErrorState,
   EmptyState,
   Inline,
   Money,
@@ -17,12 +18,20 @@ import {
   ProfileCard,
   Stack,
   StatusBadge,
+  WidgetFrame,
+  ResponsiveGrid,
   defineStatuses as definePaymentStatuses,
   type PaymentFlowMethod,
   type PaymentFlowState,
-  defineStatuses,
 } from '@oda/ui';
 import { authApi } from './auth-client';
+import { catalogViewState, orderListViewState, orderStatusDefinitions } from './order-presentation';
+import {
+  addCatalogItem,
+  cartTotal,
+  removeCatalogItem,
+  type CatalogCartItem,
+} from './order-cart-state';
 
 export type PharmacyOption = { id: string; name: string; type: string; recommended: boolean };
 export type EntityOrderActionStatus =
@@ -77,54 +86,11 @@ function useOnline() {
 }
 function useOrderStatuses() {
   const t = useTranslations('orders');
-  return defineStatuses({
-    draft: { label: t('draft'), description: t('draft'), tone: 'neutral', icon: 'circle' },
-    quote_pending: {
-      label: t('quotePending'),
-      description: t('quotePending'),
-      tone: 'pending',
-      icon: 'clock',
-    },
-    quoted: { label: t('quoted'), description: t('quoted'), tone: 'pending', icon: 'clock' },
-    awaiting_payment: {
-      label: t('awaitingPayment'),
-      description: t('awaitingPayment'),
-      tone: 'pending',
-      icon: 'clock',
-    },
-    paid: { label: t('paid'), description: t('paid'), tone: 'success', icon: 'check' },
-    confirmed: {
-      label: t('confirmed'),
-      description: t('confirmed'),
-      tone: 'success',
-      icon: 'check',
-    },
-    preparing: {
-      label: t('preparing'),
-      description: t('preparing'),
-      tone: 'pending',
-      icon: 'clock',
-    },
-    ready: { label: t('ready'), description: t('ready'), tone: 'success', icon: 'check' },
-    dispatched: {
-      label: t('dispatched'),
-      description: t('dispatched'),
-      tone: 'pending',
-      icon: 'clock',
-    },
-    delivered: {
-      label: t('delivered'),
-      description: t('delivered'),
-      tone: 'success',
-      icon: 'check',
-    },
-    cancelled: {
-      label: t('cancelled'),
-      description: t('cancelled'),
-      tone: 'danger',
-      icon: 'close',
-    },
-  });
+  const aliases: Record<string, string> = {
+    quote_pending: 'quotePending',
+    awaiting_payment: 'awaitingPayment',
+  };
+  return orderStatusDefinitions((key) => t(aliases[key] ?? key));
 }
 export function PatientOrdersScreen({ userId }: { userId: string }) {
   const t = useTranslations('orders');
@@ -132,16 +98,9 @@ export function PatientOrdersScreen({ userId }: { userId: string }) {
   const client = useQueryClient();
   const online = useOnline();
   const statuses = useOrderStatuses();
-  const [cart, setCart] = useState<{
-    id: string;
-    entityId: string;
-    type: 'service_booking' | 'product_purchase';
-    serviceId?: string;
-    productId?: string;
-    name: string;
-    amount: bigint;
-    currency: 'USD' | 'ZWG';
-  } | null>(null);
+  const [cart, setCart] = useState<CatalogCartItem[]>([]);
+  const [createFailed, setCreateFailed] = useState(false);
+  const createKey = useRef({ identity: '', key: '' });
   const catalog = useQuery({
     queryKey: ['entities', 'catalog'],
     queryFn: async () => {
@@ -165,35 +124,45 @@ export function PatientOrdersScreen({ userId }: { userId: string }) {
       entityId: string;
       type: 'product_purchase' | 'service_booking';
       serviceId?: string;
-      productId?: string;
+      items?: { productId: string; quantity: number }[];
     }) => {
+      const identity = JSON.stringify(item);
+      if (createKey.current.identity !== identity) {
+        createKey.current = { identity, key: crypto.randomUUID() };
+      }
       const { data } = await authApi.POST('/orders', {
-        params: { header: { 'idempotency-key': crypto.randomUUID() } },
+        params: { header: { 'idempotency-key': createKey.current.key } },
         body: {
           entityId: item.entityId,
           type: item.type,
           ...(item.serviceId ? { serviceId: item.serviceId } : {}),
-          ...(item.productId ? { items: [{ productId: item.productId, quantity: 1 }] } : {}),
+          ...(item.items ? { items: item.items } : {}),
         },
       });
       if (!data) throw new Error('order');
       return data;
     },
     onSuccess: async () => {
-      setCart(null);
+      setCart([]);
+      setCreateFailed(false);
+      createKey.current = { identity: '', key: '' };
       await client.invalidateQueries({ queryKey: ['orders', 'mine', userId] });
     },
+    onError: () => {
+      setCreateFailed(true);
+    },
   });
-  const state =
-    !online && !catalog.data
-      ? 'offline'
-      : catalog.isPending
-        ? 'loading'
-        : catalog.isError
-          ? 'error'
-          : catalog.data?.items.length
-            ? 'ready'
-            : 'empty';
+  const listingCount =
+    catalog.data?.items.reduce(
+      (count, entity) => count + entity.services.length + entity.products.length,
+      0
+    ) ?? 0;
+  const state = catalogViewState({
+    online,
+    loading: catalog.isPending,
+    failed: catalog.isError,
+    listingCount,
+  });
   return (
     <Stack>
       <PageHeader title={t('title')} />
@@ -203,7 +172,7 @@ export function PatientOrdersScreen({ userId }: { userId: string }) {
         error={t('loadError')}
         onRetry={() => void catalog.refetch()}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <ResponsiveGrid>
           {catalog.data?.items.flatMap((entity) => [
             ...entity.services.map((service) => (
               <ProfileCard key={service.id} name={service.name} specialty={entity.name}>
@@ -216,17 +185,21 @@ export function PatientOrdersScreen({ userId }: { userId: string }) {
                     }}
                   />
                   <Button
-                    disabled={!online || create.isPending}
+                    disabled={!online || create.isPending || cart.length > 0}
                     onClick={() =>
-                      setCart({
-                        id: service.id,
-                        entityId: entity.id,
-                        type: 'service_booking',
-                        serviceId: service.id,
-                        name: service.name,
-                        amount: BigInt(service.money.minorUnits),
-                        currency: service.money.currency,
-                      })
+                      setCart(
+                        addCatalogItem(cart, {
+                          id: service.id,
+                          entityId: entity.id,
+                          kind: 'service',
+                          name: service.name,
+                          unitPrice: {
+                            minorUnits: BigInt(service.money.minorUnits),
+                            currency: service.money.currency,
+                          },
+                          quantity: 1,
+                        })
+                      )
                     }
                   >
                     {t('addToCart')}
@@ -248,17 +221,30 @@ export function PatientOrdersScreen({ userId }: { userId: string }) {
                     <span>{t('stock', { count: product.inventory.quantity })}</span>
                   </Inline>
                   <Button
-                    disabled={!online || product.inventory.quantity < 1 || create.isPending}
+                    disabled={
+                      !online ||
+                      product.inventory.quantity <
+                        (cart.find((line) => line.id === product.id)?.quantity ?? 0) + 1 ||
+                      create.isPending ||
+                      (cart.length > 0 &&
+                        (cart[0].kind !== 'product' ||
+                          cart[0].entityId !== entity.id ||
+                          cart[0].unitPrice.currency !== product.money.currency))
+                    }
                     onClick={() =>
-                      setCart({
-                        id: product.id,
-                        entityId: entity.id,
-                        type: 'product_purchase',
-                        productId: product.id,
-                        name: product.name,
-                        amount: BigInt(product.money.minorUnits),
-                        currency: product.money.currency,
-                      })
+                      setCart(
+                        addCatalogItem(cart, {
+                          id: product.id,
+                          entityId: entity.id,
+                          kind: 'product',
+                          name: product.name,
+                          unitPrice: {
+                            minorUnits: BigInt(product.money.minorUnits),
+                            currency: product.money.currency,
+                          },
+                          quantity: 1,
+                        })
+                      )
                     }
                   >
                     {t('addToCart')}
@@ -267,64 +253,71 @@ export function PatientOrdersScreen({ userId }: { userId: string }) {
               </ProfileCard>
             )),
           ])}
-        </div>
+        </ResponsiveGrid>
       </DataView>
       <OrderCart
-        state={!online ? 'offline' : cart ? 'ready' : 'empty'}
+        state={!online ? 'offline' : cart.length ? 'ready' : 'empty'}
         labels={{
           title: t('cart'),
           remove: t('remove'),
           checkout: t('checkout'),
           total: t('total'),
         }}
-        items={
-          cart
-            ? [
-                {
-                  id: cart.id,
-                  name: cart.name,
-                  quantity: 1,
-                  unitPrice: { minorUnits: cart.amount, currency: cart.currency },
-                },
-              ]
-            : []
-        }
-        total={cart ? { minorUnits: cart.amount, currency: cart.currency } : undefined}
-        onRemove={() => setCart(null)}
+        items={cart.map((item) => ({
+          id: item.id,
+          name: item.name,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        }))}
+        total={cartTotal(cart)}
+        onRemove={(id) => setCart(removeCatalogItem(cart, id))}
         onCheckout={
-          cart
+          cart.length
             ? () =>
                 create.mutate({
-                  entityId: cart.entityId,
-                  type: cart.type,
-                  serviceId: cart.serviceId,
-                  productId: cart.productId,
+                  entityId: cart[0].entityId,
+                  type: cart[0].kind === 'service' ? 'service_booking' : 'product_purchase',
+                  ...(cart[0].kind === 'service'
+                    ? { serviceId: cart[0].id }
+                    : {
+                        items: cart.map((item) => ({
+                          productId: item.id,
+                          quantity: item.quantity,
+                        })),
+                      }),
                 })
             : undefined
         }
         onRetry={() => void catalog.refetch()}
       />
-      <section aria-labelledby="patient-orders-heading">
-        <h2 id="patient-orders-heading" className="text-lg font-semibold">
-          {t('orders')}
-        </h2>
-        <DataView
-          state={
-            !online && !orders.data
-              ? 'offline'
-              : orders.isPending
-                ? 'loading'
-                : orders.isError
-                  ? 'error'
-                  : orders.data?.items.length
-                    ? 'ready'
-                    : 'empty'
+      {createFailed && (
+        <ErrorState
+          description={t('actionFailed')}
+          onRetry={() =>
+            create.mutate({
+              entityId: cart[0]?.entityId ?? '',
+              type: cart[0]?.kind === 'service' ? 'service_booking' : 'product_purchase',
+              ...(cart[0]?.kind === 'service'
+                ? { serviceId: cart[0].id }
+                : { items: cart.map((item) => ({ productId: item.id, quantity: item.quantity })) }),
+            })
           }
-          empty={<EmptyState title={t('emptyOrders')} />}
-          error={t('loadError')}
-          onRetry={() => void orders.refetch()}
-        >
-          <div className="grid gap-3">
+        />
+      )}
+      <WidgetFrame
+        title={t('orders')}
+        state={orderListViewState({
+          online,
+          loading: orders.isPending,
+          failed: orders.isError,
+          itemCount: orders.data?.items.length ?? 0,
+        })}
+        empty={<EmptyState title={t('emptyOrders')} />}
+        error={t('loadError')}
+        onRetry={() => void orders.refetch()}
+      >
+        <DataView state="ready">
+          <ResponsiveGrid>
             {orders.data?.items.map((order) => (
               <OrderCard
                 key={order.id}
@@ -334,9 +327,9 @@ export function PatientOrdersScreen({ userId }: { userId: string }) {
                 formatDate={(value) => format.dateTime(new Date(value), { dateStyle: 'medium' })}
               />
             ))}
-          </div>
+          </ResponsiveGrid>
         </DataView>
-      </section>
+      </WidgetFrame>
     </Stack>
   );
 }
@@ -353,6 +346,9 @@ function OrderCard({
 }) {
   const t = useTranslations('orders');
   const client = useQueryClient();
+  const quoteKey = useRef('');
+  const [quoteFailed, setQuoteFailed] = useState(false);
+  const [quoteBusy, setQuoteBusy] = useState(false);
   return (
     <ProfileCard name={order.entityName ?? t('provider')} specialty={t('orderType_' + order.type)}>
       <Inline>
@@ -364,39 +360,53 @@ function OrderCard({
       )}
       {order.quote && (
         <Stack>
-          <h3 className="font-semibold">{t('quote')}</h3>
-          {order.quote.items.map((item, index) => (
-            <Inline key={item.prescriptionItemId}>
-              <span>
-                {t('quoteItem', {
-                  number: index + 1,
-                  availability: t('availability_' + item.availability),
-                })}
-              </span>
-              <Money
-                value={{ minorUnits: BigInt(item.minorUnits), currency: order.quote!.currency }}
-              />
-            </Inline>
-          ))}
-          <Money
-            value={{ minorUnits: BigInt(order.quote.minorUnits), currency: order.quote.currency }}
-          />
+          <WidgetFrame title={t('quote')}>
+            {order.quote.items.map((item, index) => (
+              <Inline key={item.prescriptionItemId}>
+                <span>
+                  {t('quoteItem', {
+                    number: index + 1,
+                    availability: t('availability_' + item.availability),
+                  })}
+                </span>
+                <Money
+                  value={{ minorUnits: BigInt(item.minorUnits), currency: order.quote!.currency }}
+                />
+              </Inline>
+            ))}
+            <Money
+              value={{ minorUnits: BigInt(order.quote.minorUnits), currency: order.quote.currency }}
+            />
+          </WidgetFrame>
         </Stack>
       )}
       {order.status === 'quoted' && (
-        <Button
-          onClick={async () => {
-            await authApi.POST('/orders/{id}/accept-quote', {
-              params: {
-                path: { id: order.id },
-                header: { 'idempotency-key': crypto.randomUUID() },
-              },
-            });
-            await client.invalidateQueries({ queryKey: ['orders', 'mine', userId] });
-          }}
-        >
-          {t('acceptQuote')}
-        </Button>
+        <Stack>
+          {quoteFailed && <ErrorState description={t('actionFailed')} />}
+          <Button
+            disabled={quoteBusy}
+            onClick={() => {
+              setQuoteBusy(true);
+              setQuoteFailed(false);
+              if (!quoteKey.current) quoteKey.current = crypto.randomUUID();
+              void (async () => {
+                const result = await authApi.POST('/orders/{id}/accept-quote', {
+                  params: {
+                    path: { id: order.id },
+                    header: { 'idempotency-key': quoteKey.current },
+                  },
+                });
+                if (result.error) throw new Error('accept quote');
+                quoteKey.current = '';
+                await client.invalidateQueries({ queryKey: ['orders', 'mine', userId] });
+              })()
+                .catch(() => setQuoteFailed(true))
+                .finally(() => setQuoteBusy(false));
+            }}
+          >
+            {t('acceptQuote')}
+          </Button>
+        </Stack>
       )}
       {order.status === 'awaiting_payment' && <OrderPaymentSheet order={order} userId={userId} />}
     </ProfileCard>
@@ -414,6 +424,10 @@ function OrderPaymentSheet({ order, userId }: { order: Order; userId: string }) 
   const [fields, setFields] = useState<Record<string, unknown>>({});
   const [intent, setIntent] = useState<PaymentIntent | null>(null);
   const [busy, setBusy] = useState(false);
+  const [paymentFailed, setPaymentFailed] = useState(false);
+  const requestKey = useRef('');
+  const confirmationKey = useRef('');
+  const requestStorageKey = `oda:order-payment:${userId}:${order.id}`;
   const methodsQuery = useQuery({
     queryKey: ['payment-methods', userId],
     enabled: open,
@@ -441,6 +455,17 @@ function OrderPaymentSheet({ order, userId }: { order: Order; userId: string }) 
   useEffect(() => {
     if (poll.data) setIntent(poll.data);
   }, [poll.data]);
+  useEffect(() => {
+    if (!open || intent || requestKey.current) return;
+    const saved = localStorage.getItem(requestStorageKey);
+    if (!saved) return;
+    requestKey.current = saved;
+    void authApi
+      .GET('/payments/requests/{key}', { params: { path: { key: saved } } })
+      .then(({ data }) => {
+        if (data) setIntent(data);
+      });
+  }, [open, intent, requestStorageKey]);
   useEffect(() => {
     if (!method && methodsQuery.data?.length) {
       const first = methodsQuery.data[0];
@@ -514,16 +539,23 @@ function OrderPaymentSheet({ order, userId }: { order: Order; userId: string }) 
             : step;
   async function submit(confirm = false) {
     setBusy(true);
+    setPaymentFailed(false);
     try {
       let next: PaymentIntent | undefined;
       if (confirm && intent) {
+        if (!confirmationKey.current) confirmationKey.current = crypto.randomUUID();
         const result = await authApi.POST('/payments/{id}/confirm', {
-          params: { path: { id: intent.id }, header: { 'idempotency-key': crypto.randomUUID() } },
+          params: {
+            path: { id: intent.id },
+            header: { 'idempotency-key': confirmationKey.current },
+          },
         });
         next = result.data;
       } else {
+        if (!requestKey.current) requestKey.current = crypto.randomUUID();
+        localStorage.setItem(requestStorageKey, requestKey.current);
         const result = await authApi.POST('/orders/{id}/pay', {
-          params: { path: { id: order.id }, header: { 'idempotency-key': crypto.randomUUID() } },
+          params: { path: { id: order.id }, header: { 'idempotency-key': requestKey.current } },
           body: {
             method,
             currency: order.currency,
@@ -535,9 +567,15 @@ function OrderPaymentSheet({ order, userId }: { order: Order; userId: string }) 
       }
       if (!next) throw new Error('payment');
       setIntent(next);
+      if (next.status === 'succeeded' || ['failed', 'cancelled', 'expired'].includes(next.status)) {
+        localStorage.removeItem(requestStorageKey);
+        requestKey.current = '';
+        confirmationKey.current = '';
+      }
       await client.invalidateQueries({ queryKey: ['orders', 'mine', userId] });
     } catch {
       setStep('failure');
+      setPaymentFailed(true);
     } finally {
       setBusy(false);
     }
@@ -567,6 +605,15 @@ function OrderPaymentSheet({ order, userId }: { order: Order; userId: string }) 
         empty={<EmptyState title={t('noPaymentMethods')} />}
         onRetry={() => void methodsQuery.refetch()}
       >
+        {paymentFailed && (
+          <ErrorState
+            description={t('actionFailed')}
+            onRetry={() => void submit(step === 'confirm')}
+          />
+        )}
+        {poll.isError && (
+          <ErrorState description={t('loadError')} onRetry={() => void poll.refetch()} />
+        )}
         <PaymentFlow
           state={flow}
           methods={methods}

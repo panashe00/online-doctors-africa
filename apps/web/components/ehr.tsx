@@ -80,6 +80,9 @@ function PrescriptionPharmacyOptions({
   const t = useTranslations('orders');
   const client = useQueryClient();
   const online = useOnline();
+  const [creating, setCreating] = useState<string | null>(null);
+  const [createFailed, setCreateFailed] = useState(false);
+  const requestKeys = useRef(new Map<string, string>());
   const query = useQuery({
     queryKey: ['orders', 'pharmacies', prescriptionId],
     queryFn: async () => {
@@ -92,19 +95,29 @@ function PrescriptionPharmacyOptions({
     retry: false,
   });
   const create = async (entityId: string) => {
-    const { data } = await authApi.POST('/orders', {
-      params: { header: { 'idempotency-key': crypto.randomUUID() } },
-      body: { type: 'prescription_fulfilment', entityId, prescriptionId },
-    });
-    if (!data) throw new Error('order');
-    await client.invalidateQueries({ queryKey: ['orders', 'mine', userId] });
+    setCreating(entityId);
+    setCreateFailed(false);
+    try {
+      const key = requestKeys.current.get(entityId) ?? crypto.randomUUID();
+      requestKeys.current.set(entityId, key);
+      const { data } = await authApi.POST('/orders', {
+        params: { header: { 'idempotency-key': key } },
+        body: { type: 'prescription_fulfilment', entityId, prescriptionId },
+      });
+      if (!data) throw new Error('order');
+      requestKeys.current.delete(entityId);
+      await client.invalidateQueries({ queryKey: ['orders', 'mine', userId] });
+    } catch {
+      setCreateFailed(true);
+    } finally {
+      setCreating(null);
+    }
   };
   return (
-    <Stack>
-      <h3 className="font-semibold">{t('choosePharmacy')}</h3>
+    <WidgetFrame title={t('choosePharmacy')}>
       <DataView
         state={
-          !online && !query.data
+          !online
             ? 'offline'
             : query.isPending
               ? 'loading'
@@ -118,17 +131,21 @@ function PrescriptionPharmacyOptions({
         error={t('loadError')}
         onRetry={() => void query.refetch()}
       >
+        {createFailed && <ErrorState description={t('actionFailed')} />}
         {query.data?.map((pharmacy) => (
           <Inline key={pharmacy.id}>
             <span>{pharmacy.name}</span>
             {pharmacy.recommended && <RecommendedTag />}
-            <Button disabled={!online} onClick={() => void create(pharmacy.id)}>
+            <Button
+              disabled={!online || creating !== null}
+              onClick={() => void create(pharmacy.id)}
+            >
               {t('requestQuote')}
             </Button>
           </Inline>
         ))}
       </DataView>
-    </Stack>
+    </WidgetFrame>
   );
 }
 

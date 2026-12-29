@@ -20,7 +20,7 @@ import { DoctorWakeUp, QueueScreen } from './queue';
 import { DiscoveryDetail, DiscoveryEditor, DiscoverySearch } from './discovery';
 import { LedgerExplorer, WalletScreen } from './ledger';
 import { PatientOrdersScreen } from './orders';
-import { EntityPortal } from './entities';
+import { AffiliationsInbox, EntityPortal } from './entities';
 import { ProviderVerification, VerificationReview } from './verification';
 import { authApi, type Session } from './auth-client';
 import { sessionExpiredEvent } from './session-expiry';
@@ -261,10 +261,13 @@ export function Workspace({ children }: { children: ReactNode }) {
         </>
       ) : section === 'orders' && role === 'patient' ? (
         <PatientOrdersScreen key={session.userId} userId={session.userId} />
+      ) : section === 'affiliations' && (role === 'doctor_allied_health' || role === 'nurse') ? (
+        <AffiliationsInbox key={session.userId} />
       ) : (section === 'team' || section === 'bookings') && role === 'entity_admin' ? (
         <EntityPortal
           key={session.activeContext.entityId ?? session.userId}
           entityId={session.activeContext.entityId ?? undefined}
+          section={section}
         />
       ) : section === 'earnings' && role === 'entity_admin' && !session.activeContext.entityId ? (
         <EmptyState title={t('restricted')} />

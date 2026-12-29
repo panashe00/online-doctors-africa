@@ -14,6 +14,7 @@ import {
   InviteAffiliationDto,
   InviteStaffDto,
   LinkPharmacyVerificationDto,
+  AffiliationInboxDto,
 } from './entities.dto';
 
 @ApiTags('entities')
@@ -34,6 +35,13 @@ export class EntitiesController {
   @ApiOkResponse({ type: EntityPortalDto })
   portal(@Req() req: AuthRequest) {
     return this.entities.portal(req.principal!);
+  }
+
+  @Get('affiliations/mine')
+  @Roles(Role.doctor_allied_health, Role.nurse, Role.entity_admin)
+  @ApiOkResponse({ type: AffiliationInboxDto })
+  myAffiliations(@Req() req: AuthRequest) {
+    return this.entities.myAffiliations(req.principal!);
   }
 
   @Get('catalog')

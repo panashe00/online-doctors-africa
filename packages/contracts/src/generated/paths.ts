@@ -1124,6 +1124,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/entities/affiliations/mine': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EntitiesController_myAffiliations'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/entities/catalog': {
     parameters: {
       query?: never;
@@ -2003,6 +2019,18 @@ export interface components {
       products: components['schemas']['CatalogProductDto'][];
       affiliations: components['schemas']['AffiliationResultDto'][];
       members: components['schemas']['EntityMemberResultDto'][];
+    };
+    AffiliationInboxItemDto: {
+      id: string;
+      type: string;
+      status: string;
+      targetEntityId?: Record<string, never>;
+      targetUserId?: Record<string, never>;
+      sourceEntity: Record<string, never>;
+      createdAt: string;
+    };
+    AffiliationInboxDto: {
+      items: components['schemas']['AffiliationInboxItemDto'][];
     };
     CatalogEntityDto: {
       id: string;
@@ -3746,6 +3774,25 @@ export interface operations {
         };
         content: {
           'application/json': components['schemas']['EntityPortalDto'];
+        };
+      };
+    };
+  };
+  EntitiesController_myAffiliations: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AffiliationInboxDto'];
         };
       };
     };

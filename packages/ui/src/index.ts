@@ -15,3 +15,4 @@ export * from './oda/consultation';
 
 export * from './oda/clinical-entry';
 export * from './oda/order-cart';
+export * from './oda/responsive-grid';
