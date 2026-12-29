@@ -20,7 +20,7 @@ Every item is either evidenced as done or has an accountable owner and status. â
 | Infrastructure | Terraform `af-south-1` and staging environment applied | Terraform format/validation pass; apply requires ODA AWS account/role, approved region, DNS, certificate, images, and secret ARNs | ODA platform owner TBD |
 | Release | Zero-downtime migration procedure exercised | Open; exercise against staging deployment | ODA release owner TBD |
 | Payments | Real provider contract, credentials, webhook verification, and reconciliation | Open; fake provider only; see [vendor stub](vendor/smile-and-pay-stub.md) | ODA payments/vendor owner TBD |
-| Quality | Full CI suite green, including current known E2E failures | Open; Stage 10 full API integration has one existing bookings nurse-discovery failure. Latest Stage 9 E2E notes identify three failures in EHR, orders, and queue journeys | API/web engineering |
+| Quality | Full CI suite green, including current known E2E failures | Open; latest full test run has 82/83 API integration tests pass, with one existing bookings nurse-discovery failure. Latest Stage 9 E2E notes identify three failures in EHR, orders, and queue journeys | API/web engineering |
 | Quality | 360px and keyboard checks with screenshots for any new screens | Not applicable if Stage 10 remains API/operations only; re-evaluate if screens are added | Web design-system owner TBD |
 
 ## Pilot decision

@@ -64,7 +64,10 @@ export async function createApp() {
   app.use(urlencoded({ extended: true, limit: config.get<string>('SECURITY_BODY_LIMIT') ?? '1mb' }));
   app.use((error: { type?: string }, request: Request, response: Response, next: NextFunction) => {
     if (error.type !== 'entity.too.large' && error.type !== 'entity.parse.failed') return next(error);
-    const requestId = typeof request.headers['x-request-id'] === 'string' ? request.headers['x-request-id'] : randomUUID();
+    const incomingId = request.headers['x-request-id'];
+    const requestId = typeof incomingId === 'string' && /^[a-zA-Z0-9_-]{8,128}$/.test(incomingId)
+      ? incomingId
+      : randomUUID();
     const statusCode = error.type === 'entity.too.large' ? 413 : 400;
     response.setHeader('x-request-id', requestId);
     response.status(statusCode).json({

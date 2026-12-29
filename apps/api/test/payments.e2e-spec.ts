@@ -5,6 +5,7 @@ import request from 'supertest';
 import { createApp } from '../src/main';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { PaymentsService } from '../src/payments/payments.service';
+import { FakeProvider } from '../src/payments/fake-provider';
 import { TokenService } from '../src/identity/token.service';
 import { seedPaymentMethods } from '../prisma/payment-seed';
 
@@ -86,6 +87,19 @@ describe('payments (integration)', () => {
     await callback(ref, randomUUID(), 'failed').expect(201);
     expect(await balance()).toBe('1250');
     expect(await db.webhookEvent.count({ where: { provider: 'fake', eventKey: event } })).toBe(1);
+  });
+  it('retries an event after a provider status lookup failure', async () => {
+    const result = await start('timeout').expect(201);
+    const ref = await reference(result.body.id);
+    const event = randomUUID();
+    jest.spyOn(app.get(FakeProvider), 'getStatus').mockRejectedValueOnce(new Error('temporary provider error'));
+
+    await callback(ref, event).expect(500);
+    expect(await db.webhookEvent.findUniqueOrThrow({ where: { provider_eventKey: { provider: 'fake', eventKey: event } } })).toMatchObject({ outcome: 'processing' });
+
+    await callback(ref, event).expect(201);
+    expect(await db.webhookEvent.findUniqueOrThrow({ where: { provider_eventKey: { provider: 'fake', eventKey: event } } })).toMatchObject({ outcome: 'pending' });
+    expect(await balance()).toBe('0');
   });
   it('credits once when callbacks race with reconciliation', async () => {
     const result = await start('delayed_success').expect(201);
