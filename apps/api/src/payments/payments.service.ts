@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { createHash, randomUUID } from 'node:crypto';
@@ -49,6 +50,7 @@ function view(intent: PaymentIntent): PaymentIntentDto {
 }
 @Injectable()
 export class PaymentsService {
+  private readonly logger = new Logger(PaymentsService.name);
   constructor(
     private readonly repo: PaymentsRepository,
     private readonly providers: ProviderRegistry,
@@ -180,6 +182,7 @@ export class PaymentsService {
       return view(intent);
     }
     const next = Date.now() >= intent.expiresAt.getTime() ? 'expired' : result.status;
+    if (next === 'failed') this.logger.error(JSON.stringify({ event: 'payment_failure' }));
     try {
       transition(intent.status, next);
     } catch {
@@ -220,13 +223,29 @@ export class PaymentsService {
   async webhook(providerId: string, body: unknown, raw: Buffer) {
     const provider = this.providers.get(providerId);
     const hint = provider.parseWebhook(body);
+    const encrypted = this.payload.encrypt(raw);
+    const prior = await this.repo.transaction(async (store) => {
+      await store.tx
+        .$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['webhook', providerId, hint.eventKey])}, 0))::text`;
+      const previous = await store.tx.webhookEvent.findUnique({
+        where: { provider_eventKey: { provider: providerId, eventKey: hint.eventKey } },
+      });
+      if (previous) {
+        if (previous.orderReference !== hint.orderReference) throw new ConflictException('Webhook key reused');
+        return previous.outcome;
+      }
+      await store.tx.webhookEvent.create({
+        data: { provider: providerId, eventKey: hint.eventKey, orderReference: hint.orderReference, rawPayload: encrypted, outcome: 'processing' },
+      });
+      return null;
+    });
+    if (prior && prior !== 'processing') return { received: true };
     const attempt = await this.repo.byReference(hint.orderReference);
     if (!attempt || attempt.provider !== providerId)
       throw new NotFoundException('Payment not found');
     const intent = await this.repo.find(attempt.intentId);
     if (!intent) throw new NotFoundException('Payment not found');
     const result = await provider.getStatus(context(intent));
-    const encrypted = this.payload.encrypt(raw);
     await this.repo.transaction(async (store) => {
       await store.tx
         .$queryRaw`SELECT pg_advisory_xact_lock(hashtextextended(${JSON.stringify(['webhook', providerId, hint.eventKey])}, 0))::text`;
@@ -236,21 +255,22 @@ export class PaymentsService {
       if (previous) {
         if (previous.orderReference !== hint.orderReference)
           throw new ConflictException('Webhook key reused');
-        return;
+        // The first transaction reserves the event as `processing`. Continue
+        // the initial delivery; only terminal outcomes represent a duplicate.
+        if (previous.outcome !== 'processing') return;
       }
       const locked = await store.lock(intent.id);
       const updated = await this.apply(store, locked, result);
-      await store.tx.webhookEvent.create({
-        data: {
-          provider: providerId,
-          eventKey: hint.eventKey,
-          orderReference: hint.orderReference,
-          rawPayload: encrypted,
-          outcome: updated.status,
-        },
+      await store.tx.webhookEvent.update({
+        where: { provider_eventKey: { provider: providerId, eventKey: hint.eventKey } },
+        data: { outcome: updated.status },
       });
     });
     return { received: true };
+  }
+  async checkWebhookBacklog() {
+    const count = await this.repo.webhookBacklog(new Date(Date.now() - 60_000));
+    if (count > 0) this.logger.error(JSON.stringify({ event: 'webhook_backlog', count }));
   }
   async confirm(ownerId: string, id: string, key: string) {
     keyCheck(key);

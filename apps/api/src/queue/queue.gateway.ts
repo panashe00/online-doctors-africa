@@ -17,7 +17,7 @@ import { QueueService } from './queue.service';
 import { QueueUpdates } from './queue-updates';
 
 @Injectable()
-@WebSocketGateway({ namespace: '/queue', cors: { origin: true, credentials: true } })
+@WebSocketGateway({ namespace: '/queue', cors: { origin: process.env.WEB_ALLOWED_ORIGINS?.split(',').map((origin) => origin.trim()).filter(Boolean) ?? process.env.WEB_ORIGIN ?? 'http://localhost:3000', credentials: true } })
 export class QueueGateway implements OnGatewayInit, OnModuleDestroy {
   @WebSocketServer() server!: Server;
   private readonly listener = (event: QueueUpdate) =>
@@ -33,7 +33,9 @@ export class QueueGateway implements OnGatewayInit, OnModuleDestroy {
     server.use((socket, next) => {
       void (async () => {
         const origin = socket.handshake.headers.origin;
-        if (origin !== this.config.getOrThrow<string>('WEB_ORIGIN'))
+        const allowedOrigins = (this.config.get<string>('WEB_ALLOWED_ORIGINS') || this.config.getOrThrow<string>('WEB_ORIGIN'))
+          .split(',').map((entry) => entry.trim()).filter(Boolean);
+        if (!origin || !allowedOrigins.includes(origin))
           return next(new Error('Unauthorized'));
         const principal = this.tokens.verify(
           cookieValue(

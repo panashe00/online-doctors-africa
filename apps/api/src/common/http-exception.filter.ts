@@ -1,4 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, HttpStatus } from '@nestjs/common';
+import * as Sentry from '@sentry/nestjs';
 
 interface RequestWithId {
   id?: string;
@@ -13,6 +14,9 @@ interface ResponseLike {
 @Catch()
 export class HttpExceptionFilter implements ExceptionFilter {
   catch(exception: unknown, host: ArgumentsHost): void {
+    if (!(exception instanceof HttpException) || exception.getStatus() >= 500) {
+      Sentry.captureException(exception);
+    }
     const context = host.switchToHttp();
     const request = context.getRequest<RequestWithId>();
     const response = context.getResponse<ResponseLike>();

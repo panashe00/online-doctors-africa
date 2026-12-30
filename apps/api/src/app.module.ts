@@ -14,10 +14,32 @@ import { PrismaModule } from './prisma/prisma.module';
 import { RedisModule } from './redis/redis.module';
 import { EntitiesModule } from './entities/entities.module';
 import { OrdersModule } from './orders/orders.module';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { RedisThrottlerStorage } from './common/redis-throttler.storage';
+import { RedisService } from './redis/redis.service';
+import { PrivacyModule } from './privacy/privacy.module';
 
 @Module({
   imports: [
     ConfigModule,
+    ThrottlerModule.forRootAsync({
+      imports: [RedisModule],
+      inject: [RedisService],
+      useFactory: (redis: RedisService) => {
+        const config = process.env;
+        const storage = new RedisThrottlerStorage(redis);
+        return {
+          storage,
+          throttlers: [{
+            name: 'default',
+            ttl: Number(config.RATE_LIMIT_TTL_MS ?? 60_000),
+            limit: Number(config.NODE_ENV === 'test' ? 10_000 : (config.RATE_LIMIT_LIMIT ?? 100)),
+            blockDuration: Number(config.RATE_LIMIT_TTL_MS ?? 60_000),
+          }],
+        };
+      },
+    }),
     LoggerModule.forRoot({
       pinoHttp: {
         level: process.env.LOG_LEVEL ?? 'info',
@@ -32,6 +54,7 @@ import { OrdersModule } from './orders/orders.module';
         serializers: {
           req: (request) => ({ id: request.id, method: request.method }),
           res: (response) => ({ statusCode: response.statusCode }),
+          err: (error) => ({ type: error?.name ?? 'Error' }),
         },
         redact: {
           paths: [
@@ -57,6 +80,8 @@ import { OrdersModule } from './orders/orders.module';
     EhrModule,
     EntitiesModule,
     OrdersModule,
+    PrivacyModule,
   ],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
 export class AppModule {}

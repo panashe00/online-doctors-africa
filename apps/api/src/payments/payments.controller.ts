@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Headers,
+  Logger,
   Param,
   ParseUUIDPipe,
   Post,
@@ -20,6 +21,7 @@ import { PaymentsService } from './payments.service';
 @ApiTags('payments')
 @Controller('payments')
 export class PaymentsController {
+  private readonly logger = new Logger(PaymentsController.name);
   constructor(
     private readonly payments: PaymentsService,
     private readonly methods: PaymentMethods
@@ -83,11 +85,16 @@ export class PaymentsController {
   }
 
   @Post('webhooks/:provider')
-  webhook(
+  async webhook(
     @Param('provider') provider: string,
     @Body() body: unknown,
     @Req() req: { rawBody?: Buffer }
   ) {
-    return this.payments.webhook(provider, body, req.rawBody ?? Buffer.from(JSON.stringify(body)));
+    try {
+      return await this.payments.webhook(provider, body, req.rawBody ?? Buffer.from(JSON.stringify(body)));
+    } catch (error) {
+      this.logger.error(JSON.stringify({ event: 'webhook_processing_failure' }));
+      throw error;
+    }
   }
 }

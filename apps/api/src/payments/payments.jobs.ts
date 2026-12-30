@@ -30,12 +30,15 @@ export class PaymentJobs implements OnModuleInit, OnModuleDestroy {
       async (job) => {
         if (job.name === 'poll') await this.payments.reconcileActive();
         if (job.name === 'expire') await this.payments.expireActive();
+        if (job.name === 'webhook-backlog') await this.payments.checkWebhookBacklog();
       },
       { connection, concurrency: 1 }
     );
-    this.worker.on('error', () => this.logger.error('Payment worker unavailable'));
+    this.worker.on('error', () => this.logger.error(JSON.stringify({ event: 'payment_failure' })));
+    this.worker.on('failed', () => this.logger.error(JSON.stringify({ event: 'payment_failure' })));
     await this.queue.upsertJobScheduler('poll', { every: 5000 }, { name: 'poll' });
     await this.queue.upsertJobScheduler('expire', { every: 30000 }, { name: 'expire' });
+    await this.queue.upsertJobScheduler('webhook-backlog', { every: 30000 }, { name: 'webhook-backlog' });
   }
   async onModuleDestroy() {
     await this.worker?.close();

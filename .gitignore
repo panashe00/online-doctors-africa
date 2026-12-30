@@ -17,3 +17,8 @@ storybook-static
 .next-dev
 
 apps/api/.openapi/
+
+# Terraform downloaded providers and local working data
+**/.terraform/
+*.tfstate
+*.tfstate.*
